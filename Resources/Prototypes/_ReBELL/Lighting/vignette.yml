@@ -1,0 +1,9 @@
+- type: shader
+  id: ReBELLVignette
+  kind: source
+  path: "/Textures/Shaders/rebell_vignette.swsl"
+  params:
+    Vignette: 0.55
+    Darkness: 0.10
+    Desaturation: 0.18
+    Tint: "#0e1626ff"
