@@ -134,13 +134,7 @@ public sealed partial class CCVars
     ///     Насколько сильно проваливать тени и полутона. 0 — не трогать, 1 — максимум.
     /// </summary>
     public static readonly CVarDef<float> ReBELLShadowCrush =
-        CVarDef.Create("rebell.shadow_crush", 0.45f, CVar.CLIENTONLY | CVar.ARCHIVE);
-
-    /// <summary>
-    ///     Сила виньетки и лёгкого затемнения по краям экрана. 0 — выключено.
-    /// </summary>
-    public static readonly CVarDef<float> ReBELLVignette =
-        CVarDef.Create("rebell.vignette", 0.35f, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("rebell.shadow_crush", 0.65f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     ///     Сила динамических теней от мобов. Тень направлена от ближайших источников света.
@@ -165,11 +159,5 @@ public sealed partial class CCVars
     ///     Общая экспозиция кадра. 1 — как есть, меньше — темнее.
     /// </summary>
     public static readonly CVarDef<float> ReBELLExposure =
-        CVarDef.Create("rebell.exposure", 0.88f, CVar.CLIENTONLY | CVar.ARCHIVE);
-
-    /// <summary>
-    ///     Сила плёночного зерна. 0 — выключено.
-    /// </summary>
-    public static readonly CVarDef<float> ReBELLGrain =
-        CVarDef.Create("rebell.grain", 0.008f, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("rebell.exposure", 0.92f, CVar.CLIENTONLY | CVar.ARCHIVE);
 }

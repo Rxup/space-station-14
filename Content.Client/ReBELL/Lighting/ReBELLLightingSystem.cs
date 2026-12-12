@@ -12,7 +12,7 @@ public sealed class ReBELLLightingSystem : EntitySystem
     [Dependency] private IOverlayManager _overlay = default!;
 
     private LightGlowOverlay? _glow;
-    private ReBELLVignetteOverlay? _vignette;
+    private ReBELLGradeOverlay? _grade;
     private MobShadowOverlay? _shadows;
 
     public override void Initialize()
@@ -22,8 +22,8 @@ public sealed class ReBELLLightingSystem : EntitySystem
         _glow = new LightGlowOverlay();
         _overlay.AddOverlay(_glow);
 
-        _vignette = new ReBELLVignetteOverlay();
-        _overlay.AddOverlay(_vignette);
+        _grade = new ReBELLGradeOverlay();
+        _overlay.AddOverlay(_grade);
 
         _shadows = new MobShadowOverlay();
         _overlay.AddOverlay(_shadows);
@@ -38,11 +38,11 @@ public sealed class ReBELLLightingSystem : EntitySystem
             _glow = null;
         }
 
-        if (_vignette != null)
+        if (_grade != null)
         {
-            _overlay.RemoveOverlay(_vignette);
-            _vignette.Dispose();
-            _vignette = null;
+            _overlay.RemoveOverlay(_grade);
+            _grade.Dispose();
+            _grade = null;
         }
 
         if (_shadows != null)

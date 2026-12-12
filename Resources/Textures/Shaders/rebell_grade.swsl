@@ -1,0 +1,22 @@
+uniform sampler2D SCREEN_TEXTURE;
+
+uniform highp float Exposure;
+uniform highp float ShadowCrush;
+uniform highp float Darkness;
+
+void fragment() {
+    highp vec4 col = zTextureSpec(SCREEN_TEXTURE, UV);
+
+    // Общая экспозиция: чуть приглушаем кадр, без виньетки.
+    highp vec3 rgb = col.rgb * clamp(Exposure, 0.0, 2.0);
+
+    // Тени глубже: тёмные участки проваливаются, светлые остаются.
+    highp float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
+    highp float shadow = smoothstep(0.02, 0.7, lum);
+    rgb *= mix(1.0, shadow, clamp(ShadowCrush, 0.0, 1.0));
+
+    // Ровное затемнение всего кадра.
+    rgb *= 1.0 - clamp(Darkness, 0.0, 1.0);
+
+    COLOR = vec4(clamp(rgb, 0.0, 1.0), col.a);
+}
