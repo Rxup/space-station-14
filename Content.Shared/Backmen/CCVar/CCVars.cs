@@ -1,4 +1,4 @@
-﻿using Robust.Shared.Configuration;
+using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
 
@@ -113,4 +113,20 @@ public sealed partial class CCVars
 
     public static readonly CVarDef<bool> RMCActiveInputMoverEnabled =
         CVarDef.Create("rmc.active_input_mover_enabled", false, CVar.REPLICATED | CVar.SERVER);
+
+    /*
+     * ReBELL 2
+     */
+
+    /// <summary>
+    ///     Отражения персонажей в окнах (клиентский визуал).
+    /// </summary>
+    public static readonly CVarDef<bool> ReBELLReflectionsEnabled =
+        CVarDef.Create("rebell.reflections_enabled", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     Максимум одновременных отражений на клиенте.
+    /// </summary>
+    public static readonly CVarDef<int> ReBELLReflectionsMax =
+        CVarDef.Create("rebell.reflections_max", 12, CVar.CLIENTONLY);
 }
