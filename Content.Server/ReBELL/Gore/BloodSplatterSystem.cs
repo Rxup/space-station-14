@@ -111,8 +111,8 @@ public sealed partial class BloodSplatterSystem : EntitySystem
         _lastRoll[ent] = now;
 
         if (origin is not { } originUid
-            || !TryComp<TransformComponent>(originUid, out var originXform)
-            || !TryComp<TransformComponent>(ent, out var victimXform)
+            || !TryComp(originUid, out TransformComponent? originXform)
+            || !TryComp(ent, out TransformComponent? victimXform)
             || victimXform.GridUid is not { } gridUid
             || !TryComp<MapGridComponent>(gridUid, out var grid))
         {
@@ -205,7 +205,7 @@ public sealed partial class BloodSplatterSystem : EntitySystem
     /// </summary>
     private bool TryGetSurface(EntityUid gridUid, MapGridComponent grid, Vector2i tile, out EntityUid surface)
     {
-        var anchored = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, tile);
+        var anchored = _map.GetAnchoredEntities(gridUid, grid, tile);
         while (anchored.MoveNext(out var uid))
         {
             var candidate = uid.Value;
@@ -226,7 +226,7 @@ public sealed partial class BloodSplatterSystem : EntitySystem
     /// </summary>
     private bool TileHasWallMount(EntityUid gridUid, MapGridComponent grid, Vector2i tile, EntityUid surface)
     {
-        var anchored = _map.GetAnchoredEntitiesEnumerator(gridUid, grid, tile);
+        var anchored = _map.GetAnchoredEntities(gridUid, grid, tile);
         while (anchored.MoveNext(out var uid))
         {
             var candidate = uid.Value;
