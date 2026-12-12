@@ -113,4 +113,7 @@ public sealed partial class CCVars
 
     public static readonly CVarDef<bool> RMCActiveInputMoverEnabled =
         CVarDef.Create("rmc.active_input_mover_enabled", false, CVar.REPLICATED | CVar.SERVER);
+
+    public static readonly CVarDef<int> ReBELLGoreIntensity =
+        CVarDef.Create("rebell.gore_intensity", 2, CVar.SERVERONLY);
 }
