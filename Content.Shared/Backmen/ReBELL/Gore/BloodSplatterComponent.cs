@@ -1,7 +1,7 @@
 using Content.Shared.Chemistry.Components;
 using Robust.Shared.GameStates;
 
-namespace Content.Shared.ReBELL.Gore;
+namespace Content.Shared.Backmen.ReBELL.Gore;
 
 /// <summary>
 ///     Кровавые брызги на стене (ReBELL 2).

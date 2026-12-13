@@ -2,7 +2,7 @@
 
 Статус: черновик v0.1
 Родительский документ: [00-visual-overhaul-plan.md](00-visual-overhaul-plan.md)
-Область: `Content.*/ReBELL/Gore`, `Resources/Prototypes/_ReBELL/Gore`, локализация `_rebell/gore.ftl`
+Область: `Content.*/Backmen/ReBELL/Gore`, `Resources/Prototypes/_Backmen/ReBELL/Gore`, локализация `_backmen/ReBELL/gore.ftl`
 
 ---
 
@@ -149,7 +149,7 @@ jitter = random(-0.18, 0.18)
 ## 5. Пол: декали (MVP)
 
 ```csharp
-// Content.Server/ReBELL/Gore/GoreSystem.Server.cs
+// Content.Server/Backmen/ReBELL/Gore/GoreSystem.Server.cs
 if (!_decal.TryAddDecal(
         id: "BloodSplatter",
         coordinates: coords,
@@ -161,7 +161,7 @@ if (!_decal.TryAddDecal(
     return;
 ```
 
-Прототип (новый файл `Resources/Prototypes/_ReBELL/Gore/decals.yml`):
+Прототип (новый файл `Resources/Prototypes/_Backmen/ReBELL/Gore/decals.yml`):
 
 ```yaml
 - type: decal
@@ -171,7 +171,7 @@ if (!_decal.TryAddDecal(
   defaultCustomColor: true
   defaultSnap: false
   sprite:
-    sprite: _ReBELL/Gore/blood.rsi
+    sprite: _Backmen/ReBELL/Gore/blood.rsi
     state: splatter
 ```
 
@@ -225,7 +225,7 @@ if (existing.Count >= MaxDecalsPerTile) return;
   - type: Sprite
     drawdepth: WallTops
     snapCardinals: true
-    sprite: _ReBELL/Gore/blood_wall.rsi
+    sprite: _Backmen/ReBELL/Gore/blood_wall.rsi
     layers:
     - state: splatter
       map: [ "base" ]
@@ -317,7 +317,7 @@ EnsureComp<ForensicsComponent>(stain).DNAs.Add(dna);
 Поэтому чистим с целевой стороны: у следа есть `Clickable`, и он ловит `InteractUsingEvent`.
 
 ```csharp
-// Content.Server/ReBELL/Gore/BloodSplatterSystem.cs
+// Content.Server/Backmen/ReBELL/Gore/BloodSplatterSystem.cs
 SubscribeLocalEvent<BloodSplatterComponent, InteractUsingEvent>(OnSplatterInteract);
 
 private void OnSplatterInteract(Entity<BloodSplatterComponent> ent, ref InteractUsingEvent args)
@@ -424,27 +424,27 @@ private void OnSplatterInteract(Entity<BloodSplatterComponent> ent, ref Interact
 **Новые (уже в ветке):**
 
 ```
-Content.Shared/ReBELL/Gore/BloodSplatterComponent.cs
-Content.Shared/ReBELL/CCVars/ReBELLCVars.cs
-Content.Server/ReBELL/Gore/BloodSplatterSystem.cs
-Content.Client/ReBELL/Gore/BloodSplatterVisualizerSystem.cs
-Resources/Prototypes/_ReBELL/Gore/splatters.yml
-Resources/Locale/en-US/_rebell/gore.ftl
-Resources/Locale/ru-RU/_rebell/gore.ftl
+Content.Shared/Backmen/ReBELL/Gore/BloodSplatterComponent.cs
+Content.Shared/Backmen/CCVar/CCVars.cs
+Content.Server/Backmen/ReBELL/Gore/BloodSplatterSystem.cs
+Content.Client/Backmen/ReBELL/Gore/BloodSplatterVisualizerSystem.cs
+Resources/Prototypes/_Backmen/ReBELL/Gore/splatters.yml
+Resources/Locale/en-US/_backmen/ReBELL/gore.ftl
+Resources/Locale/ru-RU/_backmen/ReBELL/gore.ftl
 ```
 
 **Планируется:**
 
 ```
-Content.Shared/ReBELL/Gore/GoreProfilePrototype.cs   # плоть/мех/ксено/растения
-Content.Server/ReBELL/Gore/GoreBudgetSystem.cs       # лимит на грид + тримминг
-Content.Server/ReBELL/Gore/GoreDecalSystem.cs        # брызги на полу
-Resources/Prototypes/_ReBELL/Gore/decals.yml
-Resources/Textures/_ReBELL/Gore/blood.rsi            # декали пола
-Resources/Textures/_ReBELL/Gore/blood_wall.rsi       # стены, 32×32, по центру тайла
+Content.Shared/Backmen/ReBELL/Gore/GoreProfilePrototype.cs   # плоть/мех/ксено/растения
+Content.Server/Backmen/ReBELL/Gore/GoreBudgetSystem.cs       # лимит на грид + тримминг
+Content.Server/Backmen/ReBELL/Gore/GoreDecalSystem.cs        # брызги на полу
+Resources/Prototypes/_Backmen/ReBELL/Gore/decals.yml
+Resources/Textures/_Backmen/ReBELL/Gore/blood.rsi            # декали пола
+Resources/Textures/_Backmen/ReBELL/Gore/blood_wall.rsi       # стены, 32×32, по центру тайла
 ```
 
-**Изменяемые (помечать `// ReBELL: begin/end`):**
+**Изменяемые (помечать `// start-backmen: tag` / `// end-backmen: tag`):**
 
 - `Content.Shared/Body/Systems/SharedBloodstreamSystem.cs` — хук на `TryBleedOut`/`TickBleed` (v2);
 - `Content.Server/Forensics/Systems/ForensicsSystem.cs` — только если нужно чистить стены (не потребовалось).

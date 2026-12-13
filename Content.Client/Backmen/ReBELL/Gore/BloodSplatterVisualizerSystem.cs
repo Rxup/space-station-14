@@ -1,7 +1,7 @@
-using Content.Shared.ReBELL.Gore;
+using Content.Shared.Backmen.ReBELL.Gore;
 using Robust.Client.GameObjects;
 
-namespace Content.Client.ReBELL.Gore;
+namespace Content.Client.Backmen.ReBELL.Gore;
 
 /// <summary>
 ///     Применяет цвет крови к спрайту следа: на сервере <c>SpriteComponent.Color</c> выставить нельзя.

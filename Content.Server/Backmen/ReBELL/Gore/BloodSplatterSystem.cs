@@ -13,7 +13,7 @@ using Content.Shared.Fluids;
 using Content.Shared.Forensics.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
-using Content.Shared.ReBELL.Gore;
+using Content.Shared.Backmen.ReBELL.Gore;
 using Content.Shared.Tag;
 using Content.Shared.Timing;
 using Content.Shared.Wall;
@@ -27,7 +27,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
-namespace Content.Server.ReBELL.Gore;
+namespace Content.Server.Backmen.ReBELL.Gore;
 
 /// <summary>
 ///     ReBELL 2: остаточные брызги крови на стенах.

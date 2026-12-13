@@ -41,8 +41,8 @@
    через 20 прямых вызовов `TryAddDecal` по всему коду.
 4. **Бюджет и настройки с первого дня.** CVar `rebell.gore_intensity` (Off / Reduced / Full),
    лимиты на тайл/грид, TTL. Сервер может принудительно урезать.
-5. **Минимум правок вендорного кода.** Свой код — в `Content.*/ReBELL/...`, прототипы — в
-   `Resources/Prototypes/_ReBELL/...`, правки апстрима помечаем `// ReBELL: begin/end`
+5. **Минимум правок вендорного кода.** Свой код — в `Content.*/Backmen/ReBELL/...`, прототипы — в
+   `Resources/Prototypes/_Backmen/ReBELL/...`, правки апстрима помечаем `// start-backmen: tag` / `// end-backmen: tag`
    (в репо уже есть такая конвенция — `// start-backmen: ... // end-backmen:`).
 6. **Сначала система, потом арт.** Артист рисует под готовый пайплайн (список состояний RSI,
    размеры, палитра), а не наоборот.
@@ -160,28 +160,28 @@
 ### 5.1 Структура кода
 
 ```
-Content.Shared/ReBELL/Gore/
+Content.Shared/Backmen/ReBELL/Gore/
     GoreSystem.cs              — фасад, события, профили
     GoreProfilePrototype.cs    — flesh / mech / xeno / plant
     GoreSplatterEvent.cs       — запрос брызг (origin, dir, damage, profile)
     GoreSeverEvent.cs          — расчленение
     BloodSplatterComponent.cs     — след на полу/стене (ДНК, реагенты, TTL)
     GoreSettings.cs            — CVar-обёртки, интенсивность
-Content.Server/ReBELL/Gore/
+Content.Server/Backmen/ReBELL/Gore/
     GoreSystem.Server.cs       — спавн декалей/сущностей, бюджет, уборка
     GoreBudgetSystem.cs        — счётчики по тайлам/гридам, тримминг
-Content.Client/ReBELL/Gore/
+Content.Client/Backmen/ReBELL/Gore/
     GoreSystem.Client.cs       — предсказанные партиклы, звук
     GoreScreenOverlay.cs       — виньетка, кровь на стекле, аберрация
     GoreOverlaySystem.cs       — подписка на состояние игрока
-Resources/Prototypes/_ReBELL/
+Resources/Prototypes/_Backmen/ReBELL/
     Gore/profiles.yml          — профили
     Gore/decals.yml            — blood_splatter_*, blood_smear_*
     Gore/splatters.yml         — сущности BloodSplatterWall (по образцу плакатов)
     Gore/particles.yml         — брызги, капли, фонтан
     Gore/sounds.yml            — коллекции звуков
-Resources/Textures/_ReBELL/Gore/*.rsi
-Resources/Locale/{en-US,ru-RU}/_rebell/gore.ftl
+Resources/Textures/_Backmen/ReBELL/Gore/*.rsi
+Resources/Locale/{en-US,ru-RU}/_backmen/ReBELL/gore.ftl
 ```
 
 ### 5.2 Поток события
