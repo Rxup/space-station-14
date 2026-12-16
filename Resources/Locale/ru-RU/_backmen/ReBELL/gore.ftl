@@ -1,0 +1,1 @@
+ent-BloodSplatterWall = брызги крови
