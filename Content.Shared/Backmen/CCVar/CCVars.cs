@@ -1,4 +1,4 @@
-﻿using Robust.Shared.Configuration;
+using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
 
@@ -114,6 +114,19 @@ public sealed partial class CCVars
     public static readonly CVarDef<bool> RMCActiveInputMoverEnabled =
         CVarDef.Create("rmc.active_input_mover_enabled", false, CVar.REPLICATED | CVar.SERVER);
 
+    /*
+     * ReBELL 2: урон и кровь
+     */
+
+    /// <summary>
+    ///     Интенсивность кровавых следов на стенах/окнах при физическом уроне. 0 — выключено.
+    /// </summary>
     public static readonly CVarDef<int> ReBELLGoreIntensity =
         CVarDef.Create("rebell.gore_intensity", 2, CVar.SERVERONLY);
+
+    /// <summary>
+    ///     Сила экранных всплесков крови при получении физического урона. 0 — выключено.
+    /// </summary>
+    public static readonly CVarDef<float> ReBELLDamageBlood =
+        CVarDef.Create("rebell.damage_blood", 1f, CVar.CLIENTONLY | CVar.ARCHIVE);
 }
