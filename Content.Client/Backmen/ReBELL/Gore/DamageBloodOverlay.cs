@@ -13,7 +13,7 @@ namespace Content.Client.Backmen.ReBELL.Gore;
 ///     ReBELL 2: экранные брызги крови при получении физического урона.
 ///     Всплески плавно проявляются, держатся и плавно исчезают, как в референсе.
 /// </summary>
-public sealed class DamageBloodOverlay : Overlay
+public sealed partial class DamageBloodOverlay : Overlay
 {
     [Dependency] private IResourceCache _cache = default!;
 
