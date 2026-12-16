@@ -7,7 +7,7 @@ namespace Content.Client.ReBELL.Lighting;
 /// <summary>
 ///     ReBELL 2: регистрирует оверлеи освещения (ореолы/лучи и виньетку).
 /// </summary>
-public sealed class ReBELLLightingSystem : EntitySystem
+public sealed partial class ReBELLLightingSystem : EntitySystem
 {
     [Dependency] private IOverlayManager _overlay = default!;
 

@@ -11,7 +11,7 @@ namespace Content.Client.ReBELL.Lighting;
 ///     ReBELL 2: общее затемнение без виньетки.
 ///     Приглушает экспозицию и глубже проваливает тени, чтобы станция выглядела мрачнее.
 /// </summary>
-public sealed class ReBELLGradeOverlay : Overlay
+public sealed partial class ReBELLGradeOverlay : Overlay
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IConfigurationManager _cfg = default!;

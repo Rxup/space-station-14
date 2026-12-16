@@ -20,7 +20,7 @@ namespace Content.Client.ReBELL.Lighting;
 ///     Свет рисуется аддитивно-подобной текстурой поверх сцены, поэтому картинка становится
 ///     «дороже», но сама сцена не светлеет — мрачность станции сохраняется.
 /// </summary>
-public sealed class LightGlowOverlay : Overlay
+public sealed partial class LightGlowOverlay : Overlay
 {
     [Dependency] private IEntityManager _ent = default!;
     [Dependency] private IResourceCache _cache = default!;

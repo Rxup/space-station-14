@@ -22,7 +22,7 @@ namespace Content.Client.ReBELL.Lighting;
 ///     своя тень, поэтому при нескольких лампах тени не крутятся, а просто расходятся в разные стороны.
 ///     Направление и длина каждой тени зависят от своего источника.
 /// </summary>
-public sealed class MobShadowOverlay : Overlay
+public sealed partial class MobShadowOverlay : Overlay
 {
     [Dependency] private IEntityManager _ent = default!;
     [Dependency] private IResourceCache _cache = default!;
