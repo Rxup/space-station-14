@@ -160,4 +160,8 @@ public sealed partial class CCVars
     /// </summary>
     public static readonly CVarDef<float> ReBELLExposure =
         CVarDef.Create("rebell.exposure", 0.92f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    public static readonly CVarDef<int> ReBELLGoreIntensity =
+        CVarDef.Create("rebell.gore_intensity", 2, CVar.SERVERONLY);
 }
+
