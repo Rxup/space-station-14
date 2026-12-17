@@ -1,4 +1,4 @@
-﻿using Content.Shared.Backmen.Targeting;
+using Content.Shared.Backmen.Targeting;
 using Content.Shared.MedicalScanner;
 using JetBrains.Annotations;
 using Robust.Client.UserInterface;
@@ -35,8 +35,8 @@ namespace Content.Client.HealthAnalyzer.UI
             _window.Populate(cast);
         }
 
-        private void SendBodyPartMessage(TargetBodyPart? part, EntityUid target) =>
-            SendMessage(new HealthAnalyzerPartMessage(EntMan.GetNetEntity(target), part));
+        private void SendBodyPartMessage(NetEntity? part, EntityUid target) =>
+            SendMessage(new HealthAnalyzerPartMessage(EntMan.GetNetEntity(target), null, part)); // backmen: analyzer-body-organs
 
         protected override void Dispose(bool disposing)
         {
