@@ -1,0 +1,15 @@
+rebell-surgery-body-map = КАРТА ТЕЛА
+rebell-surgery-bioscan = БИОСКАН
+rebell-surgery-select-part = Выберите часть тела
+rebell-surgery-procedures = ОПЕРАЦИИ
+rebell-surgery-protocol = ПРОТОКОЛ
+rebell-surgery-back = Назад
+rebell-surgery-step-counter = ШАГ { $current } / { $total }
+rebell-surgery-step-done = ВЫПОЛНЕНО
+rebell-surgery-step-hint = Нажмите, чтобы начать
+rebell-surgery-requirement = Требуется: { $surgery }
+rebell-surgery-no-procedures = Нет операций
+rebell-surgery-body = Тело
+rebell-surgery-steps-count = Шагов: { $count }
+rebell-surgery-priority = ПРИОРИТЕТ { $priority }
+rebell-surgery-hint = Выберите часть на карте тела · «Назад» — вернуться
