@@ -5,6 +5,7 @@ using Content.Client.Backmen.Surgery.Controls;
 using Content.Client.Stylesheets;
 using Content.Client.Xenonids.UI;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using JetBrains.Annotations;
@@ -161,16 +162,31 @@ public sealed partial class SurgeryBui : BoundUserInterface
             return;
 
         var entries = new List<BodyMapEntry>();
+        var targeting = _entities.System<SharedTargetingSystem>();
+
         foreach (var (net, surgeries) in state.Choices)
         {
             if (!_entities.TryGetEntity(net, out var ent) || ent is not { } entity)
                 continue;
 
-            if (!_entities.TryGetComponent(entity, out BodyPartComponent? part))
+            var name = _entities.GetComponent<MetaDataComponent>(entity).EntityName;
+
+            if (_entities.TryGetComponent(entity, out BodyPartComponent? part))
+            {
+                entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name));
+                _mapSurgeries[net] = surgeries;
+                continue;
+            }
+
+            if (!_entities.TryGetComponent(entity, out OrganComponent? organ))
                 continue;
 
-            var name = _entities.GetComponent<MetaDataComponent>(entity).EntityName;
-            entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name));
+            var partType = targeting.GetBodyPartType(entity);
+            if (partType == null)
+                continue;
+
+            var symmetry = targeting.GetBodyPartSymmetry(entity) ?? BodyPartSymmetry.None;
+            entries.Add(new BodyMapEntry(net, partType.Value, symmetry, name, organ.Category?.Id));
             _mapSurgeries[net] = surgeries;
         }
 
@@ -182,6 +198,8 @@ public sealed partial class SurgeryBui : BoundUserInterface
         if (_window == null)
             return;
 
+        var targeting = _entities.System<SharedTargetingSystem>();
+
         foreach (var (net, surgeries) in state.Choices)
         {
             if (!_entities.TryGetEntity(net, out var ent) || ent is not { } entity)
@@ -190,7 +208,11 @@ public sealed partial class SurgeryBui : BoundUserInterface
             if (_entities.HasComponent<BodyPartComponent>(entity))
                 continue;
 
-            if (!_entities.TryGetComponent(entity, out OrganComponent? _)
+            // Части/органы с картой тела уже показаны на силуэте.
+            if (_entities.HasComponent<OrganComponent>(entity) && targeting.GetBodyPartType(entity) != null)
+                continue;
+
+            if (!_entities.HasComponent<OrganComponent>(entity)
                 && !_entities.HasComponent<BodyComponent>(entity))
                 continue;
 
