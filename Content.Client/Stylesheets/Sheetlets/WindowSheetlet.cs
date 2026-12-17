@@ -64,14 +64,16 @@ public sealed class WindowSheetlet<T> : Sheetlet<T>
         return
         [
             // TODO: KILL DEFAULT WINDOW (in a bit)
+            // start-backmen: ui-rebell-heading-font
             E<Label>()
                 .Class(DefaultWindow.StyleClassWindowTitle)
                 .FontColor(sheet.HighlightPalette.Text)
-                .Font(sheet.BaseFont.GetFont(14, FontKind.Bold)),
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 16)),
             E<Label>()
                 .Class("windowTitleAlert")
                 .FontColor(Color.White)
-                .Font(sheet.BaseFont.GetFont(14, FontKind.Bold)),
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 16)),
+            // end-backmen: ui-rebell-heading-font
             // TODO: maybe also change everything here to `NanoWindow` or something
             E()
                 .Class(DefaultWindow.StyleClassWindowPanel)
@@ -116,7 +118,9 @@ public sealed class WindowSheetlet<T> : Sheetlet<T>
             // Title
             E<Label>()
                 .Class("FancyWindowTitle") // TODO: hardcoding class name
-                .Font(ResCache.GetFont("/Fonts/Boxfont-round/Boxfont Round.ttf", 13)) // TODO: hardcoding font
+                // start-backmen: ui-rebell-heading-font
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 16))
+                // end-backmen: ui-rebell-heading-font
                 .FontColor(sheet.HighlightPalette.Text),
 
             // Help Button

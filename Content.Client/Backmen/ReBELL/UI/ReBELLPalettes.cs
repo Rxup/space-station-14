@@ -60,8 +60,8 @@ public static class ReBELLPalettes
         Background: Hex("#241238"),
         BackgroundLight: Hex("#2E1547"),
         BackgroundDark: Hex("#1A0D2A"),
-        Text: Hex("#C9A8F0"),
-        TextDark: Hex("#A07AD0"));
+        Text: Hex("#663399"),
+        TextDark: Hex("#4A2473"));
 
     /// <summary>
     ///     Приглушённый зелёный — только для семантики (здоровье/готовность).
