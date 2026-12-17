@@ -46,8 +46,10 @@
                                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0 8" />
                     <!-- Vertical Padding -->
                     <Control VerticalExpand="True" />
-                    <RichTextLabel Name="LabelName" Access="Public" HorizontalAlignment="Left"
-                                   VerticalAlignment="Center" Margin="20 0 0 450" />
+                    <!-- start-backmen: ui-rebell-lobby-brand -->
+                    <Label Name="LabelName" Access="Public" HorizontalAlignment="Left"
+                           VerticalAlignment="Center" Margin="20 0 0 450" />
+                    <!-- end-backmen: ui-rebell-lobby-brand -->
 
 
                     <PanelContainer HorizontalAlignment="Left" Name="Center" VerticalAlignment="Center">

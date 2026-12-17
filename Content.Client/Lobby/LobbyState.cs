@@ -208,7 +208,11 @@ namespace Content.Client.Lobby
             if (_gameTicker.ServerInfoBlob != null)
             {
                 Lobby!.ServerInfo.SetInfoBlob(_gameTicker.ServerInfoBlob);
-                Lobby!.LabelName.SetMarkup("[font=\"Bedstead\" size=20] Backmen [/font]"); // BACKMEN EDIT
+                // start-backmen: ui-rebell-lobby-brand
+                Lobby!.LabelName.Text = "Backmen"; // BACKMEN EDIT
+                Lobby!.LabelName.FontOverride = _resourceCache.GetFont("/Fonts/Bedstead/Bedstead.otf", 30);
+                Lobby!.LabelName.FontColorOverride = Color.FromHex("#B58CE6");
+                // end-backmen: ui-rebell-lobby-brand
                     // Don't forget that you're the BACKMEN, that you've always gone against the system and made the best build.
                     // Don't forget that you're the Ataraxia, that you have always stood for the players to be happy and get what they deserve.
                     // Glory to BACKMEN, HOP on Ataraxia
