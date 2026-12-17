@@ -102,7 +102,7 @@
                                     VerticalAlignment="Top" Visible="True" MaxWidth="400">
                         <!-- start-backmen: lobby-panel-bg -->
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <!-- end-backmen: lobby-panel-bg -->
                         <BoxContainer Orientation="Vertical" Margin="8 8 8 8">
@@ -122,7 +122,7 @@
                     <BoxContainer Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                         <PanelContainer Margin="3 3 3 3">
                             <PanelContainer.PanelOverride>
-                                <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                                <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                             </PanelContainer.PanelOverride>
                             <BoxContainer Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                           Margin="8 6 8 6">
@@ -151,7 +151,7 @@
                     <!-- start-backmen: lobby-serverinfo-bg -->
                     <PanelContainer Margin="3 3 3 3" HorizontalExpand="True">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <ScrollContainer HScrollEnabled="False" VScrollEnabled="True"
                                         ReturnMeasure="True" MinHeight="80" MaxHeight="220"
@@ -164,7 +164,7 @@
                     <!-- start-backmen: lobby-roundtime-bg -->
                     <PanelContainer Margin="3 3 3 3" HorizontalExpand="True">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <BoxContainer Orientation="Vertical" Margin="6 6 6 6" HorizontalExpand="True">
                             <Label Name="StationTime" Access="Public" FontColorOverride="{x:Static maths:Color.MediumVioletRed}"
@@ -182,7 +182,7 @@
                     <!-- start-backmen: lobby-chat-bg -->
                     <PanelContainer VerticalExpand="True" Margin="3 3 3 3" MinHeight="50">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <widgets:ChatBox Name="Chat" Access="Public" VerticalExpand="True" />
                     </PanelContainer>

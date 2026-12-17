@@ -1,4 +1,4 @@
-﻿using Content.Client.Resources;
+using Content.Client.Resources;
 using Content.Client.Stylesheets.Fonts;
 using Content.Client.Stylesheets.Palette;
 using Content.Client.Stylesheets.SheetletConfigs;
@@ -37,6 +37,13 @@ public sealed class WindowSheetlet<T> : Sheetlet<T>
             ExpandMarginBottom = 3,
             ContentMarginBottomOverride = 0,
         };
+        // start-backmen: ui-rebell-window-header
+        var windowHeadingStyleBox = new StyleBoxTexture
+        {
+            Texture = sheet.GetTextureOr(new Robust.Shared.Utility.ResPath("stripeback.svg.96dpi.png"), NanotrasenStylesheet.TextureRoot),
+            Mode = StyleBoxTexture.StretchMode.Tile,
+        };
+        // end-backmen: ui-rebell-window-header
         var backgroundBox = new StyleBoxTexture()
         {
             Texture = sheet.GetTextureOr(windowCfg.WindowBackgroundPath, NanotrasenStylesheet.TextureRoot),
@@ -72,6 +79,11 @@ public sealed class WindowSheetlet<T> : Sheetlet<T>
             E()
                 .Class(DefaultWindow.StyleClassWindowHeader)
                 .Panel(headerStylebox),
+            // start-backmen: ui-rebell-window-header
+            E<PanelContainer>()
+                .Class("WindowHeadingBackground")
+                .Panel(windowHeadingStyleBox),
+            // end-backmen: ui-rebell-window-header
             E()
                 .Class(StyleClass.AlertWindowHeader)
                 .Panel(headerAlertStylebox),

@@ -1,4 +1,4 @@
-﻿using Content.Client.UserInterface.Controls.FancyTree;
+using Content.Client.UserInterface.Controls.FancyTree;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -25,7 +25,9 @@ public sealed class FancyTreeSheetlet : Sheetlet<PalettedStylesheet>
             E<ContainerButton>()
                 .Identifier(TreeItem.StyleIdentifierTreeButton)
                 .Class(TreeItem.StyleClassSelected)
-                .Prop(ContainerButton.StylePropertyStyleBox, new StyleBoxFlat(sheet.PrimaryPalette.Element)),
+                // start-backmen: ui-rebell-selection
+                .Prop(ContainerButton.StylePropertyStyleBox, new StyleBoxFlat(sheet.HighlightPalette.Background)),
+                // end-backmen: ui-rebell-selection
 
             E<ContainerButton>()
                 .Identifier(TreeItem.StyleIdentifierTreeButton)

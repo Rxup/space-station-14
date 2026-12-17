@@ -338,7 +338,7 @@ namespace Content.Client.Lobby
                         {
                             Align = Label.AlignMode.Left,
                             Text = $"{entry.Author} {entry.Time.ToShortDateString()}",
-                            FontColorOverride = Color.FromHex("#888"),
+                            FontColorOverride = Color.FromHex("#6F6F82"),
                             Margin = new Thickness(0, 10)
                         }
                     }
@@ -373,10 +373,10 @@ namespace Content.Client.Lobby
         {
             var (file, color) = type switch
             {
-                ChangelogManager.ChangelogLineType.Add => ("plus.svg.192dpi.png", "#6ED18D"),
-                ChangelogManager.ChangelogLineType.Remove => ("minus.svg.192dpi.png", "#D16E6E"),
-                ChangelogManager.ChangelogLineType.Fix => ("bug.svg.192dpi.png", "#D1BA6E"),
-                ChangelogManager.ChangelogLineType.Tweak => ("wrench.svg.192dpi.png", "#6E96D1"),
+                ChangelogManager.ChangelogLineType.Add => ("plus.svg.192dpi.png", "#7FBF8E"),
+                ChangelogManager.ChangelogLineType.Remove => ("minus.svg.192dpi.png", "#D06A73"),
+                ChangelogManager.ChangelogLineType.Fix => ("bug.svg.192dpi.png", "#C9A8F0"),
+                ChangelogManager.ChangelogLineType.Tweak => ("wrench.svg.192dpi.png", "#B58CE6"),
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
 
