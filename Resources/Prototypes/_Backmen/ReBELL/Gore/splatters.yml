@@ -1,0 +1,39 @@
+# ReBELL 2: остаточные брызги крови на стенах.
+# Отображаются той же схемой, что плакаты и флаги: сущность стоит на тайле стены
+# с drawdepth WallTops, сторону задаёт LocalRotation, вариант спрайта — RandomSprite.
+
+- type: entity
+  id: BloodSplatterWallBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  # Обязательно: без WallMount луч взаимодействия упирается в стену того же тайла,
+  # и клик по следу не доходит до InteractUsingEvent.
+  - type: WallMount
+    arc: 360
+  - type: Sprite
+    sprite: Fluids/splatter.rsi
+    drawdepth: WallTops
+    snapCardinals: true
+    layers:
+    - state: splatter-0
+      map: [ "base" ]
+  - type: RandomSprite
+    available:
+    - base:
+        splatter-0: null
+        splatter-1: null
+        splatter-2: null
+        splatter-3: null
+        splatter-4: null
+        splatter-5: null
+  - type: BloodSplatter
+
+- type: entity
+  parent: BloodSplatterWallBase
+  id: BloodSplatterWall
+  name: blood splatter
+  description: Dried blood on the wall. Someone had a really bad day.
