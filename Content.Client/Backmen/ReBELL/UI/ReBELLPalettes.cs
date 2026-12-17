@@ -16,7 +16,7 @@ public static class ReBELLPalettes
     ///     Основная тёмная палитра: фон, панели, обычные кнопки.
     /// </summary>
     public static readonly ColorPalette Dark = new(
-        Base: Hex("#663399"),
+        Base: Hex("#4A2473"),
         LightnessShift: 0f,
         ChromaShift: 0f,
         Element: Hex("#1D1D25"),
@@ -33,7 +33,7 @@ public static class ReBELLPalettes
     ///     Вторичная тёмная палитра: панели, списки, активные вкладки.
     /// </summary>
     public static readonly ColorPalette Surface = new(
-        Base: Hex("#663399"),
+        Base: Hex("#4A2473"),
         LightnessShift: 0f,
         ChromaShift: 0f,
         Element: Hex("#4A2473"),
@@ -50,7 +50,7 @@ public static class ReBELLPalettes
     ///     Акцентная палитра Rebecca Purple: заголовки, выделение, разделители.
     /// </summary>
     public static readonly ColorPalette Purple = new(
-        Base: Hex("#663399"),
+        Base: Hex("#4A2473"),
         LightnessShift: 0f,
         ChromaShift: 0f,
         Element: Hex("#663399"),
