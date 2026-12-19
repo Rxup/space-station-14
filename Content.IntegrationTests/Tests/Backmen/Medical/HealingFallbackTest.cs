@@ -259,6 +259,9 @@ public sealed class HealingFallbackTest : GameTest
             Assert.That(doAfterSys.TryStartDoAfter(args), Is.True);
         });
 
+        // Zero-delay do-afters are completed by DoAfterSystem on the next server tick.
+        await Pair.RunTicksSync(1);
+
         await Server.WaitAssertion(() =>
         {
             Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest), Is.True);
@@ -325,5 +328,8 @@ public sealed class HealingFallbackTest : GameTest
 
             Assert.That(doAfterSys.TryStartDoAfter(args), Is.True);
         });
+
+        // Let the zero-delay do-after complete before asserting its result.
+        await Pair.RunTicksSync(1);
     }
 }
