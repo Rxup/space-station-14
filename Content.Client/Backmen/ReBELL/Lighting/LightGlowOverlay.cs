@@ -13,7 +13,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
 
-namespace Content.Client.ReBELL.Lighting;
+namespace Content.Client.Backmen.ReBELL.Lighting;
 
 /// <summary>
 ///     ReBELL 2: мягкие ореолы и лучи вокруг источников света.
@@ -43,7 +43,7 @@ public sealed partial class LightGlowOverlay : Overlay
         _lightTree = _ent.System<LightTreeSystem>();
         _xform = _ent.System<SharedTransformSystem>();
 
-        var rsi = _cache.GetResource<RSIResource>("/Textures/_ReBELL/Lighting/glow.rsi").RSI;
+        var rsi = _cache.GetResource<RSIResource>("/Textures/_Backmen/ReBELL/Lighting/glow.rsi").RSI;
         _glow = rsi["glow"].GetFrames(RsiDirection.South)[0];
         _core = rsi["core"].GetFrames(RsiDirection.South)[0];
         _rays = rsi["rays"].GetFrames(RsiDirection.South)[0];

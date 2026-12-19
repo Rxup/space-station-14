@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client.Stealth;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
@@ -15,7 +16,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
 
-namespace Content.Client.ReBELL.Lighting;
+namespace Content.Client.Backmen.ReBELL.Lighting;
 
 /// <summary>
 ///     ReBELL 2: динамические тени от мобов. Как в шейдерах Minecraft — на каждый источник света
@@ -28,6 +29,7 @@ public sealed partial class MobShadowOverlay : Overlay
     [Dependency] private IResourceCache _cache = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
+    private StealthSystem? _stealth;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowFOV;
 
@@ -107,8 +109,9 @@ public sealed partial class MobShadowOverlay : Overlay
         _spriteQuery = _ent.GetEntityQuery<SpriteComponent>();
         _mobQuery = _ent.GetEntityQuery<MobStateComponent>();
         _ghostQuery = _ent.GetEntityQuery<GhostComponent>();
+        _ent.TrySystem(out _stealth);
 
-        var rsi = _cache.GetResource<RSIResource>("/Textures/_ReBELL/Lighting/shadow.rsi").RSI;
+        var rsi = _cache.GetResource<RSIResource>("/Textures/_Backmen/ReBELL/Lighting/shadow.rsi").RSI;
         _shadow = rsi["shadow"].GetFrames(RsiDirection.South)[0];
 
         ZIndex = 10;
@@ -129,6 +132,9 @@ public sealed partial class MobShadowOverlay : Overlay
         var turnSpeed = MathF.Max(0.01f, _cfg.GetCVar(CCVars.ReBELLMobShadowTurnSpeed));
         var maxSources = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLMobShadowSources), 1, 4);
 
+        if (_stealth == null)
+            _ent.TrySystem(out _stealth);
+
         _lights.Clear();
         _lightTree.QueryAabb(_lights, args.MapId, args.WorldAABB, true);
         if (_lights.Count == 0)
@@ -138,10 +144,14 @@ public sealed partial class MobShadowOverlay : Overlay
         var query = _ent.EntityQueryEnumerator<SpriteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var sprite, out var xform))
         {
-            if (!sprite.Visible || xform.GridUid == null)
+            if (!sprite.Visible || sprite.ContainerOccluded || xform.GridUid == null)
                 continue;
 
             if (!_mobQuery.HasComponent(uid) || _ghostQuery.HasComponent(uid))
+                continue;
+
+            // Невидимые (Stealth) мобы не должны выдавать себя тенью.
+            if (_stealth != null && _stealth.GetVisibility(uid) < 0.05f)
                 continue;
 
             var bounds = _sprite.GetLocalBounds((uid, sprite));
@@ -172,12 +182,12 @@ public sealed partial class MobShadowOverlay : Overlay
             state.LastSeen = now;
             EnsureSlots(state, maxSources);
 
-            SelectSources(mobPos, now);
+            SelectSources(mobPos, now, maxSources);
 
             var maxWeight = _candidates.Count > 0 ? _candidates[0].Weight : 0f;
             var baseAlpha = Math.Clamp(0.4f + maxWeight * 0.5f, 0f, 0.8f) * strength;
 
-            ApplySlots(state, mobPos, now, turnSpeed, baseAlpha);
+            ApplySlots(state, mobPos, turnSpeed, baseAlpha);
 
             DrawShadowForMob(handle, mobPos, spriteBounds, state);
         }
@@ -190,7 +200,7 @@ public sealed partial class MobShadowOverlay : Overlay
     ///     Собирает до <see cref="maxSources"/> независимых источников света для моба:
     ///     ближайшие по весу, но с разными направлениями, чтобы тени не накладывались друг на друга.
     /// </summary>
-    private void SelectSources(Vector2 mobPos, float now)
+    private void SelectSources(Vector2 mobPos, float now, int maxSources)
     {
         _candidates.Clear();
 
@@ -217,7 +227,7 @@ public sealed partial class MobShadowOverlay : Overlay
             if (weight <= 0.0001f)
                 continue;
 
-            _candidates.Add(new LightCandidate(lightEnt.Owner, lightPos, weight, Angle.FromWorldVec(delta)));
+            _candidates.Add(new LightCandidate(lightEnt.Owner, lightPos, weight, new Angle(delta)));
         }
 
         if (_candidates.Count == 0)
@@ -236,7 +246,7 @@ public sealed partial class MobShadowOverlay : Overlay
             if (candidate.Weight < cutoff)
                 break;
 
-            if (_selected.Count >= 4)
+            if (_selected.Count >= maxSources)
                 break;
 
             var overlaps = false;
@@ -259,7 +269,6 @@ public sealed partial class MobShadowOverlay : Overlay
     private void ApplySlots(
         ShadowState state,
         Vector2 mobPos,
-        float now,
         float turnSpeed,
         float baseAlpha)
     {
@@ -273,36 +282,42 @@ public sealed partial class MobShadowOverlay : Overlay
             slot.TargetAlpha = 0f;
         }
 
-        // 1. Совпавшие источники — обновляем цель.
+        var maxWeight = _candidates.Count > 0 ? MathF.Max(_candidates[0].Weight, 0.0001f) : 0.0001f;
+
+        // 1. Сначала закрепляем уже существующие источники за их слотами,
+        // чтобы новый источник не мог забрать слот остающегося.
         foreach (var candidate in _selected)
         {
-            var share = _selected.Count > 1 ? candidate.Weight / MathF.Max(_candidates[0].Weight, 0.0001f) : 1f;
-
-            var targetAlpha = baseAlpha * (0.45f + 0.55f * share);
-
-            var slot = FindSlot(state, candidate.Light);
+            var slot = FindSlotByLight(state, candidate.Light);
             if (slot == null)
-            {
-                slot = FindFreeSlot(state);
-                if (slot == null)
-                    continue;
+                continue;
 
-                slot.Light = candidate.Light;
-                slot.Direction = candidate.Direction;
-                slot.Alpha = teleported ? targetAlpha : 0f;
-                state.Initialized = true;
-            }
-
+            var share = _selected.Count > 1 ? candidate.Weight / maxWeight : 1f;
             slot.Assigned = true;
             slot.TargetDirection = candidate.Direction;
-            slot.TargetAlpha = targetAlpha;
+            slot.TargetAlpha = baseAlpha * (0.45f + 0.55f * share);
         }
 
-        // Гасим тени от источников, которые больше не выбраны.
-        foreach (var slot in state.Slots)
+        // 2. Новые источники распределяем только по свободным слотам.
+        foreach (var candidate in _selected)
         {
-            if (!slot.Assigned)
-                slot.TargetAlpha = 0f;
+            if (FindSlotByLight(state, candidate.Light) != null)
+                continue;
+
+            var slot = FindFreeSlot(state);
+            if (slot == null)
+                continue;
+
+            var share = _selected.Count > 1 ? candidate.Weight / maxWeight : 1f;
+            var targetAlpha = baseAlpha * (0.45f + 0.55f * share);
+
+            slot.Light = candidate.Light;
+            slot.Direction = candidate.Direction;
+            slot.TargetDirection = candidate.Direction;
+            slot.Alpha = teleported ? targetAlpha : 0f;
+            slot.TargetAlpha = targetAlpha;
+            slot.Assigned = true;
+            state.Initialized = true;
         }
 
         // Сглаживание.
@@ -322,17 +337,16 @@ public sealed partial class MobShadowOverlay : Overlay
             slot.Alpha = MathHelper.Lerp(slot.Alpha, slot.TargetAlpha, Math.Clamp(_frameTime * AlphaLerpSpeed, 0f, 1f));
             if (MathF.Abs(slot.Alpha - slot.TargetAlpha) < 0.005f)
                 slot.Alpha = slot.TargetAlpha;
-
         }
 
         state.LastPosition = mobPos;
     }
 
-    private static ShadowSlot? FindSlot(ShadowState state, EntityUid light)
+    private static ShadowSlot? FindSlotByLight(ShadowState state, EntityUid light)
     {
         foreach (var slot in state.Slots)
         {
-            if (!slot.Assigned && slot.Light == light)
+            if (slot.Light == light)
                 return slot;
         }
 
@@ -394,6 +408,9 @@ public sealed partial class MobShadowOverlay : Overlay
     {
         while (state.Slots.Count < count)
             state.Slots.Add(new ShadowSlot());
+
+        if (state.Slots.Count > count)
+            state.Slots.RemoveRange(count, state.Slots.Count - count);
     }
 
     private void SmoothLightEnergy(float now)

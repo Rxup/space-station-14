@@ -1,4 +1,4 @@
-using Robust.Shared.Configuration;
+﻿using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
 
@@ -164,4 +164,3 @@ public sealed partial class CCVars
     public static readonly CVarDef<int> ReBELLGoreIntensity =
         CVarDef.Create("rebell.gore_intensity", 2, CVar.SERVERONLY);
 }
-

@@ -5,7 +5,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.IoC;
 using Robust.Shared.Prototypes;
 
-namespace Content.Client.ReBELL.Lighting;
+namespace Content.Client.Backmen.ReBELL.Lighting;
 
 /// <summary>
 ///     ReBELL 2: общее затемнение без виньетки.

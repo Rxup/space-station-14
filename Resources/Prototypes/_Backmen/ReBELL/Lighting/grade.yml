@@ -1,7 +1,7 @@
 - type: shader
   id: ReBELLGrade
   kind: source
-  path: "/Textures/Shaders/rebell_grade.swsl"
+  path: "/Textures/_Backmen/ReBELL/Shaders/rebell_grade.swsl"
   params:
     Exposure: 0.92
     ShadowCrush: 0.65

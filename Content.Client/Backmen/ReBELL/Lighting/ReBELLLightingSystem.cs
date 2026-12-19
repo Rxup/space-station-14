@@ -2,10 +2,10 @@ using Robust.Client.Graphics;
 using Robust.Shared.GameObjects;
 using Robust.Shared.IoC;
 
-namespace Content.Client.ReBELL.Lighting;
+namespace Content.Client.Backmen.ReBELL.Lighting;
 
 /// <summary>
-///     ReBELL 2: регистрирует оверлеи освещения (ореолы/лучи и виньетку).
+///     ReBELL 2: регистрирует оверлеи освещения (ореолы/лучи, тени и цветокоррекцию).
 /// </summary>
 public sealed partial class ReBELLLightingSystem : EntitySystem
 {
