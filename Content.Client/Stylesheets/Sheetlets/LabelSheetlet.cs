@@ -18,22 +18,26 @@ public sealed class LabelSheetlet : Sheetlet<PalettedStylesheet>
 
         return
         [
+            // start-backmen: ui-rebell-heading-font
             E<Label>()
                 .Class(StyleClass.LabelHeading)
-                .Font(sheet.BaseFont.GetFont(16, FontKind.Bold))
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 18))
                 .FontColor(sheet.HighlightPalette.Text),
             E<Label>()
                 .Class(StyleClass.LabelHeadingBigger)
-                .Font(sheet.BaseFont.GetFont(20, FontKind.Bold))
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 24))
                 .FontColor(sheet.HighlightPalette.Text),
+            // end-backmen: ui-rebell-heading-font
             E<Label>()
                 .Class(StyleClass.LabelSubText)
                 .Font(sheet.BaseFont.GetFont(10))
                 .FontColor(Color.DarkGray),
+            // start-backmen: ui-rebell-heading-font
             E<Label>()
                 .Class(StyleClass.LabelKeyText)
-                .Font(sheet.BaseFont.GetFont(12, FontKind.Bold))
+                .Font(ResCache.GetFont("/Fonts/Bedstead/Bedstead.otf", size: 14))
                 .FontColor(sheet.HighlightPalette.Text),
+            // end-backmen: ui-rebell-heading-font
             E<Label>()
                 .Class(StyleClass.LabelWeak)
                 .FontColor(Color.DarkGray), // TODO: you know the drill by now
