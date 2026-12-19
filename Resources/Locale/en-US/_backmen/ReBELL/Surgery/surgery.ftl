@@ -1,0 +1,15 @@
+rebell-surgery-body-map = BODY MAP
+rebell-surgery-bioscan = BIOSCAN
+rebell-surgery-select-part = Select a body part
+rebell-surgery-procedures = PROCEDURES
+rebell-surgery-protocol = PROTOCOL
+rebell-surgery-back = Back
+rebell-surgery-step-counter = STEP { $current } / { $total }
+rebell-surgery-step-done = DONE
+rebell-surgery-step-hint = Click to start
+rebell-surgery-requirement = Requires: { $surgery }
+rebell-surgery-no-procedures = No procedures available
+rebell-surgery-body = Body
+rebell-surgery-steps-count = Steps: { $count }
+rebell-surgery-priority = PRIORITY { $priority }
+rebell-surgery-hint = Click a part on the body map · Back to return

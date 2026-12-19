@@ -46,8 +46,10 @@
                                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0 8" />
                     <!-- Vertical Padding -->
                     <Control VerticalExpand="True" />
-                    <RichTextLabel Name="LabelName" Access="Public" HorizontalAlignment="Left"
-                                   VerticalAlignment="Center" Margin="20 0 0 450" />
+                    <!-- start-backmen: ui-rebell-lobby-brand -->
+                    <Label Name="LabelName" Access="Public" HorizontalAlignment="Left"
+                           VerticalAlignment="Center" Margin="20 0 0 450" />
+                    <!-- end-backmen: ui-rebell-lobby-brand -->
 
 
                     <PanelContainer HorizontalAlignment="Left" Name="Center" VerticalAlignment="Center">
@@ -102,7 +104,7 @@
                                     VerticalAlignment="Top" Visible="True" MaxWidth="400">
                         <!-- start-backmen: lobby-panel-bg -->
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <!-- end-backmen: lobby-panel-bg -->
                         <BoxContainer Orientation="Vertical" Margin="8 8 8 8">
@@ -122,7 +124,7 @@
                     <BoxContainer Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                         <PanelContainer Margin="3 3 3 3">
                             <PanelContainer.PanelOverride>
-                                <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                                <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                             </PanelContainer.PanelOverride>
                             <BoxContainer Orientation="Vertical" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                                           Margin="8 6 8 6">
@@ -151,7 +153,7 @@
                     <!-- start-backmen: lobby-serverinfo-bg -->
                     <PanelContainer Margin="3 3 3 3" HorizontalExpand="True">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <ScrollContainer HScrollEnabled="False" VScrollEnabled="True"
                                         ReturnMeasure="True" MinHeight="80" MaxHeight="220"
@@ -164,7 +166,7 @@
                     <!-- start-backmen: lobby-roundtime-bg -->
                     <PanelContainer Margin="3 3 3 3" HorizontalExpand="True">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <BoxContainer Orientation="Vertical" Margin="6 6 6 6" HorizontalExpand="True">
                             <Label Name="StationTime" Access="Public" FontColorOverride="{x:Static maths:Color.MediumVioletRed}"
@@ -182,7 +184,7 @@
                     <!-- start-backmen: lobby-chat-bg -->
                     <PanelContainer VerticalExpand="True" Margin="3 3 3 3" MinHeight="50">
                         <PanelContainer.PanelOverride>
-                            <graphics:StyleBoxFlat BackgroundColor="#000000C0" />
+                            <graphics:StyleBoxFlat BackgroundColor="#0E0E12D9" BorderColor="#4A2A6B" BorderThickness="1" />
                         </PanelContainer.PanelOverride>
                         <widgets:ChatBox Name="Chat" Access="Public" VerticalExpand="True" />
                     </PanelContainer>

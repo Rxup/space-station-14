@@ -18,12 +18,14 @@ public sealed class ContextMenuSheetlet<T> : Sheetlet<T>
     where T : PalettedStylesheet, IWindowConfig, IButtonConfig, IIconConfig
 {
     // TODO: make this not hardcoded (I am too scared to change the context menu colors)
-    private static readonly ColorPalette ContextButtonPalette = ColorPalette.FromHexBase("#000000") with
+    // start-backmen: ui-rebell-context-menu
+    private static readonly ColorPalette ContextButtonPalette = ColorPalette.FromHexBase("#0E0E12") with
     {
-        HoveredElement = Color.DarkSlateGray,
-        Element = Color.FromHex("#1119"),
-        PressedElement = Color.LightSlateGray,
+        HoveredElement = Color.FromHex("#3A2454"),
+        Element = Color.FromHex("#15151B"),
+        PressedElement = Color.FromHex("#4A2473"),
     };
+    // end-backmen: ui-rebell-context-menu
 
     public override StyleRule[] GetRules(T sheet, object config)
     {

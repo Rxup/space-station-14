@@ -622,14 +622,14 @@ public sealed partial class StorageWindow : BaseWindow
                             marked.Add(cell);
                             cell.ModulateSelfOverride = spotFree
                                 ? Color.FromHsv(new Vector4(0.18f, 1 / spot, 0.5f / spot + 0.5f, 1f))
-                                : Color.FromHex("#2222CC");
+                                : Color.FromHex("#663399"); // backmen: ui-rebell-storage
                         }
                     }
                 }
             }
         }
 
-        var validColor = usingInHand ? Color.Goldenrod : Color.FromHex("#1E8000");
+        var validColor = usingInHand ? Color.FromHex("#C9A8F0") : Color.FromHex("#4E8A5C"); // backmen: ui-rebell-storage
 
         for (var y = itemBounding.Bottom; y <= itemBounding.Top; y++)
         {
@@ -637,7 +637,7 @@ public sealed partial class StorageWindow : BaseWindow
             {
                 if (TryGetBackgroundCell(x, y, out var cell) && itemShape.Contains(x, y))
                 {
-                    cell.ModulateSelfOverride = validLocation ? validColor : Color.FromHex("#B40046");
+                    cell.ModulateSelfOverride = validLocation ? validColor : Color.FromHex("#A43B45"); // backmen: ui-rebell-storage
                 }
             }
         }

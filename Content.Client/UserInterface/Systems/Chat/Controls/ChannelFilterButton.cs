@@ -7,9 +7,11 @@ namespace Content.Client.UserInterface.Systems.Chat.Controls;
 
 public sealed class ChannelFilterButton : ChatPopupButton<ChannelFilterPopup>
 {
-    private static readonly Color ColorNormal = Color.FromHex("#4b4e66");
-    private static readonly Color ColorHovered = Color.FromHex("#777ba6");
-    private static readonly Color ColorPressed = Color.FromHex("#789B8C");
+    // start-backmen: ui-rebell-chat
+    private static readonly Color ColorNormal = Color.FromHex("#A8A8B8");
+    private static readonly Color ColorHovered = Color.FromHex("#B58CE6");
+    private static readonly Color ColorPressed = Color.FromHex("#8A5FBF");
+    // end-backmen: ui-rebell-chat
     private readonly TextureRect? _textureRect;
     private readonly ChatUIController _chatUIController;
 
