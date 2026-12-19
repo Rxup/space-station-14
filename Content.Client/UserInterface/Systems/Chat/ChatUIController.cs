@@ -283,7 +283,7 @@ public sealed partial class ChatUIController : UIController
                  && style is StyleBoxFlat propStyleBoxFlat)
             color = propStyleBoxFlat.BackgroundColor;
         else
-            color = Color.FromHex("#25252ADD");
+            color = Color.FromHex("#0B0B10DD"); // backmen: ui-rebell-chat
 
         panel.PanelOverride = new StyleBoxFlat
         {

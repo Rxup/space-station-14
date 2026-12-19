@@ -242,6 +242,20 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         if (!TryGetEntity(args.Owner, out var owner))
             return;
 
+        // start-backmen: analyzer-body-organs
+        if (args.Part is { } netPart
+            && TryGetEntity(netPart, out var partEntity)
+            && TryComp<OrganComponent>(partEntity.Value, out var selectedOrgan)
+            && selectedOrgan.Body == owner.Value
+            && selectedOrgan.Category is { } selectedCategory
+            && SurgeryBodyPartMapping.IsExternalCategory(selectedCategory)
+            && HasComp<WoundableComponent>(partEntity.Value))
+        {
+            BeginAnalyzingEntity(healthAnalyzer, owner.Value, partEntity.Value);
+            return;
+        }
+        // end-backmen: analyzer-body-organs
+
         if (args.BodyPart == null)
         {
             BeginAnalyzingEntity(healthAnalyzer, owner.Value, null);
@@ -398,6 +412,35 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         // start-backmen: analyzer-authoritative-damage
         var damageDisplay = GetDamageDisplay(entity, part, painCauses);
 
+        // start-backmen: analyzer-body-organs
+        List<HealthAnalyzerBodyOrgan>? bodyOrgans = null;
+        if (HasComp<BodyComponent>(entity))
+        {
+            bodyOrgans = new List<HealthAnalyzerBodyOrgan>();
+            foreach (var woundable in _bodySystem.GetWoundableTargets(entity))
+            {
+                if (!TryComp<OrganComponent>(woundable, out var organ)
+                    || organ.Category is not { } category
+                    || !SurgeryBodyPartMapping.TryGetBodyPartType(category, out var organPartType, out var organSymmetry))
+                    continue;
+
+                var severity = TryComp<WoundableComponent>(woundable, out var woundableComp)
+                    ? woundableComp.WoundableSeverity
+                    : WoundableSeverity.Healthy;
+
+                bodyOrgans.Add(new HealthAnalyzerBodyOrgan(
+                    GetNetEntity(woundable),
+                    category.Id,
+                    organPartType,
+                    organSymmetry ?? BodyPartSymmetry.None,
+                    severity));
+            }
+
+            if (bodyOrgans.Count == 0)
+                bodyOrgans = null;
+        }
+        // end-backmen: analyzer-body-organs
+
         return new HealthAnalyzerUiState(
             GetNetEntity(entity),
             bodyTemperature,
@@ -416,7 +459,8 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             thirstAlert,
             organAlerts,
             damageDisplay,
-            boneAlerts);
+            boneAlerts,
+            bodyOrgans); // backmen: analyzer-body-organs
     }
 
     private HealthAnalyzerDamageDisplay GetDamageDisplay(
