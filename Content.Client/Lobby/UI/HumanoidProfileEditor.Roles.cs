@@ -165,7 +165,7 @@ public sealed partial class HumanoidProfileEditor
 
                 category.AddChild(new PanelContainer
                 {
-                    PanelOverride = new StyleBoxFlat { BackgroundColor = Color.FromHex("#464966") },
+                    PanelOverride = new StyleBoxFlat { BackgroundColor = Color.FromHex("#2E1547") }, // backmen: ui-rebell-lobby
                     Children =
                         {
                             new Label

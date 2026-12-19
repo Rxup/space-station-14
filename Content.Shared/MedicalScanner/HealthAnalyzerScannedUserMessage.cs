@@ -2,6 +2,7 @@ using Content.Shared.Backmen.Medical;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Targeting;
+using Content.Shared.Body.Part; // backmen: analyzer-body-organs
 using Content.Shared.Nutrition.Components;
 using Robust.Shared.Serialization;
 
@@ -31,6 +32,35 @@ public sealed class HealthAnalyzerDamageDisplay
 }
 // end-backmen: analyzer-authoritative-damage
 
+// start-backmen: analyzer-body-organs
+/// <summary>
+/// Описание внешнего органа для карты тела в анализаторе (включая уникальные органы арахн).
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class HealthAnalyzerBodyOrgan
+{
+    public NetEntity Entity;
+    public string Category = string.Empty;
+    public BodyPartType PartType;
+    public BodyPartSymmetry Symmetry;
+    public WoundableSeverity Severity;
+
+    public HealthAnalyzerBodyOrgan()
+    {
+    }
+
+    public HealthAnalyzerBodyOrgan(NetEntity entity, string category, BodyPartType partType,
+        BodyPartSymmetry symmetry, WoundableSeverity severity)
+    {
+        Entity = entity;
+        Category = category;
+        PartType = partType;
+        Symmetry = symmetry;
+        Severity = severity;
+    }
+}
+
+// end-backmen: analyzer-body-organs
 /// <summary>
 /// On interacting with an entity retrieves the entity UID for use with getting the current damage of the mob.
 /// </summary>
@@ -65,6 +95,9 @@ public sealed class HealthAnalyzerScannedUserMessage : BoundUserInterfaceMessage
     // start-backmen: analyzer-authoritative-damage
     public HealthAnalyzerDamageDisplay? Damage => State.Damage;
     // end-backmen: analyzer-authoritative-damage
+    // start-backmen: analyzer-body-organs
+    public List<HealthAnalyzerBodyOrgan>? Organs => State.Organs;
+    // end-backmen: analyzer-body-organs
 
     public HealthAnalyzerScannedUserMessage(HealthAnalyzerUiState state)
     {
@@ -104,8 +137,11 @@ public struct HealthAnalyzerUiState
     // start-backmen: analyzer-authoritative-damage
     public HealthAnalyzerDamageDisplay? Damage;
     // end-backmen: analyzer-authoritative-damage
+    // start-backmen: analyzer-body-organs
+    public List<HealthAnalyzerBodyOrgan>? Organs;
+    // end-backmen: analyzer-body-organs
 
-    public HealthAnalyzerUiState(NetEntity? targetEntity, float temperature, float bloodLevel, bool? scanMode, bool? bleeding, bool? unrevivable, Dictionary<TargetBodyPart, WoundableSeverity>? body, NetEntity? part = null, Dictionary<string, float>? painCauses = null, float? totalPain = null, bool? painImmune = null, float hungerLevel = float.NaN, float thirstLevel = float.NaN, HungerThreshold? hungerAlert = null, ThirstThreshold? thirstAlert = null, List<HealthAnalyzerOrganAlert>? organAlerts = null, HealthAnalyzerDamageDisplay? damage = null, List<HealthAnalyzerBoneAlert>? boneAlerts = null) // backmen: bone-damage-alerts
+    public HealthAnalyzerUiState(NetEntity? targetEntity, float temperature, float bloodLevel, bool? scanMode, bool? bleeding, bool? unrevivable, Dictionary<TargetBodyPart, WoundableSeverity>? body, NetEntity? part = null, Dictionary<string, float>? painCauses = null, float? totalPain = null, bool? painImmune = null, float hungerLevel = float.NaN, float thirstLevel = float.NaN, HungerThreshold? hungerAlert = null, ThirstThreshold? thirstAlert = null, List<HealthAnalyzerOrganAlert>? organAlerts = null, HealthAnalyzerDamageDisplay? damage = null, List<HealthAnalyzerBoneAlert>? boneAlerts = null, List<HealthAnalyzerBodyOrgan>? organs = null) // backmen: bone-damage-alerts, analyzer-body-organs
     {
         TargetEntity = targetEntity;
         Temperature = temperature;
@@ -129,13 +165,16 @@ public struct HealthAnalyzerUiState
         // end-backmen: organ-damage-alerts
         Damage = damage; // backmen: analyzer-authoritative-damage
         BoneAlerts = boneAlerts; // backmen: bone-damage-alerts
+        Organs = organs; // backmen: analyzer-body-organs
     }
 }
 
 [Serializable, NetSerializable]
-public sealed class HealthAnalyzerPartMessage(NetEntity? owner, TargetBodyPart? bodyPart) : BoundUserInterfaceMessage
+public sealed class HealthAnalyzerPartMessage(NetEntity? owner, TargetBodyPart? bodyPart, NetEntity? part = null) : BoundUserInterfaceMessage // backmen: analyzer-body-organs
 {
     public readonly NetEntity? Owner = owner;
     public readonly TargetBodyPart? BodyPart = bodyPart;
-
+    // start-backmen: analyzer-body-organs
+    public readonly NetEntity? Part = part;
+    // end-backmen: analyzer-body-organs
 }

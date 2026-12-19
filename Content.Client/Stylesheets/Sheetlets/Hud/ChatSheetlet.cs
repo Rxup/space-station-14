@@ -15,8 +15,14 @@ public sealed class ChatSheetlet<T> : Sheetlet<T> where T: PalettedStylesheet, I
     {
         IButtonConfig btnCfg = sheet;
 
-        var chatColor = sheet.SecondaryPalette.Background.WithAlpha(221.0f / 255.0f);
-        var chatBg = new StyleBoxFlat(chatColor);
+        // start-backmen: ui-rebell-chat
+        var chatColor = sheet.PrimaryPalette.Background.WithAlpha(0.86f);
+        var chatBg = new StyleBoxFlat(chatColor)
+        {
+            BorderColor = sheet.HighlightPalette.PressedElement,
+            BorderThickness = new Thickness(1),
+        };
+        // end-backmen: ui-rebell-chat
 
         var chatChannelButtonTex =
             sheet.GetTextureOr(btnCfg.RoundedButtonBorderedPath, NanotrasenStylesheet.TextureRoot);

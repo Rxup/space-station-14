@@ -17,9 +17,15 @@ public sealed partial class NanotrasenStylesheet : CommonStylesheet
 
     public static readonly ResPath TextureRoot = new("/Textures/Interface/Nano");
 
+    // start-backmen: ui-rebell-textures
+    public static readonly ResPath ReBELLTextureRoot = new("/Textures/_Backmen/ReBELL/UI");
+
+    // end-backmen: ui-rebell-textures
     public override Dictionary<Type, ResPath[]> Roots => new()
     {
-        { typeof(TextureResource), [TextureRoot] },
+        // start-backmen: ui-rebell-textures
+        { typeof(TextureResource), [ReBELLTextureRoot, TextureRoot] },
+        // end-backmen: ui-rebell-textures
     };
 
     private const int PrimaryFontSize = 12;
