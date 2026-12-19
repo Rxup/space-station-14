@@ -1,0 +1,13 @@
+# ReBELL 2: клиентская копия игрока для отражения в окне.
+# Спрайт пустой — слои приходят из CopySprite игрока, сущность живёт только на клиенте.
+
+- type: entity
+  id: WindowReflection
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+  - type: Sprite
+    sprite: _ReBELL/Reflection/empty.rsi
+    state: empty
+    drawdepth: WallTops
+    noRot: true
