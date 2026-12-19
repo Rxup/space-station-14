@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -24,9 +25,9 @@ public readonly record struct BodyMapEntry(
     WoundableSeverity? Severity = null);
 
 /// <summary>
-///     ReBELL 2: схема тела для окна хирургии. Рисует силуэт и светящиеся узлы частей,
-///     обрабатывает наведение/клики без создания отдельных кнопок. Для арахн использует
-///     отдельный силуэт паука и раскладку узлов (торс, брюшко, 8 ног).
+///     ReBELL 2: интерактивная схема тела для хирургии и анализатора.
+///     Рисует анатомический силуэт и подсвечивает контур выбранной/наведённой части тела
+///     вместо отдельных круглых узлов. Для арахн использует паучий силуэт и его сегменты.
 /// </summary>
 public sealed partial class BodyMapControl : Control
 {
@@ -34,8 +35,9 @@ public sealed partial class BodyMapControl : Control
 
     private readonly Texture _humanTexture;
     private readonly Texture _arachneTexture;
-    private readonly Font _labelFont;
     private readonly List<Node> _nodes = new();
+    private readonly List<Vector2> _fillBuffer = new();
+    private readonly List<Vector2> _outlineBuffer = new();
 
     private NetEntity? _selected;
     private Node? _hovered;
@@ -49,9 +51,8 @@ public sealed partial class BodyMapControl : Control
         IoCManager.InjectDependencies(this);
 
         MouseFilter = MouseFilterMode.Stop;
-        _humanTexture = _cache.GetTexture("/Textures/Interface/target-doll.svg.192dpi.png");
+        _humanTexture = _cache.GetTexture("/Textures/_Backmen/ReBELL/UI/human_body.png");
         _arachneTexture = _cache.GetTexture("/Textures/_Backmen/ReBELL/UI/arachne_body.png");
-        _labelFont = _cache.GetFont("/Fonts/NotoSans/NotoSans-Regular.ttf", 10);
     }
 
     public void SetEntries(IEnumerable<BodyMapEntry> entries, NetEntity? selected)
@@ -118,59 +119,117 @@ public sealed partial class BodyMapControl : Control
         var texture = _arachne ? _arachneTexture : _humanTexture;
         var map = GetMapRect(texture, width, height);
 
-        handle.DrawTextureRect(texture, map, new Color(0.19f, 0.19f, 0.26f, 0.95f));
+        handle.DrawTextureRect(texture, map,
+            _arachne ? new Color(0.25f, 0.23f, 0.36f, 0.98f) : Color.White);
 
         // лёгкие сканлайны поверх силуэта
         for (var y = map.Top; y < map.Bottom; y += 4f)
         {
             handle.DrawRect(new UIBox2(new Vector2(map.Left, y), new Vector2(map.Right, y + 1f)),
-                new Color(1f, 1f, 1f, 0.035f));
+                new Color(1f, 1f, 1f, 0.028f));
         }
 
         if (_nodes.Count == 0)
             return;
 
+        Node? selectedNode = null;
+        Node? hoveredNode = null;
+
         foreach (var node in _nodes)
         {
-            var pos = GetNodePosition(node, map);
-            var selected = _selected.HasValue && _selected.Value == node.Entry.Entity;
-            var hovered = _hovered == node;
-
-            if (selected)
+            if (_selected.HasValue && _selected.Value == node.Entry.Entity)
             {
-                var pulse = 15f + MathF.Sin(_time * 4f) * 2f;
-                handle.DrawCircle(pos, pulse, Color.FromHex("#C9A8F0"), false);
+                selectedNode = node;
+                continue;
             }
 
-            var (fill, outline, core) = GetSeverityColors(node.Entry.Severity);
-            handle.DrawCircle(pos, 9f, fill);
-            handle.DrawCircle(pos, 9f, outline, false);
-            handle.DrawCircle(pos, 4f, selected || hovered ? Color.FromHex("#E9E9F2") : core);
-
-            if (selected)
+            if (_hovered == node)
             {
-                var labelPos = pos + new Vector2(14f, -7f);
-                handle.DrawString(_labelFont, labelPos, node.Entry.Label, Color.FromHex("#C9A8F0"));
+                hoveredNode = node;
+                continue;
+            }
+
+            DrawRegion(handle, node, map, RegionState.Normal);
+        }
+
+        if (hoveredNode != null)
+            DrawRegion(handle, hoveredNode, map, RegionState.Hovered);
+
+        if (selectedNode != null)
+            DrawRegion(handle, selectedNode, map, RegionState.Selected);
+    }
+
+    private void DrawRegion(DrawingHandleScreen handle, Node node, UIBox2 map, RegionState state)
+    {
+        var points = GetRegionPoints(node, map);
+        var (fill, outline, _) = GetSeverityColors(node.Entry.Severity);
+
+        switch (state)
+        {
+            case RegionState.Normal:
+                DrawPolygonOutline(handle, points, outline.WithAlpha(0.55f), 1f);
+                break;
+
+            case RegionState.Hovered:
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.32f));
+                DrawPolygonOutline(handle, points, Color.FromHex("#B58CE6"), 2f);
+                break;
+
+            case RegionState.Selected:
+                var pulse = (MathF.Sin(_time * 4f) + 1f) * 0.5f;
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.30f + 0.12f * pulse));
+                DrawPolygonOutline(handle, points, Color.FromHex("#663399").WithAlpha(0.22f), 7f);
+                DrawPolygonOutline(handle, points, Color.FromHex("#C9A8F0"), 2f + pulse);
+                break;
+        }
+    }
+
+    private void DrawFilledPolygon(DrawingHandleScreen handle, Vector2[] points, Color color)
+    {
+        if (points.Length < 3)
+            return;
+
+        _fillBuffer.Clear();
+        _fillBuffer.Add(GetCentroid(points));
+        _fillBuffer.AddRange(points);
+        _fillBuffer.Add(points[0]);
+        handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, _fillBuffer, color);
+    }
+
+    private void DrawPolygonOutline(DrawingHandleScreen handle, Vector2[] points, Color color, float thickness)
+    {
+        if (points.Length < 2)
+            return;
+
+        _outlineBuffer.Clear();
+        var layers = Math.Max(1, (int) MathF.Round(thickness));
+        for (var i = 0; i < points.Length; i++)
+        {
+            var a = points[i];
+            var b = points[(i + 1) % points.Length];
+            var edge = b - a;
+            var length = edge.Length();
+            if (length <= 0.001f)
+                continue;
+
+            var normal = new Vector2(-edge.Y, edge.X) / length;
+            for (var layer = 0; layer < layers; layer++)
+            {
+                var offset = layer - (layers - 1) * 0.5f;
+                _outlineBuffer.Add(a + normal * offset);
+                _outlineBuffer.Add(b + normal * offset);
             }
         }
+
+        if (_outlineBuffer.Count > 0)
+            handle.DrawPrimitives(DrawPrimitiveTopology.LineList, _outlineBuffer, color);
     }
 
     protected override void MouseMove(GUIMouseMoveEventArgs args)
     {
         base.MouseMove(args);
 
-        var texture = _arachne ? _arachneTexture : _humanTexture;
-        var map = GetMapRect(texture, (float) PixelWidth, (float) PixelHeight);
-        Node? found = null;
-        foreach (var node in _nodes)
-        {
-            if ((GetNodePosition(node, map) - args.RelativePixelPosition).LengthSquared() <= 14f * 14f)
-            {
-                found = node;
-                break;
-            }
-        }
-
+        var found = FindNodeAt(args.RelativePixelPosition);
         _hovered = found;
         ToolTip = found?.Entry.Label;
     }
@@ -182,17 +241,71 @@ public sealed partial class BodyMapControl : Control
         if (args.Function != EngineKeyFunctions.UIClick)
             return;
 
+        var node = FindNodeAt(args.RelativePixelPosition);
+        if (node == null)
+            return;
+
+        NodePressed?.Invoke(node.Entry.Entity);
+        args.Handle();
+    }
+
+    private Node? FindNodeAt(Vector2 position)
+    {
         var texture = _arachne ? _arachneTexture : _humanTexture;
         var map = GetMapRect(texture, (float) PixelWidth, (float) PixelHeight);
+
+        Node? found = null;
+        var foundArea = float.MaxValue;
+
         foreach (var node in _nodes)
         {
-            if ((GetNodePosition(node, map) - args.RelativePixelPosition).LengthSquared() > 14f * 14f)
+            var polygon = GetRegionPoints(node, map);
+            if (!PointInPolygon(polygon, position))
                 continue;
 
-            NodePressed?.Invoke(node.Entry.Entity);
-            args.Handle();
-            return;
+            var area = PolygonArea(polygon);
+            if (area >= foundArea)
+                continue;
+
+            foundArea = area;
+            found = node;
         }
+
+        return found;
+    }
+
+    private Vector2[] GetRegionPoints(Node node, UIBox2 map)
+    {
+        var shape = GetNormalizedShape(node.Entry, _arachne);
+        if (shape == null)
+            return GetFallbackDiamond(node, map);
+
+        var offset = node.GroupCount > 1
+            ? (node.GroupIndex - (node.GroupCount - 1) / 2f) * 20f
+            : 0f;
+
+        var points = new Vector2[shape.Length];
+        for (var i = 0; i < shape.Length; i++)
+        {
+            var point = shape[i];
+            points[i] = new Vector2(
+                map.Left + map.Width * point.X + offset,
+                map.Top + map.Height * point.Y);
+        }
+
+        return points;
+    }
+
+    private Vector2[] GetFallbackDiamond(Node node, UIBox2 map)
+    {
+        var center = GetNodePosition(node, map);
+        return
+        [
+            center + new Vector2(0f, -10f),
+            center + new Vector2(8f, 0f),
+            center + new Vector2(0f, 10f),
+            center + new Vector2(-8f, 0f),
+        ];
     }
 
     private static UIBox2 GetMapRect(Texture texture, float width, float height)
@@ -227,6 +340,45 @@ public sealed partial class BodyMapControl : Control
         };
     }
 
+    private static Vector2 GetCentroid(Vector2[] points)
+    {
+        var sum = Vector2.Zero;
+        foreach (var point in points)
+            sum += point;
+
+        return sum / MathF.Max(1f, points.Length);
+    }
+
+    private static bool PointInPolygon(Vector2[] polygon, Vector2 point)
+    {
+        var inside = false;
+        for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)
+        {
+            var a = polygon[i];
+            var b = polygon[j];
+            if ((a.Y > point.Y) != (b.Y > point.Y)
+                && point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
+            {
+                inside = !inside;
+            }
+        }
+
+        return inside;
+    }
+
+    private static float PolygonArea(Vector2[] polygon)
+    {
+        var area = 0f;
+        for (var i = 0; i < polygon.Length; i++)
+        {
+            var a = polygon[i];
+            var b = polygon[(i + 1) % polygon.Length];
+            area += a.X * b.Y - b.X * a.Y;
+        }
+
+        return MathF.Abs(area) * 0.5f;
+    }
+
     private Vector2 GetNodePosition(Node node, UIBox2 map)
     {
         var (nx, ny) = GetNormalizedPosition(node.Entry, _arachne);
@@ -246,7 +398,7 @@ public sealed partial class BodyMapControl : Control
         if (entry.Category is { } category)
         {
             if (category == "ArachneFront")
-                return (0.5f, 0.53f);
+                return (0.5f, 0.50f);
 
             if (category == "ArachneAbdomen")
                 return (0.5f, 0.74f);
@@ -262,25 +414,17 @@ public sealed partial class BodyMapControl : Control
                 switch (category)
                 {
                     case "Head":
-                        return (0.5f, 0.10f);
+                        return (0.5f, 0.11f);
                     case "Torso":
-                        return (0.5f, 0.30f);
+                        return (0.5f, 0.32f);
                     case "ArmLeft":
-                        return (0.22f, 0.28f);
+                        return (0.25f, 0.31f);
                     case "ArmRight":
-                        return (0.78f, 0.28f);
+                        return (0.75f, 0.31f);
                     case "HandLeft":
-                        return (0.17f, 0.47f);
+                        return (0.19f, 0.45f);
                     case "HandRight":
-                        return (0.83f, 0.47f);
-                    case "LegLeft":
-                        return (0.37f, 0.72f);
-                    case "LegRight":
-                        return (0.63f, 0.72f);
-                    case "FootLeft":
-                        return (0.37f, 0.93f);
-                    case "FootRight":
-                        return (0.63f, 0.93f);
+                        return (0.81f, 0.45f);
                 }
             }
         }
@@ -308,6 +452,211 @@ public sealed partial class BodyMapControl : Control
             index = category[^1] - '0';
 
         return 0.45f + Math.Clamp(index - 1, 0, 3) * 0.10f;
+    }
+
+    private static Vector2[]? GetNormalizedShape(BodyMapEntry entry, bool arachne)
+    {
+        if (arachne)
+        {
+            if (entry.Category is { } category)
+            {
+                switch (category)
+                {
+                    case "ArachneFront":
+                        return ArachneFrontShape;
+                    case "ArachneAbdomen":
+                        return ArachneAbdomenShape;
+                    case "Head":
+                        return ArachneHeadShape;
+                    case "Torso":
+                        return ArachneTorsoShape;
+                    case "ArmLeft":
+                        return ArachneArmLeftShape;
+                    case "ArmRight":
+                        return ArachneArmRightShape;
+                    case "HandLeft":
+                        return ArachneHandLeftShape;
+                    case "HandRight":
+                        return ArachneHandRightShape;
+                }
+
+                if (category.StartsWith("SpiderLegLeft", StringComparison.Ordinal))
+                    return GetSpiderLegShape(category, true);
+                if (category.StartsWith("SpiderLegRight", StringComparison.Ordinal))
+                    return GetSpiderLegShape(category, false);
+            }
+
+            return entry.PartType switch
+            {
+                BodyPartType.Head => ArachneHeadShape,
+                BodyPartType.Chest or BodyPartType.Groin => ArachneTorsoShape,
+                BodyPartType.Arm => entry.Symmetry == BodyPartSymmetry.Right
+                    ? ArachneArmRightShape
+                    : ArachneArmLeftShape,
+                BodyPartType.Hand => entry.Symmetry == BodyPartSymmetry.Right
+                    ? ArachneHandRightShape
+                    : ArachneHandLeftShape,
+                _ => null,
+            };
+        }
+
+        var right = entry.Symmetry == BodyPartSymmetry.Right;
+        return entry.PartType switch
+        {
+            BodyPartType.Head => HumanHeadShape,
+            BodyPartType.Chest or BodyPartType.Groin => HumanTorsoShape,
+            BodyPartType.Arm => right ? HumanArmRightShape : HumanArmLeftShape,
+            BodyPartType.Hand => right ? HumanHandRightShape : HumanHandLeftShape,
+            BodyPartType.Leg => right ? HumanLegRightShape : HumanLegLeftShape,
+            BodyPartType.Foot => right ? HumanFootRightShape : HumanFootLeftShape,
+            _ => null,
+        };
+    }
+
+    private static Vector2[] GetSpiderLegShape(string category, bool left)
+    {
+        var index = 1;
+        if (category.Length > 0 && char.IsDigit(category[^1]))
+            index = category[^1] - '0';
+
+        return index switch
+        {
+            1 => left ? SpiderLegLeft1Shape : SpiderLegRight1Shape,
+            2 => left ? SpiderLegLeft2Shape : SpiderLegRight2Shape,
+            3 => left ? SpiderLegLeft3Shape : SpiderLegRight3Shape,
+            _ => left ? SpiderLegLeft4Shape : SpiderLegRight4Shape,
+        };
+    }
+
+    private static Vector2[] Polygon(params (float X, float Y)[] points)
+    {
+        var result = new Vector2[points.Length];
+        for (var i = 0; i < points.Length; i++)
+            result[i] = new Vector2(points[i].X, points[i].Y);
+        return result;
+    }
+
+    private static Vector2[] Ellipse(float cx, float cy, float rx, float ry, int segments = 20)
+    {
+        var result = new Vector2[segments];
+        for (var i = 0; i < segments; i++)
+        {
+            var angle = i / (float) segments * MathF.Tau;
+            result[i] = new Vector2(cx + MathF.Cos(angle) * rx, cy + MathF.Sin(angle) * ry);
+        }
+
+        return result;
+    }
+
+    private static Vector2[] MirrorX(Vector2[] shape)
+    {
+        var result = new Vector2[shape.Length];
+        for (var i = 0; i < shape.Length; i++)
+            result[i] = new Vector2(1f - shape[i].X, shape[i].Y);
+        return result;
+    }
+
+    private static readonly Vector2[] HumanHeadShape = Polygon(
+        (0.445f, 0.012f), (0.555f, 0.012f), (0.600f, 0.045f), (0.620f, 0.090f),
+        (0.610f, 0.130f), (0.570f, 0.160f), (0.600f, 0.185f), (0.400f, 0.185f),
+        (0.430f, 0.160f), (0.390f, 0.130f), (0.380f, 0.090f), (0.400f, 0.045f));
+
+    private static readonly Vector2[] HumanTorsoShape = Polygon(
+        (0.400f, 0.185f), (0.330f, 0.190f), (0.300f, 0.225f), (0.320f, 0.280f),
+        (0.345f, 0.340f), (0.360f, 0.400f), (0.360f, 0.455f), (0.300f, 0.520f),
+        (0.290f, 0.575f), (0.420f, 0.590f), (0.500f, 0.560f), (0.580f, 0.590f),
+        (0.710f, 0.575f), (0.700f, 0.520f), (0.640f, 0.455f), (0.640f, 0.400f),
+        (0.655f, 0.340f), (0.680f, 0.280f), (0.700f, 0.225f), (0.670f, 0.190f),
+        (0.600f, 0.185f), (0.550f, 0.205f), (0.450f, 0.205f));
+
+    private static readonly Vector2[] HumanArmLeftShape = Polygon(
+        (0.340f, 0.185f), (0.280f, 0.195f), (0.230f, 0.230f), (0.200f, 0.280f),
+        (0.165f, 0.320f), (0.135f, 0.370f), (0.105f, 0.420f), (0.090f, 0.455f),
+        (0.140f, 0.470f), (0.190f, 0.450f), (0.240f, 0.430f), (0.280f, 0.390f),
+        (0.310f, 0.340f), (0.340f, 0.290f), (0.360f, 0.240f), (0.360f, 0.200f));
+
+    private static readonly Vector2[] HumanArmRightShape = MirrorX(HumanArmLeftShape);
+
+    private static readonly Vector2[] HumanHandLeftShape = Polygon(
+        (0.100f, 0.450f), (0.155f, 0.450f), (0.205f, 0.470f), (0.195f, 0.500f),
+        (0.160f, 0.535f), (0.100f, 0.550f), (0.035f, 0.540f), (0.020f, 0.510f),
+        (0.060f, 0.485f));
+
+    private static readonly Vector2[] HumanHandRightShape = MirrorX(HumanHandLeftShape);
+
+    private static readonly Vector2[] HumanLegLeftShape = Polygon(
+        (0.450f, 0.560f), (0.300f, 0.570f), (0.270f, 0.630f), (0.240f, 0.700f),
+        (0.220f, 0.780f), (0.230f, 0.850f), (0.235f, 0.915f), (0.360f, 0.915f),
+        (0.390f, 0.860f), (0.410f, 0.790f), (0.440f, 0.720f), (0.470f, 0.650f),
+        (0.480f, 0.600f));
+
+    private static readonly Vector2[] HumanLegRightShape = MirrorX(HumanLegLeftShape);
+
+    private static readonly Vector2[] HumanFootLeftShape = Polygon(
+        (0.235f, 0.905f), (0.370f, 0.905f), (0.360f, 0.950f), (0.320f, 0.995f),
+        (0.170f, 0.995f), (0.150f, 0.960f), (0.170f, 0.930f));
+
+    private static readonly Vector2[] HumanFootRightShape = MirrorX(HumanFootLeftShape);
+
+    private static readonly Vector2[] ArachneHeadShape = Ellipse(0.500f, 0.120f, 0.097f, 0.078f);
+
+    private static readonly Vector2[] ArachneTorsoShape = Polygon(
+        (0.400f, 0.205f), (0.350f, 0.230f), (0.340f, 0.290f), (0.365f, 0.370f),
+        (0.360f, 0.440f), (0.410f, 0.480f), (0.500f, 0.460f), (0.590f, 0.480f),
+        (0.640f, 0.440f), (0.635f, 0.370f), (0.660f, 0.290f), (0.650f, 0.230f),
+        (0.600f, 0.205f), (0.550f, 0.215f), (0.450f, 0.215f));
+
+    private static readonly Vector2[] ArachneArmLeftShape = Polygon(
+        (0.360f, 0.215f), (0.300f, 0.235f), (0.260f, 0.275f), (0.225f, 0.330f),
+        (0.200f, 0.395f), (0.165f, 0.425f), (0.170f, 0.455f), (0.220f, 0.455f),
+        (0.265f, 0.425f), (0.300f, 0.385f), (0.335f, 0.330f), (0.370f, 0.275f),
+        (0.390f, 0.235f));
+
+    private static readonly Vector2[] ArachneArmRightShape = MirrorX(ArachneArmLeftShape);
+
+    private static readonly Vector2[] ArachneHandLeftShape = Polygon(
+        (0.150f, 0.420f), (0.210f, 0.430f), (0.280f, 0.455f), (0.250f, 0.480f),
+        (0.180f, 0.485f), (0.140f, 0.455f));
+
+    private static readonly Vector2[] ArachneHandRightShape = MirrorX(ArachneHandLeftShape);
+
+    private static readonly Vector2[] ArachneFrontShape = Ellipse(0.500f, 0.485f, 0.170f, 0.100f);
+
+    private static readonly Vector2[] ArachneAbdomenShape = Ellipse(0.500f, 0.735f, 0.225f, 0.165f);
+
+    private static readonly Vector2[] SpiderLegLeft1Shape = Polygon(
+        (0.350f, 0.470f), (0.300f, 0.455f), (0.200f, 0.445f), (0.080f, 0.445f),
+        (0.050f, 0.460f), (0.070f, 0.475f), (0.200f, 0.475f), (0.300f, 0.485f),
+        (0.350f, 0.495f));
+
+    private static readonly Vector2[] SpiderLegRight1Shape = MirrorX(SpiderLegLeft1Shape);
+
+    private static readonly Vector2[] SpiderLegLeft2Shape = Polygon(
+        (0.340f, 0.490f), (0.270f, 0.505f), (0.150f, 0.540f), (0.040f, 0.570f),
+        (0.020f, 0.585f), (0.040f, 0.598f), (0.160f, 0.565f), (0.280f, 0.530f),
+        (0.350f, 0.505f));
+
+    private static readonly Vector2[] SpiderLegRight2Shape = MirrorX(SpiderLegLeft2Shape);
+
+    private static readonly Vector2[] SpiderLegLeft3Shape = Polygon(
+        (0.320f, 0.550f), (0.260f, 0.570f), (0.180f, 0.610f), (0.080f, 0.660f),
+        (0.070f, 0.680f), (0.090f, 0.685f), (0.190f, 0.640f), (0.280f, 0.600f),
+        (0.330f, 0.570f));
+
+    private static readonly Vector2[] SpiderLegRight3Shape = MirrorX(SpiderLegLeft3Shape);
+
+    private static readonly Vector2[] SpiderLegLeft4Shape = Polygon(
+        (0.300f, 0.610f), (0.270f, 0.650f), (0.220f, 0.710f), (0.150f, 0.780f),
+        (0.140f, 0.800f), (0.160f, 0.805f), (0.230f, 0.740f), (0.280f, 0.670f),
+        (0.320f, 0.625f));
+
+    private static readonly Vector2[] SpiderLegRight4Shape = MirrorX(SpiderLegLeft4Shape);
+
+    private enum RegionState
+    {
+        Normal,
+        Hovered,
+        Selected,
     }
 
     private sealed class Node
