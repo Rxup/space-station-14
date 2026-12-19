@@ -115,6 +115,34 @@ public sealed partial class CCVars
         CVarDef.Create("rmc.active_input_mover_enabled", false, CVar.REPLICATED | CVar.SERVER);
 
     /*
+     * ReBELL 2: эхо
+     */
+
+    /// <summary>
+    ///     Включает эхо/реверберацию для аудио мира.
+    /// </summary>
+    public static readonly CVarDef<bool> ReBELLAudioEcho =
+        CVarDef.Create("rebell.echo_enabled", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     EAX-пресет эха: Hallway, StoneCorridor, Cave, Hangar, Room, StoneRoom, Auditorium, Arena, ConcertHall.
+    /// </summary>
+    public static readonly CVarDef<string> ReBELLAudioEchoPreset =
+        CVarDef.Create("rebell.echo_preset", "StoneCorridor", CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     Сколько тайлов со стеной в окне 5×5 вокруг слушателя считается «помещением».
+    /// </summary>
+    public static readonly CVarDef<int> ReBELLAudioEchoWallThreshold =
+        CVarDef.Create("rebell.echo_wall_threshold", 4, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     Множитель громкости реверба.
+    /// </summary>
+    public static readonly CVarDef<float> ReBELLAudioEchoGain =
+        CVarDef.Create("rebell.echo_gain", 1f, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /*
      * ReBELL 2: урон и кровь
      */
 
