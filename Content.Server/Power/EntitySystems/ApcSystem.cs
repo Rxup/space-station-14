@@ -46,12 +46,11 @@ public sealed partial class ApcSystem : EntitySystem
     public override void Update(float deltaTime)
     {
         var query = EntityQueryEnumerator<ApcComponent, PowerNetworkBatteryComponent, UserInterfaceComponent>();
-        var curTime = _gameTiming.CurTime;
         while (query.MoveNext(out var uid, out var apc, out var battery, out var ui))
         {
-            if (apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < curTime && _ui.IsUiOpen((uid, ui), ApcUiKey.Key))
+            if (apc.LastUiUpdate + ApcComponent.VisualsChangeDelay < _gameTiming.CurTime && _ui.IsUiOpen((uid, ui), ApcUiKey.Key))
             {
-                apc.LastUiUpdate = curTime;
+                apc.LastUiUpdate = _gameTiming.CurTime;
                 UpdateUIState(uid, apc, battery);
             }
 
@@ -60,27 +59,9 @@ public sealed partial class ApcSystem : EntitySystem
                 UpdateApcState(uid, apc, battery);
             }
 
-            // Overload
-            if (apc.MainBreakerEnabled && battery.CurrentSupply > apc.MaxLoad)
-            {
-                // Not already overloaded, start timer
-                if (apc.TripStartTime == null)
-                {
-                    apc.TripStartTime = curTime;
-                }
-                else
-                {
-                    if (curTime - apc.TripStartTime > apc.TripTime)
-                    {
-                        apc.TripFlag = true;
-                        ApcToggleBreaker(uid, apc, battery); // off, we already checked MainBreakerEnabled above
-                    }
-                }
-            }
-            else
-            {
-                apc.TripStartTime = null;
-            }
+            // start-backmen: apc-no-overload
+            // Backmen: overload tripping is intentionally disabled; APCs only switch off via the main breaker.
+            // end-backmen: apc-no-overload
         }
     }
 
@@ -138,8 +119,9 @@ public sealed partial class ApcSystem : EntitySystem
         apc.MainBreakerEnabled = !apc.MainBreakerEnabled;
         battery.CanDischarge = apc.MainBreakerEnabled;
 
-        if (apc.MainBreakerEnabled)
-            apc.TripFlag = false;
+        // start-backmen: apc-no-overload
+        // Backmen: no overload trip flag to reset.
+        // end-backmen: apc-no-overload
 
         UpdateUIState(uid, apc);
         var audioParams = apc.OnReceiveMessageSound?.Params ?? AudioParams.Default;
@@ -211,11 +193,9 @@ public sealed partial class ApcSystem : EntitySystem
         // TODO: Fix ContentHelpers or make a new one coz this is cooked.
         var charge = ContentHelpers.RoundToNearestLevels(battery.CurrentStorage / battery.Capacity, 1.0, 100 / ChargeAccuracy) / 100f * ChargeAccuracy;
 
-        var state = new ApcBoundInterfaceState(apc.MainBreakerEnabled,
-            (int) MathF.Ceiling(battery.CurrentSupply), apc.LastExternalState,
-            charge,
-            apc.MaxLoad,
-            apc.TripFlag);
+        var state = new ApcBoundInterfaceState(apc.MainBreakerEnabled, // backmen: apc-no-overload
+            (int) MathF.Ceiling(battery.CurrentSupply), apc.LastExternalState, // backmen: apc-no-overload
+            charge); // backmen: apc-no-overload
 
         _ui.SetUiState((uid, ui), ApcUiKey.Key, state);
     }
