@@ -119,8 +119,7 @@ public sealed partial class BodyMapControl : Control
         var texture = _arachne ? _arachneTexture : _humanTexture;
         var map = GetMapRect(texture, width, height);
 
-        handle.DrawTextureRect(texture, map,
-            _arachne ? new Color(0.25f, 0.23f, 0.36f, 0.98f) : Color.White);
+        handle.DrawTextureRect(texture, map, Color.White);
 
         // лёгкие сканлайны поверх силуэта
         for (var y = map.Top; y < map.Bottom; y += 4f)
@@ -602,8 +601,8 @@ public sealed partial class BodyMapControl : Control
 
     private static readonly Vector2[] ArachneTorsoShape = Polygon(
         (0.400f, 0.205f), (0.350f, 0.230f), (0.340f, 0.290f), (0.365f, 0.370f),
-        (0.360f, 0.440f), (0.410f, 0.480f), (0.500f, 0.460f), (0.590f, 0.480f),
-        (0.640f, 0.440f), (0.635f, 0.370f), (0.660f, 0.290f), (0.650f, 0.230f),
+        (0.360f, 0.425f), (0.410f, 0.445f), (0.500f, 0.435f), (0.590f, 0.445f),
+        (0.640f, 0.425f), (0.635f, 0.370f), (0.660f, 0.290f), (0.650f, 0.230f),
         (0.600f, 0.205f), (0.550f, 0.215f), (0.450f, 0.215f));
 
     private static readonly Vector2[] ArachneArmLeftShape = Polygon(
@@ -620,35 +619,43 @@ public sealed partial class BodyMapControl : Control
 
     private static readonly Vector2[] ArachneHandRightShape = MirrorX(ArachneHandLeftShape);
 
-    private static readonly Vector2[] ArachneFrontShape = Ellipse(0.500f, 0.485f, 0.170f, 0.100f);
+    private static readonly Vector2[] ArachneFrontShape = Ellipse(0.500f, 0.520f, 0.180f, 0.095f);
 
     private static readonly Vector2[] ArachneAbdomenShape = Ellipse(0.500f, 0.735f, 0.225f, 0.165f);
 
     private static readonly Vector2[] SpiderLegLeft1Shape = Polygon(
-        (0.350f, 0.470f), (0.300f, 0.455f), (0.200f, 0.445f), (0.080f, 0.445f),
-        (0.050f, 0.460f), (0.070f, 0.475f), (0.200f, 0.475f), (0.300f, 0.485f),
-        (0.350f, 0.495f));
+        (0.379f, 0.466f), (0.343f, 0.460f), (0.306f, 0.454f), (0.259f, 0.451f),
+        (0.212f, 0.447f), (0.166f, 0.447f), (0.119f, 0.448f), (0.084f, 0.455f),
+        (0.053f, 0.460f), (0.057f, 0.472f), (0.091f, 0.469f), (0.121f, 0.468f),
+        (0.164f, 0.471f), (0.208f, 0.473f), (0.251f, 0.477f), (0.294f, 0.482f),
+        (0.327f, 0.488f), (0.361f, 0.494f));
 
     private static readonly Vector2[] SpiderLegRight1Shape = MirrorX(SpiderLegLeft1Shape);
 
     private static readonly Vector2[] SpiderLegLeft2Shape = Polygon(
-        (0.340f, 0.490f), (0.270f, 0.505f), (0.150f, 0.540f), (0.040f, 0.570f),
-        (0.020f, 0.585f), (0.040f, 0.598f), (0.160f, 0.565f), (0.280f, 0.530f),
-        (0.350f, 0.505f));
+        (0.354f, 0.491f), (0.314f, 0.496f), (0.272f, 0.502f), (0.215f, 0.515f),
+        (0.159f, 0.529f), (0.104f, 0.548f), (0.050f, 0.567f), (0.033f, 0.577f),
+        (0.018f, 0.585f), (0.032f, 0.595f), (0.052f, 0.588f), (0.070f, 0.583f),
+        (0.126f, 0.567f), (0.181f, 0.551f), (0.235f, 0.540f), (0.288f, 0.528f),
+        (0.326f, 0.524f), (0.366f, 0.519f));
 
     private static readonly Vector2[] SpiderLegRight2Shape = MirrorX(SpiderLegLeft2Shape);
 
     private static readonly Vector2[] SpiderLegLeft3Shape = Polygon(
-        (0.320f, 0.550f), (0.260f, 0.570f), (0.180f, 0.610f), (0.080f, 0.660f),
-        (0.070f, 0.680f), (0.090f, 0.685f), (0.190f, 0.640f), (0.280f, 0.600f),
-        (0.330f, 0.570f));
+        (0.327f, 0.547f), (0.292f, 0.557f), (0.255f, 0.569f), (0.214f, 0.587f),
+        (0.174f, 0.605f), (0.130f, 0.629f), (0.087f, 0.654f), (0.075f, 0.667f),
+        (0.066f, 0.679f), (0.084f, 0.685f), (0.100f, 0.675f), (0.113f, 0.666f),
+        (0.160f, 0.646f), (0.206f, 0.625f), (0.246f, 0.608f), (0.285f, 0.591f),
+        (0.318f, 0.583f), (0.353f, 0.573f));
 
     private static readonly Vector2[] SpiderLegRight3Shape = MirrorX(SpiderLegLeft3Shape);
 
     private static readonly Vector2[] SpiderLegLeft4Shape = Polygon(
-        (0.300f, 0.610f), (0.270f, 0.650f), (0.220f, 0.710f), (0.150f, 0.780f),
-        (0.140f, 0.800f), (0.160f, 0.805f), (0.230f, 0.740f), (0.280f, 0.670f),
-        (0.320f, 0.625f));
+        (0.286f, 0.607f), (0.267f, 0.625f), (0.247f, 0.643f), (0.222f, 0.672f),
+        (0.198f, 0.699f), (0.176f, 0.725f), (0.154f, 0.751f), (0.141f, 0.775f),
+        (0.130f, 0.798f), (0.150f, 0.802f), (0.169f, 0.780f), (0.186f, 0.759f),
+        (0.214f, 0.735f), (0.242f, 0.711f), (0.268f, 0.683f), (0.293f, 0.657f),
+        (0.313f, 0.640f), (0.334f, 0.623f));
 
     private static readonly Vector2[] SpiderLegRight4Shape = MirrorX(SpiderLegLeft4Shape);
 
