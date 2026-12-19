@@ -208,7 +208,11 @@ namespace Content.Client.Lobby
             if (_gameTicker.ServerInfoBlob != null)
             {
                 Lobby!.ServerInfo.SetInfoBlob(_gameTicker.ServerInfoBlob);
-                Lobby!.LabelName.SetMarkup("[font=\"Bedstead\" size=20] Backmen [/font]"); // BACKMEN EDIT
+                // start-backmen: ui-rebell-lobby-brand
+                Lobby!.LabelName.Text = "Backmen"; // BACKMEN EDIT
+                Lobby!.LabelName.FontOverride = _resourceCache.GetFont("/Fonts/Bedstead/Bedstead.otf", 30);
+                Lobby!.LabelName.FontColorOverride = Color.FromHex("#B58CE6");
+                // end-backmen: ui-rebell-lobby-brand
                     // Don't forget that you're the BACKMEN, that you've always gone against the system and made the best build.
                     // Don't forget that you're the Ataraxia, that you have always stood for the players to be happy and get what they deserve.
                     // Glory to BACKMEN, HOP on Ataraxia
@@ -338,7 +342,9 @@ namespace Content.Client.Lobby
                         {
                             Align = Label.AlignMode.Left,
                             Text = $"{entry.Author} {entry.Time.ToShortDateString()}",
-                            FontColorOverride = Color.FromHex("#888"),
+                            // start-backmen: ui-rebell-lobby
+                            FontColorOverride = Color.FromHex("#6F6F82"),
+                            // end-backmen: ui-rebell-lobby
                             Margin = new Thickness(0, 10)
                         }
                     }
@@ -373,10 +379,12 @@ namespace Content.Client.Lobby
         {
             var (file, color) = type switch
             {
-                ChangelogManager.ChangelogLineType.Add => ("plus.svg.192dpi.png", "#6ED18D"),
-                ChangelogManager.ChangelogLineType.Remove => ("minus.svg.192dpi.png", "#D16E6E"),
-                ChangelogManager.ChangelogLineType.Fix => ("bug.svg.192dpi.png", "#D1BA6E"),
-                ChangelogManager.ChangelogLineType.Tweak => ("wrench.svg.192dpi.png", "#6E96D1"),
+                // start-backmen: ui-rebell-lobby
+                ChangelogManager.ChangelogLineType.Add => ("plus.svg.192dpi.png", "#7FBF8E"),
+                ChangelogManager.ChangelogLineType.Remove => ("minus.svg.192dpi.png", "#D06A73"),
+                ChangelogManager.ChangelogLineType.Fix => ("bug.svg.192dpi.png", "#C9A8F0"),
+                ChangelogManager.ChangelogLineType.Tweak => ("wrench.svg.192dpi.png", "#B58CE6"),
+                // end-backmen: ui-rebell-lobby
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
 

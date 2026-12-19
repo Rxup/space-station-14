@@ -9,8 +9,8 @@
                         HorizontalExpand="True"
                         Name="Panel">
             <PanelContainer.PanelOverride>
-                <graphics:StyleBoxFlat BackgroundColor="#162031"
-                                       BorderColor="#4972A1"
+                <graphics:StyleBoxFlat BackgroundColor="#0E0E12"
+                                       BorderColor="#4A2A6B"
                                        BorderThickness="2"/>
             </PanelContainer.PanelOverride>
             <goob:DrawButton Name="Button"
