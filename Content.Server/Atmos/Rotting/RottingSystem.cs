@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Collections.Generic; // backmen: rotting-query-snapshot
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Rotting;
@@ -68,6 +68,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
     {
         base.Update(frameTime);
 
+        // start-backmen: rotting-query-snapshot
         // Damage, RotInto spawning and mob-state changes can mutate component collections while
         // this update runs. Snapshot the query results first and re-resolve each entity.
         var perishables = new List<EntityUid>();
@@ -107,7 +108,9 @@ public sealed partial class RottingSystem : SharedRottingSystem
                 rot.NextRotUpdate = _timing.CurTime + rot.RotUpdateRate;
             }
         }
+        // end-backmen: rotting-query-snapshot
 
+        // start-backmen: rotting-query-snapshot
         var rottingEntities = new List<EntityUid>();
         var rotQuery = EntityQueryEnumerator<RottingComponent, PerishableComponent, TransformComponent>();
         while (rotQuery.MoveNext(out var uid, out _, out _, out _))
@@ -118,9 +121,12 @@ public sealed partial class RottingSystem : SharedRottingSystem
             if (TerminatingOrDeleted(uid)
                 || EntityManager.IsQueuedForDeletion(uid)
                 || !TryComp<RottingComponent>(uid, out var rotting)
-                || !TryComp<PerishableComponent>(uid, out var perishable)
-                || !TryComp<TransformComponent>(uid, out var xform))
+                || !TryComp<PerishableComponent>(uid, out var perishable))
                 continue;
+
+            if (!TryComp(uid, out TransformComponent? xform))
+                continue;
+            // end-backmen: rotting-query-snapshot
 
             if (_timing.CurTime < rotting.NextRotUpdate) // This is where it starts to get noticable on larger animals, no need to run every second
                 continue;

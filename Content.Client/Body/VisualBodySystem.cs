@@ -63,7 +63,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private void OnOrganState(Entity<VisualOrganComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        if (Comp<OrganComponent>(ent).Body is not { } body)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body is not { } body) // backmen: visual-organ-standalone
             return;
 
         ApplyVisual(ent, body);
@@ -97,7 +97,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private void OnMarkingsState(Entity<VisualOrganMarkingsComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        if (Comp<OrganComponent>(ent).Body is not { } body)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body is not { } body) // backmen: visual-organ-standalone
             return;
 
         RemoveMarkings(ent, body);
@@ -108,7 +108,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     {
         base.SetOrganColor(ent, color);
 
-        if (Comp<OrganComponent>(ent).Body is not { } body)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body is not { } body) // backmen: visual-organ-standalone
             return;
 
         ApplyVisual(ent, body);
@@ -118,7 +118,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     {
         base.SetOrganMarkings(ent, markings);
 
-        if (Comp<OrganComponent>(ent).Body is not { } body)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body is not { } body) // backmen: visual-organ-standalone
             return;
 
         RemoveMarkings(ent, body);
@@ -129,7 +129,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     {
         base.SetOrganAppearance(ent, data);
 
-        if (Comp<OrganComponent>(ent).Body is not { } body)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body is not { } body) // backmen: visual-organ-standalone
             return;
 
         ApplyVisual(ent, body);

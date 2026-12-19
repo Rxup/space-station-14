@@ -1,4 +1,4 @@
-using Content.Shared.Examine;
+﻿using Content.Shared.Examine;
 using Content.Shared.IdentityManagement;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -133,6 +133,7 @@ public abstract partial class SharedRottingSystem : EntitySystem
         return Resolve(uid, ref rotting, false);
     }
 
+    // start-backmen: rot-accumulator
     public void AddAccumulator(EntityUid uid, TimeSpan time)
     {
         if (!TryComp<PerishableComponent>(uid, out var perishable))
@@ -141,6 +142,7 @@ public abstract partial class SharedRottingSystem : EntitySystem
         perishable.RotAccumulator += time;
         DirtyField(uid, perishable, nameof(PerishableComponent.RotAccumulator));
     }
+    // end-backmen: rot-accumulator
 
     public void ReduceAccumulator(EntityUid uid, TimeSpan time)
     {
