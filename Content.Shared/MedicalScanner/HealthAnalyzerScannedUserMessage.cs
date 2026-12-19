@@ -2,7 +2,7 @@ using Content.Shared.Backmen.Medical;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Targeting;
-using Content.Shared.Body.Part;
+using Content.Shared.Body.Part; // backmen: analyzer-body-organs
 using Content.Shared.Nutrition.Components;
 using Robust.Shared.Serialization;
 
@@ -59,8 +59,8 @@ public sealed class HealthAnalyzerBodyOrgan
         Severity = severity;
     }
 }
-// end-backmen: analyzer-body-organs
 
+// end-backmen: analyzer-body-organs
 /// <summary>
 /// On interacting with an entity retrieves the entity UID for use with getting the current damage of the mob.
 /// </summary>
@@ -170,7 +170,7 @@ public struct HealthAnalyzerUiState
 }
 
 [Serializable, NetSerializable]
-public sealed class HealthAnalyzerPartMessage(NetEntity? owner, TargetBodyPart? bodyPart, NetEntity? part = null) : BoundUserInterfaceMessage
+public sealed class HealthAnalyzerPartMessage(NetEntity? owner, TargetBodyPart? bodyPart, NetEntity? part = null) : BoundUserInterfaceMessage // backmen: analyzer-body-organs
 {
     public readonly NetEntity? Owner = owner;
     public readonly TargetBodyPart? BodyPart = bodyPart;

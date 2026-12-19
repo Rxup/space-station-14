@@ -1,5 +1,5 @@
+﻿using Content.Client.Stylesheets.Palette;
 using Content.Client.Backmen.ReBELL.UI; // backmen: ui-rebell-palettes
-using Content.Client.Stylesheets.Palette;
 
 namespace Content.Client.Stylesheets.Stylesheets;
 

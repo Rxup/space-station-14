@@ -342,7 +342,9 @@ namespace Content.Client.Lobby
                         {
                             Align = Label.AlignMode.Left,
                             Text = $"{entry.Author} {entry.Time.ToShortDateString()}",
+                            // start-backmen: ui-rebell-lobby
                             FontColorOverride = Color.FromHex("#6F6F82"),
+                            // end-backmen: ui-rebell-lobby
                             Margin = new Thickness(0, 10)
                         }
                     }
@@ -377,10 +379,12 @@ namespace Content.Client.Lobby
         {
             var (file, color) = type switch
             {
+                // start-backmen: ui-rebell-lobby
                 ChangelogManager.ChangelogLineType.Add => ("plus.svg.192dpi.png", "#7FBF8E"),
                 ChangelogManager.ChangelogLineType.Remove => ("minus.svg.192dpi.png", "#D06A73"),
                 ChangelogManager.ChangelogLineType.Fix => ("bug.svg.192dpi.png", "#C9A8F0"),
                 ChangelogManager.ChangelogLineType.Tweak => ("wrench.svg.192dpi.png", "#B58CE6"),
+                // end-backmen: ui-rebell-lobby
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
 

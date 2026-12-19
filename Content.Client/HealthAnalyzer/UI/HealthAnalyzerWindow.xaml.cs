@@ -1,6 +1,6 @@
 using System.Linq;
 using System.Numerics;
-using Content.Client.Backmen.Surgery.Controls;
+using Content.Client.Backmen.Surgery.Controls; // backmen: analyzer-body-organs
 using Content.Client.Message;
 using Content.Shared.Atmos;
 using Content.Client.UserInterface.Controls;
@@ -73,6 +73,7 @@ namespace Content.Client.HealthAnalyzer.UI
             // End-backmen: surgery
         }
 
+        // start-backmen: analyzer-body-organs
         private void OnBodyMapNodePressed(NetEntity organ)
         {
             if (_target == null)
@@ -80,6 +81,7 @@ namespace Content.Client.HealthAnalyzer.UI
 
             OnBodyPartSelected?.Invoke(organ, _target.Value);
         }
+        // end-backmen: analyzer-body-organs
 
         public void ResetBodyPart()
         {
@@ -130,7 +132,6 @@ namespace Content.Client.HealthAnalyzer.UI
 
             // Patient Information
 
-            // start-backmen: analyzer-body-organs
             var scanActive = msg.ScanMode.HasValue && msg.ScanMode.Value;
 
             SpriteView.SetEntity(_target.Value);
@@ -159,7 +160,6 @@ namespace Content.Client.HealthAnalyzer.UI
             BodyMap.SetEntries(bodyMapEntries, selectedOrgan);
             BodyMap.Visible = scanActive && bodyMapEntries.Count > 0;
             NoDataTex.Visible = !BodyMap.Visible;
-            // end-backmen: analyzer-body-organs
 
             var name = new FormattedMessage();
             name.PushColor(Color.White);

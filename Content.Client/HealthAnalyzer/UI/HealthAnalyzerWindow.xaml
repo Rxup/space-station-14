@@ -1,10 +1,10 @@
+﻿<!-- start-backmen: analyzer-body-organs -->
 <controls:FancyWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:backmen="clr-namespace:Content.Client.Backmen.Medical.UI"
     xmlns:surgery="clr-namespace:Content.Client.Backmen.Surgery.Controls"
     MinSize="760 520">
-    <!-- start-backmen: analyzer-body-organs -->
     <ScrollContainer
         Margin="5 5 5 5"
         ReturnMeasure="True"

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Content.Client.Stylesheets.Fonts;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -19,8 +19,8 @@ public sealed partial class NanotrasenStylesheet : CommonStylesheet
 
     // start-backmen: ui-rebell-textures
     public static readonly ResPath ReBELLTextureRoot = new("/Textures/_Backmen/ReBELL/UI");
-    // end-backmen: ui-rebell-textures
 
+    // end-backmen: ui-rebell-textures
     public override Dictionary<Type, ResPath[]> Roots => new()
     {
         // start-backmen: ui-rebell-textures
