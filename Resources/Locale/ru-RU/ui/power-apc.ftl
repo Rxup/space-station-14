@@ -10,6 +10,7 @@ apc-menu-charge-label = Заряд { $percent }
 apc-menu-power-state-good = Хорошее
 apc-menu-power-state-low = Слабое
 apc-menu-power-state-none = Отсутствует
+# backmen: apc-no-overload
 apc-menu-power-state-label-text = { POWERWATTS($power) }
 
 # For the flavor text on the footer

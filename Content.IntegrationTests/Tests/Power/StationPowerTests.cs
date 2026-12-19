@@ -103,4 +103,7 @@ public sealed class StationPowerTests : GameTest
         });
     }
 
+    // start-backmen: apc-no-overload
+    // Backmen: TestApcLoad was removed together with the APC overload limit (PR #1514).
+    // end-backmen: apc-no-overload
 }

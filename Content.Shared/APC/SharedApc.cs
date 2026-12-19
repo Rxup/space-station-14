@@ -182,6 +182,10 @@ namespace Content.Shared.APC
         public readonly ApcExternalPowerState ApcExternalPower;
         public readonly float Charge;
 
+        // start-backmen: apc-no-overload
+        // Backmen: MaxLoad/Tripped were removed together with the APC overload trip (PR #1514).
+        // end-backmen: apc-no-overload
+
         public ApcBoundInterfaceState(bool mainBreaker, int power, ApcExternalPowerState apcExternalPower, float charge)
         {
             MainBreaker = mainBreaker;

@@ -34,6 +34,10 @@ public sealed partial class ApcComponent : BaseApcNetComponent
     public const float HighPowerThreshold = 0.9f;
     public static TimeSpan VisualsChangeDelay = TimeSpan.FromSeconds(1);
 
+    // start-backmen: apc-no-overload
+    // Backmen: MaxLoad/TripTime/TripStartTime/TripFlag were removed so APCs never trip on load (PR #1514).
+    // end-backmen: apc-no-overload
+
     // TODO ECS power a little better!
     // End the suffering
     protected override void AddSelfToNet(IApcNet apcNet)
