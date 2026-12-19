@@ -1,0 +1,532 @@
+using System.Collections.Generic;
+using System.Linq;
+using Content.IntegrationTests.Fixtures;
+using Content.Server.Atmos.Rotting;
+using Content.Server.Backmen.Surgery;
+using Content.Server.Body.Components;
+using Content.Server.Storage.EntitySystems;
+using Content.Shared.Atmos.Rotting;
+using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Surgery.Body.Organs;
+using Content.Shared.Backmen.Surgery.Conditions;
+using Content.Shared.Backmen.Surgery.Steps.Parts;
+using Content.Shared.Backmen.Surgery.Traumas.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Systems;
+using Content.Shared.Body;
+using Content.Shared.Body.Part;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Prying.Components;
+using Content.Shared.Timing;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Standing;
+using Content.Shared.Storage;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
+using Robust.UnitTesting.Pool;
+
+namespace Content.IntegrationTests.Tests.Backmen.Surgery;
+
+[TestFixture]
+public sealed class SurgeryMechanicsTest : GameTest
+{
+    public override PoolSettings PoolSettings => new() { Connected = false, Dirty = true };
+
+    private static readonly EntProtoId OpenIncision = "SurgeryOpenIncision";
+    private static readonly EntProtoId OpenRibcage = "SurgeryOpenRibcage";
+    private static readonly EntProtoId RemoveHeart = "SurgeryRemoveHeart";
+    private static readonly EntProtoId InsertHeart = "SurgeryInsertHeart";
+    private static readonly EntProtoId CloseIncision = "SurgeryCloseIncision";
+
+    private sealed class Setup
+    {
+        public EntityUid Surgeon;
+        public EntityUid Patient;
+        public EntityUid Torso;
+        public EntityUid Bag;
+    }
+
+    private async Task<Setup> CreateSetup(TestMapData map, params string[] extraTools)
+    {
+        var setup = new Setup();
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            setup.Surgeon = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            setup.Patient = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+
+            // The synthetic test map has no breathable atmosphere. Without this the mobs
+            // asphyxiate during longer operation chains and drop their tools.
+            entMan.RemoveComponent<RespiratorComponent>(setup.Surgeon);
+            entMan.RemoveComponent<RespiratorComponent>(setup.Patient);
+            entMan.EnsureComponent<SanitizedComponent>(setup.Surgeon);
+
+            Assert.That(
+                entMan.System<BkmBodySharedSystem>().TryGetWoundableTargetByType(
+                    setup.Patient, BodyPartType.Chest, null, out setup.Torso),
+                Is.True);
+
+            Assert.That(entMan.System<StandingStateSystem>().Down(setup.Patient), Is.True);
+
+            setup.Bag = entMan.SpawnAtPosition("ClothingBackpack", map.GridCoords);
+            var storage = entMan.System<StorageSystem>();
+            var tools = new[]
+            {
+                "Scalpel",
+                "Retractor",
+                "Saw",
+                "Hemostat",
+                "Cautery",
+                "BoneGel",
+            };
+
+            foreach (var toolId in tools.Concat(extraTools))
+            {
+                var tool = entMan.SpawnAtPosition(toolId, map.GridCoords);
+                Assert.That(storage.Insert(setup.Bag, tool, out _), Is.True, $"Could not store {toolId}");
+            }
+
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(
+                setup.Surgeon, setup.Bag, checkActionBlocker: false), Is.True);
+        });
+
+        await Pair.RunTicksSync(15);
+        return setup;
+    }
+
+    private async Task RunSurgery(Setup setup, EntProtoId surgeryId, EntityUid? target = null, int maxTicksPerStep = 900)
+    {
+        var surgerySys = Server.EntMan.System<SurgerySystem>();
+        EntityUid surgeryEnt = default;
+        EntProtoId[] steps = default!;
+        var part = target ?? setup.Torso;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            surgeryEnt = surgerySys.GetSingleton(surgeryId)!.Value;
+            steps = entMan.GetComponent<SurgeryComponent>(surgeryEnt).Steps.ToArray();
+        });
+
+        foreach (var stepId in steps)
+        {
+            var complete = false;
+            await Server.WaitAssertion(() =>
+            {
+                complete = surgerySys.IsStepComplete(setup.Patient, part, stepId, surgeryEnt);
+            });
+
+            if (complete)
+                continue;
+
+            await Server.WaitPost(() =>
+            {
+                var msg = new SurgeryStepChosenBuiMsg(
+                    Server.EntMan.GetNetEntity(part),
+                    surgeryId,
+                    stepId,
+                    false)
+                {
+                    Entity = Server.EntMan.GetNetEntity(setup.Patient),
+                    Actor = setup.Surgeon,
+                    UiKey = SurgeryUIKey.Key,
+                };
+                Server.EntMan.EventBus.RaiseLocalEvent(setup.Patient, msg);
+            });
+
+            var elapsed = 0;
+            var done = false;
+            while (!done && elapsed < maxTicksPerStep)
+            {
+                await Pair.RunTicksSync(5);
+                elapsed += 5;
+                await Server.WaitAssertion(() =>
+                {
+                    done = surgerySys.IsStepComplete(setup.Patient, part, stepId, surgeryEnt);
+                });
+            }
+
+            var diag = "";
+            if (!done)
+            {
+                await Server.WaitAssertion(() =>
+                {
+                    var stepEnt = surgerySys.GetSingleton(stepId)!.Value;
+                    var can = surgerySys.CanPerformStep(setup.Surgeon, setup.Patient, part, stepEnt, false,
+                        out var popup, out var reason, out _);
+                    var validEv = new SurgeryValidEvent(setup.Patient, part);
+                    Server.EntMan.EventBus.RaiseLocalEvent(surgeryEnt, ref validEv);
+                    var partAlive = Server.EntMan.EntityExists(part);
+                    var organBody = partAlive && Server.EntMan.TryGetComponent<OrganComponent>(part, out var partOrgan)
+                        ? partOrgan.Body?.Id.ToString() ?? "null"
+                        : "none";
+                    var patientDead = Server.EntMan.System<MobStateSystem>().IsDead(setup.Patient);
+                    diag = $"CanPerformStep={can} reason={reason} popup={popup} surgeryValid={!validEv.Cancelled} " +
+                           $"partAlive={partAlive} partOrganBody={organBody} patientDead={patientDead}";
+                });
+            }
+
+            Assert.That(done, Is.True, $"{surgeryId}/{stepId} did not complete after {elapsed} ticks. {diag}");
+        }
+    }
+
+    [Test]
+    public async Task OpenIncision_AppliesSurgeryDamageChangeEffect()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+
+        await RunSurgery(setup, OpenIncision);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var damageableSys = entMan.System<DamageableSystem>();
+            Assert.That(entMan.TryGetComponent<DamageableComponent>(setup.Patient, out var patientDamageable), Is.True);
+            Assert.That(entMan.TryGetComponent<DamageableComponent>(setup.Torso, out var torsoDamageable), Is.True);
+            var damage = damageableSys.GetAllDamage((setup.Patient, patientDamageable));
+            var torsoDamage = damageableSys.GetAllDamage((setup.Torso, torsoDamageable));
+            var diag = $"patient=[{damage}] torso=[{torsoDamage}]";
+            Assert.That(
+                damage.DamageDict.TryGetValue("Bloodloss", out var bloodloss) && bloodloss > FixedPoint2.Zero
+                || torsoDamage.DamageDict.TryGetValue("Bloodloss", out bloodloss) && bloodloss > FixedPoint2.Zero,
+                Is.True,
+                $"Opening an incision should deal Bloodloss damage from SurgeryDamageChangeEffect. {diag}");
+            Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Torso), Is.True);
+            Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Torso), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task SawBones_UsesConfiguredStepDuration()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        var surgerySys = Server.EntMan.System<SurgerySystem>();
+
+        await RunSurgery(setup, OpenIncision);
+
+        var surgeryEnt = surgerySys.GetSingleton(OpenRibcage)!.Value;
+        var sawStep = new EntProtoId("SurgeryStepSawBones");
+        var start = SGameTiming.CurTick.Value;
+        await RunSurgery(setup, OpenRibcage);
+        var elapsed = SGameTiming.CurTick.Value - start;
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Torso, sawStep, surgeryEnt), Is.True);
+        });
+
+        // SurgeryStepSawBones has duration 4s; before the fix every step was hardcoded to 2s.
+        Assert.That(elapsed, Is.GreaterThanOrEqualTo(100),
+            $"Expected the 4 second SawBones step to take at least ~120 ticks, whole surgery took {elapsed} ticks.");
+    }
+
+    [Test]
+    public async Task HeartSwapAndCloseIncision_CompletesAndClearsState()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "OrganHumanHeart");
+
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, OpenRibcage);
+        await RunSurgery(setup, RemoveHeart);
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var hands = entMan.System<SharedHandsSystem>();
+
+            // The removed heart is picked up into the surgeon's free hand. Remove it so the
+            // donor heart from the bag is the organ that actually gets transplanted.
+            foreach (var held in hands.EnumerateHeld(setup.Surgeon).ToArray())
+            {
+                if (held != setup.Bag)
+                    entMan.DeleteEntity(held);
+            }
+
+            entMan.System<RottingSystem>().AddAccumulator(setup.Patient, TimeSpan.FromMinutes(3));
+            Assert.That(entMan.GetComponent<PerishableComponent>(setup.Patient).RotAccumulator,
+                Is.GreaterThan(TimeSpan.FromMinutes(2)));
+        });
+
+        await RunSurgery(setup, InsertHeart);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(
+                entMan.System<BkmBodySharedSystem>().TryGetInternalOrgansForHostPart(
+                    setup.Patient, setup.Torso, typeof(HeartComponent), out var hearts) && hearts.Count == 1,
+                Is.True,
+                "Donor heart should be installed after SurgeryInsertHeart.");
+            Assert.That(entMan.GetComponent<PerishableComponent>(setup.Patient).RotAccumulator,
+                Is.LessThan(TimeSpan.FromMinutes(1)),
+                "SurgerySpecialDamageChangeEffect should clear Rot on successful donor heart insertion.");
+        });
+
+        await RunSurgery(setup, CloseIncision);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Torso), Is.False);
+            Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Torso), Is.False);
+            Assert.That(entMan.HasComponent<RibcageSawedComponent>(setup.Torso), Is.False);
+            Assert.That(entMan.HasComponent<RibcageOpenComponent>(setup.Torso), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task CyberneticLimbAttach_GeneratesChildAndKeepsOnAddEffects()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "JawsOfLifeLeftArm");
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+
+            // Setup shortcut: remove the old hand and arm so the attach surgery can run.
+            // The actual reattachment below goes through the real BUI/doafter path.
+            Assert.That(bodySys.RemoveOrgan(hand), Is.True);
+            Assert.That(bodySys.RemoveOrgan(arm), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out _), Is.False,
+                "Left arm should be missing before attachment.");
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftArm"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True,
+                "Cybernetic arm should be attached.");
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True,
+                "GenerateChildPart should create the cybernetic hand.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(hand).EntityPrototype?.ID,
+                Is.EqualTo("LeftHandCybernetic"));
+
+            Assert.That(entMan.HasComponent<VisualOrganComponent>(arm), Is.True,
+                "Cybernetic arm must carry a VisualOrgan for the nubody visual system.");
+            Assert.That(entMan.HasComponent<VisualOrganComponent>(hand), Is.True,
+                "Generated cybernetic hand must carry a VisualOrgan.");
+            Assert.That(entMan.HasComponent<PryingComponent>(setup.Patient), Is.True,
+                "Jaws of Life OnAdd effect should be migrated from BodyPart to the Organ component.");
+            Assert.That(entMan.HasComponent<UseDelayComponent>(setup.Patient), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task CyberneticLimbDetachAndReattach_PreservesSingleChild()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "JawsOfLifeLeftArm");
+
+        await Server.WaitPost(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+            Assert.That(bodySys.RemoveOrgan(hand), Is.True);
+            Assert.That(bodySys.RemoveOrgan(arm), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftArm"));
+
+        EntityUid attachedArm = default;
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.System<BkmBodySharedSystem>().TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out attachedArm), Is.True);
+        });
+
+        // Open the arm itself and remove it through surgery, then put the detached bundle back.
+        await RunSurgery(setup, OpenIncision, target: attachedArm);
+        await RunSurgery(setup, new EntProtoId("SurgeryRemovePart"), target: attachedArm);
+
+        await Server.WaitAssertion(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out _), Is.False);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out _), Is.False,
+                "Generated child hand should be detached together with its arm.");
+        });
+
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftArm"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(entMan.GetComponent<MetaDataComponent>(hand).EntityPrototype?.ID,
+                Is.EqualTo("LeftHandCybernetic"));
+            Assert.That(entMan.HasComponent<OrganComponent>(hand), Is.True);
+            Assert.That(entMan.HasComponent<PryingComponent>(setup.Patient), Is.True,
+                "Reattaching the cybernetic arm should restore its OnAdd effects.");
+        });
+    }
+
+    [Test]
+    public async Task PainInflicterCheck_RequiresPainModifierOnBody()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        var surgerySys = Server.EntMan.System<SurgerySystem>();
+        var sawStep = new EntProtoId("SurgeryStepSawFeature");
+        var removeSurgery = new EntProtoId("SurgeryRemovePart");
+
+        await Server.WaitPost(() =>
+        {
+            // Satisfy the only non-pain check of SurgeryStepSawFeature (Add BodyPartSawed).
+            Server.EntMan.EnsureComponent<BodyPartSawedComponent>(setup.Torso);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Torso, sawStep, surgeryEnt), Is.False,
+                "Pain-inflicting step must not be complete before the pain modifier exists on the body.");
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var stepEnt = surgerySys.GetSingleton(sawStep)!.Value;
+            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
+            var ev = new SurgeryStepEvent(
+                setup.Surgeon,
+                setup.Patient,
+                setup.Torso,
+                new List<EntityUid>(),
+                surgeryEnt);
+            Server.EntMan.EventBus.RaiseLocalEvent(stepEnt, ref ev);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Torso, sawStep, surgeryEnt), Is.True,
+                "Pain-inflicting step must be complete once pain was applied.");
+        });
+    }
+
+    [Test]
+    public async Task BleedingTreatmentStep_SpendsAmountAcrossWounds()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        var surgerySys = Server.EntMan.System<SurgerySystem>();
+        var woundSys = Server.EntMan.System<WoundSystem>();
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Chest, null, out var torso), Is.True);
+
+            Assert.That(woundSys.TryInduceWound(torso, "Blunt", FixedPoint2.New(20), out var first), Is.True);
+            Assert.That(woundSys.TryInduceWound(torso, "Slash", FixedPoint2.New(20), out var second), Is.True);
+
+            var firstBleed = entMan.GetComponent<BleedInflicterComponent>(first!.Value.Owner);
+            var secondBleed = entMan.GetComponent<BleedInflicterComponent>(second!.Value.Owner);
+            firstBleed.BleedingAmountRaw = FixedPoint2.New(10);
+            firstBleed.IsBleeding = true;
+            secondBleed.BleedingAmountRaw = FixedPoint2.New(10);
+            secondBleed.IsBleeding = true;
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var stepEnt = surgerySys.GetSingleton(new EntProtoId("SurgeryStepClampBleeders"))!.Value;
+            var surgeryEnt = surgerySys.GetSingleton(new EntProtoId("SurgeryStopBloodOutput"))!.Value;
+            var ev = new SurgeryStepEvent(
+                setup.Surgeon,
+                setup.Patient,
+                setup.Torso,
+                new List<EntityUid>(),
+                surgeryEnt);
+            Server.EntMan.EventBus.RaiseLocalEvent(stepEnt, ref ev);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var total = woundSys.GetWoundableWounds(setup.Torso)
+                .Select(wound => Server.EntMan.GetComponent<BleedInflicterComponent>(wound.Owner).BleedingAmountRaw)
+                .Aggregate(FixedPoint2.Zero, (current, value) => current + value);
+            Assert.That(total, Is.EqualTo(FixedPoint2.New(18)),
+                "A step with Amount=2 must spend exactly 2 bleeding across the two 10-point wounds.");
+        });
+    }
+
+    [Test]
+    public async Task ArachneGraftDamage_TargetsOperatedOrganInsteadOfChest()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        EntityUid abdomen = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            abdomen = entMan.SpawnAtPosition("OrganArachneClassicAbdomen", map.GridCoords);
+            Assert.That(bodySys.InsertOrganIntoBody(setup.Patient, abdomen), Is.True);
+
+            var damage = new DamageSpecifier
+            {
+                DamageDict =
+                {
+                    ["Piercing"] = FixedPoint2.New(10),
+                },
+            };
+            var ev = new SurgeryStepDamageEvent(
+                setup.Surgeon,
+                setup.Patient,
+                abdomen,
+                EntityUid.Invalid,
+                damage,
+                1f);
+            entMan.EventBus.RaiseLocalEvent(setup.Patient, ref ev);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var woundSys = Server.EntMan.System<WoundSystem>();
+            Assert.That(woundSys.GetWoundableSeverityPoint(abdomen), Is.GreaterThan(FixedPoint2.Zero),
+                "Positive surgery damage should land on the operated Arachne organ.");
+            Assert.That(woundSys.GetWoundableSeverityPoint(setup.Torso), Is.EqualTo(FixedPoint2.Zero),
+                "Arachne graft surgery damage must not fall back to the chest.");
+        });
+    }
+}

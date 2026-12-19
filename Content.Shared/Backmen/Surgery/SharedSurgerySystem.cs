@@ -1,8 +1,10 @@
 using System.Linq;
 using Content.Shared.Backmen.Surgery.Conditions;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
+using Content.Shared.Backmen.Surgery.Effects.Step;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Pain.Systems;
+using Content.Shared.Backmen.Surgery.Steps;
 using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -10,6 +12,7 @@ using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Medical.Surgery.Effects.Step;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Backmen.Body.OrganRelations;
@@ -121,6 +124,19 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         args.Repeat = (HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery));
         var ev = new SurgeryStepEvent(args.User, ent, part, GetTools(args.User), surgery);
         RaiseLocalEvent(step, ref ev);
+
+        // Damage-change effects were previously handled directly on SurgeryStepEvent. They were moved off it
+        // so failed/consumable organ insertions would not apply their effects; OnAddOrganStep raises the event
+        // itself for those. Every other step still has to dispatch it once the step has actually completed.
+        if (!HasComp<SurgeryAddOrganStepComponent>(step)
+            && (HasComp<SurgeryDamageChangeEffectComponent>(step)
+                || HasComp<SurgerySpecialDamageChangeEffectComponent>(step))
+            && IsStepComplete(ent, part, args.Step, surgery))
+        {
+            var damageEv = new SurgeryStepDamageChangeEvent(args.User, ent, part, step);
+            RaiseLocalEvent(step, ref damageEv);
+        }
+
         RefreshUI(ent);
     }
 
