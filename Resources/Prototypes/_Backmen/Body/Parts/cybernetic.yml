@@ -19,6 +19,11 @@
   - type: GenerateChildPart
     id: LeftHandCybernetic
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.LArm
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: l_arm-combined
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "l_arm-combined"
@@ -44,6 +49,11 @@
   - type: GenerateChildPart
     id: RightHandCybernetic
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.RArm
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: r_arm-combined
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "r_arm-combined"
@@ -69,6 +79,11 @@
   - type: GenerateChildPart
     id: LeftFootCybernetic
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.LLeg
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: l_leg-combined
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "l_leg-combined"
@@ -94,6 +109,11 @@
   - type: GenerateChildPart
     id: RightFootCybernetic
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.RLeg
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: r_leg-combined
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "r_leg-combined"
@@ -117,6 +137,11 @@
   - type: BodyPart
     baseLayerId: MobCyberneticBishopLHand
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.LHand
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: l_hand
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "l_hand"
@@ -140,6 +165,11 @@
   - type: BodyPart
     baseLayerId: MobCyberneticBishopRHand
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.RHand
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: r_hand
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "r_hand"
@@ -163,6 +193,11 @@
   - type: BodyPart
     baseLayerId: MobCyberneticBishopLFoot
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.LFoot
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: l_foot
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "l_foot"
@@ -186,6 +221,11 @@
   - type: BodyPart
     baseLayerId: MobCyberneticBishopRFoot
   - type: Cybernetics
+  - type: VisualOrgan
+    layer: enum.HumanoidVisualLayers.RFoot
+    data:
+      sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
+      state: r_foot
   - type: Sprite
     sprite: _Shitmed/Mobs/Species/Cybernetics/bishop/bishop_main.rsi
     state: "r_foot"
@@ -196,7 +236,7 @@
   name: J.W.L left arm
   description: A cybernetic left arm with the ability to pry doors open.
   components:
-  - type: BodyPart
+  - type: Organ
     onAdd:
     - type: Prying
       speedModifier: 1.5
@@ -210,7 +250,7 @@
   name: J.W.L right arm
   description: A cybernetic right arm with the ability to pry doors open.
   components:
-  - type: BodyPart
+  - type: Organ
     onAdd:
     - type: Prying
       speedModifier: 1.5

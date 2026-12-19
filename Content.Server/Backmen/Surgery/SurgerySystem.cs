@@ -6,6 +6,10 @@ using Content.Server.Popups;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Medical.Surgery.Effects.Step;
+using Content.Shared.Eye.Blinding.Components;
+using Content.Shared.Eye.Blinding.Systems;
+using Content.Server.Atmos.Rotting;
 using Content.Shared.Prototypes;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
@@ -52,6 +56,8 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private ConsciousnessSystem _consciousness = default!;
     [Dependency] private ServerPainSystem _pain = default!;
+    [Dependency] private RottingSystem _rot = default!;
+    [Dependency] private BlindableSystem _blindableSystem = default!;
 
     private readonly List<EntProtoId> _surgeries = new();
 
@@ -66,6 +72,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         // You might be wondering "why aren't we using StepEvent for these two?" reason being that StepEvent fires off regardless of success on the previous functions
         // so this would heal entities even if you had a used or incorrect organ.
         SubscribeLocalEvent<SurgeryDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgeryDamageChange);
+        SubscribeLocalEvent<SurgerySpecialDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgerySpecialDamageChange);
         SubscribeLocalEvent<SurgeryStepEmoteEffectComponent, SurgeryStepEvent>(OnStepScreamComplete);
         SubscribeLocalEvent<SurgeryStepSpawnEffectComponent, SurgeryStepEvent>(OnStepSpawnComplete);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -188,13 +195,26 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         }
         else
         {
-            var targetPart = _targeting.GetTargetBodyPart(part) ?? TargetBodyPart.Chest;
-            _damageable.ChangeDamage(body,
-                damage,
-                true,
-                origin: user,
-                partMultiplier: partMultiplier,
-                targetPart: targetPart);
+            // Arachne graft organs are external woundables but intentionally have no legacy
+            // TargetBodyPart slot. Send damage straight to the operated organ instead of
+            // silently falling back to the chest.
+            if (_targeting.GetTargetBodyPart(part) is { } targetPart)
+            {
+                _damageable.ChangeDamage(body,
+                    damage,
+                    true,
+                    origin: user,
+                    partMultiplier: partMultiplier,
+                    targetPart: targetPart);
+            }
+            else
+            {
+                _damageable.ChangeDamage(part,
+                    damage,
+                    true,
+                    origin: user,
+                    partMultiplier: partMultiplier);
+            }
         }
     }
 
@@ -260,6 +280,17 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
         SetDamage(args.Body, damageChange, 0.5f, args.User, args.Part);
     }
+
+    private void OnSurgerySpecialDamageChange(Entity<SurgerySpecialDamageChangeEffectComponent> ent, ref SurgeryStepDamageChangeEvent args)
+    {
+        if (ent.Comp.DamageType == "Rot")
+            _rot.ReduceAccumulator(args.Body, TimeSpan.FromSeconds(2147483648));
+        else if (ent.Comp.DamageType == "Eye"
+            && TryComp(args.Body, out BlindableComponent? blindComp)
+            && blindComp.EyeDamage > 0)
+            _blindableSystem.AdjustEyeDamage((args.Body, blindComp), -blindComp.EyeDamage);
+    }
+
     private void OnStepScreamComplete(Entity<SurgeryStepEmoteEffectComponent> ent, ref SurgeryStepEvent args)
     {
         if (HasComp<ForcedSleepingStatusEffectComponent>(args.Body))

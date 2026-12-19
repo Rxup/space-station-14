@@ -863,6 +863,10 @@ public abstract partial class SharedSurgerySystem
             if (insertedOrgan.Body == args.Body)
                 continue;
 
+            // InsertOrganIntoBody/AddOrgan overwrites OriginalBody with the new host, so keep the
+            // pre-insertion value to tell a donor organ from the patient's own reattached organ.
+            var originalBody = insertedOrgan.OriginalBody;
+
             if (!_body.InsertOrganIntoBody(args.Body, tool))
                 continue;
 
@@ -871,7 +875,7 @@ public abstract partial class SharedSurgerySystem
                 _organRelations.WireRelationships((args.Body, bodyComp));
 
             if (_body.TrySetOrganUsed(tool, true, insertedOrgan)
-                && insertedOrgan.OriginalBody != args.Body)
+                && originalBody != args.Body)
             {
                 var ev = new SurgeryStepDamageChangeEvent(args.User, args.Body, args.Part, ent);
                 RaiseLocalEvent(ent, ref ev);
@@ -1106,9 +1110,14 @@ public abstract partial class SharedSurgerySystem
         foreach (var woundEnt in _wounds.GetWoundableWoundsWithComp<BleedInflicterComponent>(args.Part))
         {
             var bleeds = woundEnt.Comp2;
-            if (bleeds.BleedingAmountRaw > healAmount)
+            if (healAmount <= 0)
+                break;
+
+            var bleeding = bleeds.BleedingAmountRaw;
+            if (bleeding > healAmount)
             {
                 bleeds.BleedingAmountRaw -= healAmount;
+                healAmount = FixedPoint2.Zero;
             }
             else
             {
@@ -1117,8 +1126,7 @@ public abstract partial class SharedSurgerySystem
                 bleeds.Scaling = 0;
 
                 bleeds.IsBleeding = false; // Won't bleed as long as it's not reopened
-
-                healAmount -= bleeds.BleedingAmountRaw;
+                healAmount -= bleeding;
             }
 
             DirtyField(woundEnt, bleeds, nameof(BleedInflicterComponent.IsBleeding));
@@ -1170,7 +1178,15 @@ public abstract partial class SharedSurgerySystem
 
     private void OnPainInflicterCheck(Entity<SurgeryStepPainInflicterComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (!_consciousness.TryGetNerveSystem(args.Part, out var nerveSys))
+        // The step may itself remove the operated part (amputation). Pain modifiers for a
+        // detached organ can be cleaned up with it, so do not require them afterwards.
+        if (TryComp<OrganComponent>(args.Part, out var organ) && organ.Body != args.Body
+            || TryComp<BodyPartComponent>(args.Part, out var bodyPart) && bodyPart.Body != args.Body)
+            return;
+
+        // Dead bodies do not receive new pain, and bodies without a nerve system cannot feel it.
+        if (_mobState.IsDead(args.Body)
+            || !_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
         if (!_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
@@ -1242,11 +1258,7 @@ public abstract partial class SharedSurgerySystem
             _rotateToFace.TryFaceCoordinates(user, _transform.GetMapCoordinates(body, xform).Position);
 
         var ev = new SurgeryDoAfterEvent(args.Surgery, args.Step);
-        // TODO: Move 2 seconds to a field of SurgeryStepComponent
-        var duration = 2f / speed;
-        if (TryComp(user, out SurgerySpeedModifierComponent? surgerySpeedMod)
-            && surgerySpeedMod is not null)
-            duration = duration / surgerySpeedMod.SpeedModifier;
+        var duration = GetSurgeryDuration(step, user, body, speed);
 
         var doAfter = new DoAfterArgs(EntityManager, user, TimeSpan.FromSeconds(duration), ev, body, part)
         {
@@ -1398,7 +1410,7 @@ public abstract partial class SharedSurgerySystem
             return false;
         }
 
-        TryAttachGeneratedChildOrgan(body, tool);
+        // GenerateChildPartSystem creates the dependent hand/foot from OrganAddedToBodyEvent.
 
         _wounds.RestoreWoundableAfterReattachment(tool);
         EnsureComp<OrganReattachedComponent>(tool);
@@ -1407,37 +1419,6 @@ public abstract partial class SharedSurgerySystem
         RefreshBodyAppearance(body, tool);
         _wounds.RefreshBodyTargetingStatus(body);
         return true;
-    }
-
-    private void TryAttachGeneratedChildOrgan(EntityUid body, EntityUid parentPart)
-    {
-        if (!_net.IsServer
-            || !TryComp<GenerateChildPartComponent>(parentPart, out var gen)
-            || string.IsNullOrEmpty(gen.Id)
-            || !TryComp<OrganComponent>(parentPart, out var parentOrgan)
-            || parentOrgan.Category is not { } parentCategory
-            || !SurgeryBodyPartMapping.TryGetDependentCategory(parentCategory, out var childCategory)
-            || _organBody.TryGetOrganByCategory(body, childCategory, out _))
-        {
-            return;
-        }
-
-        var child = Spawn(gen.Id, MapCoordinates.Nullspace);
-        if (!HasComp<OrganComponent>(child))
-            EnsureComp<OrganComponent>(child);
-
-        _organBody.SetOrganCategory(child, childCategory);
-
-        if (!_body.InsertOrganIntoBody(body, child))
-        {
-            Del(child);
-            return;
-        }
-
-        EnsureComp<OrganReattachedComponent>(child);
-        gen.ChildPart = child;
-        gen.Active = true;
-        Dirty(parentPart, gen);
     }
     // end-backmen: cybernetic-limb-attach
 

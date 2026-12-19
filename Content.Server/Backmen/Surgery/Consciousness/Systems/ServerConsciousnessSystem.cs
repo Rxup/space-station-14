@@ -58,6 +58,7 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     private float _cprTraumaChance = 0.1f;
 
     private static readonly ProtoId<DamageTypePrototype> AsphyxiationDamageType = "Asphyxiation";
+    private static readonly ProtoId<DamageTypePrototype> BloodlossDamageType = "Bloodloss";
 
     public override void Initialize()
     {
@@ -620,11 +621,28 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     {
         foreach (var damagePiece in args.UnhandledDamage.ToArray())
         {
-            if (damagePiece.Key != AsphyxiationDamageType)
+            if (damagePiece.Key == AsphyxiationDamageType)
+            {
+                ApplyAsphyxiationChange(consciousness, damagePiece.Value);
+                args.UnhandledDamage.Remove(damagePiece.Key);
                 continue;
+            }
 
-            ApplyAsphyxiationChange(consciousness, damagePiece.Value);
-            args.UnhandledDamage.Remove(damagePiece.Key);
+            // Bloodloss has no wound prototype, so the wound model raises it as unhandled.
+            // Surgery effects (and other direct sources) still expect it to be applied to the
+            // body's regular damage pool. Apply it without routing it back through wounds.
+            if (damagePiece.Key == BloodlossDamageType
+                && TryComp<DamageableComponent>(consciousness, out var damageable))
+            {
+                var bloodloss = new DamageSpecifier(Proto.Index<DamageTypePrototype>(BloodlossDamageType), damagePiece.Value);
+                _damageable.ApplyDamageToDamageable(
+                    (consciousness.Owner, damageable),
+                    bloodloss,
+                    consciousness.Comp.DamageContainer,
+                    null,
+                    false);
+                args.UnhandledDamage.Remove(damagePiece.Key);
+            }
         }
     }
 

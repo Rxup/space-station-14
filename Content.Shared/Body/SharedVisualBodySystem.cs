@@ -111,7 +111,7 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
 
     private void OnVisualOrganApplyProfile(Entity<VisualOrganComponent> ent, ref BodyRelayedEvent<ApplyOrganProfileDataEvent> args)
     {
-        if (Comp<OrganComponent>(ent).Category is not { } category)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Category is not { } category) // backmen: visual-organ-standalone
             return;
 
         var relevantData = args.Args.Base;
@@ -137,7 +137,7 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
 
     private void OnMarkingsOrganApplyMarkings(Entity<VisualOrganMarkingsComponent> ent, ref BodyRelayedEvent<ApplyOrganMarkingsEvent> args)
     {
-        if (Comp<OrganComponent>(ent).Category is not { } category)
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Category is not { } category) // backmen: visual-organ-standalone
             return;
 
         if (!args.Args.Markings.TryGetValue(category, out var markingSet))
@@ -190,4 +190,3 @@ public readonly record struct ApplyOrganProfileDataEvent(OrganProfileData? Base,
 /// </summary>
 [ByRefEvent]
 public readonly record struct ApplyOrganMarkingsEvent(Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> Markings);
-
