@@ -35,7 +35,8 @@ public sealed partial class LightGlowOverlay : Overlay
     private readonly Texture _rays;
     private readonly List<Entity<SharedPointLightComponent, TransformComponent>> _lights = new();
 
-
+    private int GlowQuality { get; set; } = 2;
+    private float GlowStrength { get; set; } = 0.65f;
 
     public LightGlowOverlay()
     {
@@ -49,15 +50,18 @@ public sealed partial class LightGlowOverlay : Overlay
         _rays = rsi["rays"].GetFrames(RsiDirection.South)[0];
 
         ZIndex = 20;
+
+        _cfg.OnValueChanged(CCVars.ReBELLLightGlow, value => GlowQuality = value, true);
+        _cfg.OnValueChanged(CCVars.ReBELLLightGlowStrength, value => GlowStrength = Math.Clamp(value, 0f, 3f), true);
     }
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        var quality = _cfg.GetCVar(CCVars.ReBELLLightGlow);
+        var quality = GlowQuality;
         if (quality <= 0 || args.MapId == MapId.Nullspace)
             return;
 
-        var strength = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLLightGlowStrength), 0f, 3f);
+        var strength = GlowStrength;
         if (strength <= 0f)
             return;
 

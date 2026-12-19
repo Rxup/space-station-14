@@ -60,6 +60,10 @@ public sealed partial class MobShadowOverlay : Overlay
 
     private float _frameTime = 1f / 60f;
 
+    private float MobShadowStrength { get; set; } = 0.7f;
+    private float MobShadowTurnSpeed { get; set; } = 3.5f;
+    private int MobShadowSources { get; set; } = 2;
+
     private readonly struct LightCandidate
     {
         public readonly EntityUid Light;
@@ -115,6 +119,10 @@ public sealed partial class MobShadowOverlay : Overlay
         _shadow = rsi["shadow"].GetFrames(RsiDirection.South)[0];
 
         ZIndex = 10;
+
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadows, value => MobShadowStrength = Math.Clamp(value, 0f, 1f), true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, value => MobShadowTurnSpeed = MathF.Max(0.01f, value), true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, value => MobShadowSources = Math.Clamp(value, 1, 4), true);
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -125,12 +133,12 @@ public sealed partial class MobShadowOverlay : Overlay
 
     protected override void Draw(in OverlayDrawArgs args)
     {
-        var strength = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLMobShadows), 0f, 1f);
+        var strength = MobShadowStrength;
         if (strength <= 0.01f || args.MapId == MapId.Nullspace)
             return;
 
-        var turnSpeed = MathF.Max(0.01f, _cfg.GetCVar(CCVars.ReBELLMobShadowTurnSpeed));
-        var maxSources = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLMobShadowSources), 1, 4);
+        var turnSpeed = MobShadowTurnSpeed;
+        var maxSources = MobShadowSources;
 
         if (_stealth == null)
             _ent.TrySystem(out _stealth);

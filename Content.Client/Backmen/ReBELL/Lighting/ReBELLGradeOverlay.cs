@@ -24,11 +24,17 @@ public sealed partial class ReBELLGradeOverlay : Overlay
 
     private readonly ShaderInstance _shader;
 
+    private float Exposure { get; set; } = 0.92f;
+    private float ShadowCrush { get; set; } = 0.65f;
+
     public ReBELLGradeOverlay()
     {
         IoCManager.InjectDependencies(this);
         _shader = _proto.Index(ShaderId).InstanceUnique();
         ZIndex = 21;
+
+        _cfg.OnValueChanged(CCVars.ReBELLExposure, value => Exposure = Math.Clamp(value, 0.05f, 2f), true);
+        _cfg.OnValueChanged(CCVars.ReBELLShadowCrush, value => ShadowCrush = Math.Clamp(value, 0f, 1f), true);
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -36,12 +42,9 @@ public sealed partial class ReBELLGradeOverlay : Overlay
         if (ScreenTexture == null)
             return;
 
-        var exposure = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLExposure), 0.05f, 2f);
-        var crush = Math.Clamp(_cfg.GetCVar(CCVars.ReBELLShadowCrush), 0f, 1f);
-
         _shader.SetParameter("SCREEN_TEXTURE", ScreenTexture);
-        _shader.SetParameter("Exposure", exposure);
-        _shader.SetParameter("ShadowCrush", crush);
+        _shader.SetParameter("Exposure", Exposure);
+        _shader.SetParameter("ShadowCrush", ShadowCrush);
 
         var handle = args.WorldHandle;
         handle.UseShader(_shader);
