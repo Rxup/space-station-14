@@ -35,8 +35,10 @@ namespace Content.Client.HealthAnalyzer.UI
             _window.Populate(cast);
         }
 
-        private void SendBodyPartMessage(TargetBodyPart? part, EntityUid target) =>
-            SendMessage(new HealthAnalyzerPartMessage(EntMan.GetNetEntity(target), part));
+        // start-backmen: analyzer-body-organs
+        private void SendBodyPartMessage(NetEntity? part, EntityUid target) =>
+            SendMessage(new HealthAnalyzerPartMessage(EntMan.GetNetEntity(target), null, part));
+        // end-backmen: analyzer-body-organs
 
         protected override void Dispose(bool disposing)
         {

@@ -10,7 +10,7 @@ namespace Content.Client.Backmen.Research.UI;
 /// </summary>
 public sealed partial class ResearchesContainerPanel : LayoutContainer
 {
-    private static readonly Color LineColor = Color.FromHex("#9EB8D8");
+    private static readonly Color LineColor = Color.FromHex("#C9A8F0");
 
     public ResearchesContainerPanel()
     {

@@ -15,11 +15,13 @@ public sealed partial class MenuButton : ContainerButton
     public const string StyleClassLabelTopButton = "topButtonLabel";
     // public const string StyleClassRedTopButton = "topButtonLabel";
 
-    private static readonly Color ColorNormal = Color.FromHex("#5a5a5a");
-    private static readonly Color ColorRedNormal = Color.FromHex("#640000");
-    private static readonly Color ColorHovered = Color.FromHex("#646464");
-    private static readonly Color ColorRedHovered = Color.FromHex("#960000");
-    private static readonly Color ColorPressed = Color.FromHex("#464646");
+    // start-backmen: ui-rebell-topbar
+    private static readonly Color ColorNormal = Color.FromHex("#A8A8B8");
+    private static readonly Color ColorRedNormal = Color.FromHex("#B05A64");
+    private static readonly Color ColorHovered = Color.FromHex("#B58CE6");
+    private static readonly Color ColorRedHovered = Color.FromHex("#D06A73");
+    private static readonly Color ColorPressed = Color.FromHex("#8A5FBF");
+    // end-backmen: ui-rebell-topbar
 
     private const float HorPad = 8f;
     private const float VertPad = 4f;
