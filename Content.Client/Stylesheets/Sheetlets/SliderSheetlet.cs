@@ -16,11 +16,13 @@ public sealed class SliderSheetlet<T> : Sheetlet<T> where T: PalettedStylesheet,
 
         var sliderFillTex = sheet.GetTextureOr(sliderCfg.SliderFillPath, NanotrasenStylesheet.TextureRoot);
 
+        // start-backmen: ui-rebell-controls
         var sliderFillBox = new StyleBoxTexture
         {
             Texture = sliderFillTex,
-            Modulate = sheet.PositivePalette.TextDark,
+            Modulate = sheet.HighlightPalette.Element,
         };
+        // end-backmen: ui-rebell-controls
 
         var sliderBackBox = new StyleBoxTexture
         {
@@ -31,7 +33,7 @@ public sealed class SliderSheetlet<T> : Sheetlet<T> where T: PalettedStylesheet,
         var sliderForeBox = new StyleBoxTexture
         {
             Texture = sheet.GetTextureOr(sliderCfg.SliderOutlinePath, NanotrasenStylesheet.TextureRoot),
-            Modulate = Color.FromHex("#494949") // TODO: Unhardcode.
+            Modulate = sheet.HighlightPalette.DisabledElement // backmen: ui-rebell-controls
         };
 
         var sliderGrabBox = new StyleBoxTexture

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client.Backmen.Surgery.Controls; // backmen: analyzer-body-organs
 using Content.Client.Message;
 using Content.Shared.Atmos;
 using Content.Client.UserInterface.Controls;
@@ -50,14 +51,8 @@ namespace Content.Client.HealthAnalyzer.UI
         private readonly DamageableSystem _damageable;
 
         // Start-backmen: surgery
-        public event Action<TargetBodyPart?, EntityUid>? OnBodyPartSelected;
-        private EntityUid _spriteViewEntity;
-
-        private readonly EntProtoId _bodyView = "AlertSpriteView";
-
-        private readonly Dictionary<TargetBodyPart, TextureButton> _bodyPartControls;
+        public event Action<NetEntity?, EntityUid>? OnBodyPartSelected;
         private EntityUid? _target;
-
         // End-backmen: surgery
 
         public HealthAnalyzerWindow()
@@ -73,36 +68,20 @@ namespace Content.Client.HealthAnalyzer.UI
             _trauma = _entityManager.System<TraumaSystem>(); // backmen: traumas
             _damageable = _entityManager.System<DamageableSystem>();
             // Start-backmen: surgery
-            _bodyPartControls = new Dictionary<TargetBodyPart, TextureButton>
-            {
-                { TargetBodyPart.Head, HeadButton },
-                { TargetBodyPart.Chest, ChestButton },
-                { TargetBodyPart.LeftArm, LeftArmButton },
-                { TargetBodyPart.LeftHand, LeftHandButton },
-                { TargetBodyPart.RightArm, RightArmButton },
-                { TargetBodyPart.RightHand, RightHandButton },
-                { TargetBodyPart.LeftLeg, LeftLegButton },
-                { TargetBodyPart.LeftFoot, LeftFootButton },
-                { TargetBodyPart.RightLeg, RightLegButton },
-                { TargetBodyPart.RightFoot, RightFootButton },
-            };
-
-            foreach (var bodyPartButton in _bodyPartControls)
-            {
-                bodyPartButton.Value.MouseFilter = MouseFilterMode.Stop;
-                bodyPartButton.Value.OnPressed += _ => SetActiveBodyPart(bodyPartButton.Key, bodyPartButton.Value);
-            }
+            BodyMap.NodePressed += OnBodyMapNodePressed;
             ReturnButton.OnPressed += _ => ResetBodyPart();
             // End-backmen: surgery
         }
 
-        public void SetActiveBodyPart(TargetBodyPart part, TextureButton button)
+        // start-backmen: analyzer-body-organs
+        private void OnBodyMapNodePressed(NetEntity organ)
         {
             if (_target == null)
                 return;
 
-            OnBodyPartSelected?.Invoke(SharedTargetingSystem.NormalizeTarget(part), _target.Value);
+            OnBodyPartSelected?.Invoke(organ, _target.Value);
         }
+        // end-backmen: analyzer-body-organs
 
         public void ResetBodyPart()
         {
@@ -112,26 +91,26 @@ namespace Content.Client.HealthAnalyzer.UI
             OnBodyPartSelected?.Invoke(null, _target.Value);
         }
 
-        public void SetActiveButtons(bool isHumanoid)
-        {
-            foreach (var button in _bodyPartControls)
-                button.Value.Visible = isHumanoid;
-        }
-
         public void Populate(HealthAnalyzerScannedUserMessage msg)
         {
             // Start-backmen: surgery
-            _target = _entityManager.GetEntity(msg.TargetEntity);
-            EntityUid? part = msg.Part != null ? _entityManager.GetEntity(msg.Part.Value) : null;
+            _target = msg.TargetEntity is { } netTarget
+                ? _entityManager.GetEntity(netTarget)
+                : null;
+            EntityUid? part = msg.Part is { } netPart
+                ? _entityManager.GetEntity(netPart)
+                : null;
             var isPart = part != null;
 
             if (_target == null)
             {
                 NoPatientDataText.Visible = true;
+                PatientDataContainer.Visible = false;
                 return;
             }
 
-            SetActiveButtons(_entityManager.HasComponent<TargetingComponent>(_target.Value));
+            NoPatientDataText.Visible = false;
+            PatientDataContainer.Visible = true;
 
             ReturnButton.Visible = isPart;
             PartNameLabel.Visible = isPart;
@@ -140,8 +119,6 @@ namespace Content.Client.HealthAnalyzer.UI
                 PartNameLabel.Text = _entityManager.HasComponent<MetaDataComponent>(part)
                     ? Identity.Name(part.Value, _entityManager)
                     : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
-
-            NoPatientDataText.Visible = false;
 
             // Scan Mode
 
@@ -155,10 +132,34 @@ namespace Content.Client.HealthAnalyzer.UI
 
             // Patient Information
 
-            SpriteView.SetEntity(SetupIcon(msg.Body) ?? _target.Value);
-            SpriteView.Visible = msg.ScanMode.HasValue && msg.ScanMode.Value;
-            PartView.Visible = SpriteView.Visible;
-            NoDataTex.Visible = !SpriteView.Visible;
+            var scanActive = msg.ScanMode.HasValue && msg.ScanMode.Value;
+
+            SpriteView.SetEntity(_target.Value);
+            SpriteView.Visible = scanActive;
+
+            var bodyMapEntries = new List<BodyMapEntry>();
+            if (msg.Organs != null)
+            {
+                foreach (var organ in msg.Organs)
+                {
+                    if (!_entityManager.TryGetEntity(organ.Entity, out var organEntity) || organEntity is not { } organEnt)
+                        continue;
+
+                    var label = _entityManager.GetComponent<MetaDataComponent>(organEnt).EntityName;
+                    bodyMapEntries.Add(new BodyMapEntry(
+                        organ.Entity,
+                        organ.PartType,
+                        organ.Symmetry,
+                        label,
+                        organ.Category,
+                        organ.Severity));
+                }
+            }
+
+            NetEntity? selectedOrgan = part != null ? _entityManager.GetNetEntity(part.Value) : null;
+            BodyMap.SetEntries(bodyMapEntries, selectedOrgan);
+            BodyMap.Visible = scanActive && bodyMapEntries.Count > 0;
+            NoDataTex.Visible = !BodyMap.Visible;
 
             var name = new FormattedMessage();
             name.PushColor(Color.White);
@@ -471,36 +472,84 @@ namespace Content.Client.HealthAnalyzer.UI
         }
 
 
+        // start-backmen: analyzer-body-organs
         private void DrawDiagnosticGroups(
             Dictionary<string, FixedPoint2> groups,
             IReadOnlyDictionary<string, FixedPoint2> damageDict)
         {
             GroupsContainer.RemoveAllChildren();
 
+            var maxAmount = 0f;
+            foreach (var amount in groups.Values)
+                maxAmount = Math.Max(maxAmount, (float) amount);
+
+            if (maxAmount <= 0f)
+                return;
+
             foreach (var (damageGroupId, damageAmount) in groups)
             {
-                if (damageAmount == 0)
+                if (damageAmount <= 0)
                     continue;
 
-                var groupTitleText = $"{Loc.GetString(
+                var groupTitleText = Loc.GetString(
                     "health-analyzer-window-damage-group-text",
                     ("damageGroup", _prototypes.Index<DamageGroupPrototype>(damageGroupId).LocalizedName),
-                    ("amount", damageAmount)
-                )}";
+                    ("amount", damageAmount));
+
+                var card = new PanelContainer
+                {
+                    Margin = new Thickness(0, 0, 0, 4),
+                    PanelOverride = new StyleBoxFlat
+                    {
+                        BackgroundColor = Color.FromHex("#15151B"),
+                        BorderColor = Color.FromHex("#2A2A35"),
+                        BorderThickness = new Thickness(1),
+                    },
+                };
 
                 var groupContainer = new BoxContainer
                 {
                     Align = BoxContainer.AlignMode.Begin,
                     Orientation = BoxContainer.LayoutOrientation.Vertical,
+                    Margin = new Thickness(8, 6, 8, 6),
+                    HorizontalExpand = true,
                 };
 
-                groupContainer.AddChild(CreateDiagnosticGroupTitle(groupTitleText, damageGroupId));
+                var titleRow = new BoxContainer
+                {
+                    Orientation = BoxContainer.LayoutOrientation.Horizontal,
+                    HorizontalExpand = true,
+                };
 
-                GroupsContainer.AddChild(groupContainer);
+                titleRow.AddChild(new TextureRect
+                {
+                    SetSize = new Vector2(24, 24),
+                    Texture = GetTexture(damageGroupId.ToLower()),
+                });
+                titleRow.AddChild(new Label
+                {
+                    Text = groupTitleText,
+                    Margin = new Thickness(6, 0, 0, 0),
+                    VerticalAlignment = VAlignment.Center,
+                    HorizontalExpand = true,
+                });
 
-                // Show the damage for each type in that group.
+                groupContainer.AddChild(titleRow);
+
+                var bar = new ProgressBar
+                {
+                    MinValue = 0,
+                    MaxValue = maxAmount,
+                    Value = (float) damageAmount,
+                    HorizontalExpand = true,
+                    SetHeight = 4,
+                    Margin = new Thickness(0, 4, 0, 4),
+                };
+                bar.BackgroundStyleBoxOverride = new StyleBoxFlat(Color.FromHex("#2A2A35"));
+                bar.ForegroundStyleBoxOverride = new StyleBoxFlat(Color.FromHex("#663399"));
+                groupContainer.AddChild(bar);
+
                 var group = _prototypes.Index<DamageGroupPrototype>(damageGroupId);
-
                 foreach (var type in group.DamageTypes)
                 {
                     if (!damageDict.TryGetValue(type, out var typeAmount) || typeAmount <= 0)
@@ -509,13 +558,16 @@ namespace Content.Client.HealthAnalyzer.UI
                     var damageString = Loc.GetString(
                         "health-analyzer-window-damage-type-text",
                         ("damageType", _prototypes.Index<DamageTypePrototype>(type).LocalizedName),
-                        ("amount", typeAmount)
-                    );
+                        ("amount", typeAmount));
 
                     groupContainer.AddChild(CreateDiagnosticItemLabel(damageString.Insert(0, " · ")));
                 }
+
+                card.AddChild(groupContainer);
+                GroupsContainer.AddChild(card);
             }
         }
+        // end-backmen: analyzer-body-organs
 
         private Texture GetTexture(string texture)
         {
@@ -537,81 +589,6 @@ namespace Content.Client.HealthAnalyzer.UI
             {
                 Text = text,
             };
-        }
-
-        private BoxContainer CreateDiagnosticGroupTitle(string text, string id)
-        {
-            var rootContainer = new BoxContainer
-            {
-                Margin = new Thickness(0, 6, 0, 0),
-                VerticalAlignment = VAlignment.Bottom,
-                Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            };
-
-            rootContainer.AddChild(new TextureRect
-            {
-                SetSize = new Vector2(30, 30),
-                Texture = GetTexture(id.ToLower())
-            });
-
-            rootContainer.AddChild(CreateDiagnosticItemLabel(text));
-
-            return rootContainer;
-        }
-
-        // Start-backmen: surgery
-        /// <summary>
-        /// Sets up the Body Doll using Alert Entity to use in Health Analyzer.
-        /// </summary>
-        private EntityUid? SetupIcon(Dictionary<TargetBodyPart, WoundableSeverity>? body)
-        {
-            if (body is null)
-                return null;
-
-            if (!_entityManager.Deleted(_spriteViewEntity))
-                _entityManager.QueueDeleteEntity(_spriteViewEntity);
-
-            _spriteViewEntity = _entityManager.Spawn(_bodyView);
-
-            if (!_entityManager.TryGetComponent<SpriteComponent>(_spriteViewEntity, out var sprite))
-                return null;
-
-            var layer = 0;
-            foreach (var part in SharedTargetingSystem.GetValidParts())
-            {
-                if (!body.TryGetValue(part, out var integrity))
-                    continue;
-
-                layer = AddStatusLayer(sprite, layer, part, integrity);
-
-                // Groin targeting was merged into chest; still render the groin overlay sprite.
-                if (part == TargetBodyPart.Chest)
-                    layer = AddStatusLayer(sprite, layer, "groin", integrity);
-            }
-
-            return _spriteViewEntity;
-        }
-
-        private int AddStatusLayer(SpriteComponent sprite, int layer, TargetBodyPart part, WoundableSeverity integrity)
-        {
-            var enumName = Enum.GetName(typeof(TargetBodyPart), part) ?? "unknown";
-            return AddStatusLayer(sprite, layer, enumName, integrity);
-        }
-
-        private int AddStatusLayer(SpriteComponent sprite, int layer, string enumName, WoundableSeverity integrity)
-        {
-            var enumValue = (int) integrity;
-            var rsi = new SpriteSpecifier.Rsi(
-                new ResPath($"/Textures/Interface/Targeting/Status/{enumName.ToLowerInvariant()}.rsi"),
-                $"{enumName.ToLowerInvariant()}_{enumValue}");
-
-            if (!sprite.TryGetLayer(layer, out _))
-                sprite.AddLayer(_spriteSystem.Frame0(rsi));
-            else
-                sprite.LayerSetTexture(layer, _spriteSystem.Frame0(rsi));
-
-            sprite.LayerSetScale(layer, new Vector2(3f, 3f));
-            return layer + 1;
         }
 
         /// <summary>

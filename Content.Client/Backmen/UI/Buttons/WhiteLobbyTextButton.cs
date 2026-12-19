@@ -69,10 +69,10 @@ public partial class WhiteLobbyTextButton : TextureButton
         if (string.IsNullOrEmpty(_buttonText))
             return;
 
-        var color = Color.White;
+        var color = Color.FromHex("#E9E9F2"); // backmen: ui-rebell-lobby
 
         if (ToggleMode)
-            color = Color.Red;
+            color = Color.FromHex("#B58CE6"); // backmen: ui-rebell-lobby
 
         DrawText(handle, color);
     }
@@ -82,7 +82,7 @@ public partial class WhiteLobbyTextButton : TextureButton
         if (string.IsNullOrEmpty(_buttonText))
             return;
 
-        DrawText(handle, Color.Yellow);
+        DrawText(handle, Color.FromHex("#B58CE6")); // backmen: ui-rebell-lobby
     }
 
     private void DrawDisabled(DrawingHandleScreen handle)
@@ -90,7 +90,7 @@ public partial class WhiteLobbyTextButton : TextureButton
         if (string.IsNullOrEmpty(_buttonText))
             return;
 
-        DrawText(handle, Color.Gray);
+        DrawText(handle, Color.FromHex("#6F6F82")); // backmen: ui-rebell-lobby
     }
 
     private void DrawPressed(DrawingHandleScreen handle)
@@ -99,8 +99,8 @@ public partial class WhiteLobbyTextButton : TextureButton
             return;
 
         var color = Pressed
-            ? Color.Green
-            : Color.Red;
+            ? Color.FromHex("#8A5FBF") // backmen: ui-rebell-lobby
+            : Color.FromHex("#A43B45"); // backmen: ui-rebell-lobby
 
         DrawText(handle, color);
     }
