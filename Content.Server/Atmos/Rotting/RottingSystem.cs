@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Rotting;
@@ -67,9 +68,20 @@ public sealed partial class RottingSystem : SharedRottingSystem
     {
         base.Update(frameTime);
 
+        // Damage, RotInto spawning and mob-state changes can mutate component collections while
+        // this update runs. Snapshot the query results first and re-resolve each entity.
+        var perishables = new List<EntityUid>();
         var perishQuery = EntityQueryEnumerator<PerishableComponent>();
-        while (perishQuery.MoveNext(out var uid, out var perishable))
+        while (perishQuery.MoveNext(out var uid, out _))
+            perishables.Add(uid);
+
+        foreach (var uid in perishables)
         {
+            if (TerminatingOrDeleted(uid)
+                || EntityManager.IsQueuedForDeletion(uid)
+                || !TryComp<PerishableComponent>(uid, out var perishable))
+                continue;
+
             if (_timing.CurTime < perishable.RotNextUpdate)
                 continue;
 
@@ -96,9 +108,20 @@ public sealed partial class RottingSystem : SharedRottingSystem
             }
         }
 
+        var rottingEntities = new List<EntityUid>();
         var rotQuery = EntityQueryEnumerator<RottingComponent, PerishableComponent, TransformComponent>();
-        while (rotQuery.MoveNext(out var uid, out var rotting, out var perishable, out var xform))
+        while (rotQuery.MoveNext(out var uid, out _, out _, out _))
+            rottingEntities.Add(uid);
+
+        foreach (var uid in rottingEntities)
         {
+            if (TerminatingOrDeleted(uid)
+                || EntityManager.IsQueuedForDeletion(uid)
+                || !TryComp<RottingComponent>(uid, out var rotting)
+                || !TryComp<PerishableComponent>(uid, out var perishable)
+                || !TryComp<TransformComponent>(uid, out var xform))
+                continue;
+
             if (_timing.CurTime < rotting.NextRotUpdate) // This is where it starts to get noticable on larger animals, no need to run every second
                 continue;
             rotting.NextRotUpdate += rotting.RotUpdateRate;
