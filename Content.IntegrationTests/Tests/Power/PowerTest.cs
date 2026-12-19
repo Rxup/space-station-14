@@ -1330,5 +1330,69 @@ namespace Content.IntegrationTests.Tests.Power
             });
         }
 
+        [Test]
+        public async Task ApcDoesNotTripOnOverload()
+        {
+            var pair = Pair;
+            var server = pair.Server;
+            var mapManager = server.System<SharedMapSystem>();
+            var entityManager = server.ResolveDependency<IEntityManager>();
+            var batterySys = entityManager.System<BatterySystem>();
+            var extensionCableSystem = entityManager.System<ExtensionCableSystem>();
+            var mapSys = entityManager.System<SharedMapSystem>();
+            ApcComponent apc = default!;
+            PowerNetworkBatteryComponent apcNetBattery = default!;
+            ApcPowerReceiverComponent receiver = default!;
+            BatteryComponent battery = default!;
+            EntityUid apcEnt = default!;
+
+            await server.WaitAssertion(() =>
+            {
+                var map = mapSys.CreateMap(out var mapId);
+                var grid = mapManager.CreateGridEntity(mapId);
+
+                for (var i = 0; i < 3; i++)
+                {
+                    mapSys.SetTile(grid, new Vector2i(0, i), new Tile(1));
+                }
+
+                apcEnt = entityManager.SpawnEntity("ApcDummy", grid.Owner.ToCoordinates(0, 0));
+                var extensionEnt = entityManager.SpawnEntity("CableApcExtension", grid.Owner.ToCoordinates(0, 0));
+                var receiverEnt = entityManager.SpawnEntity("ApcPowerReceiverDummy", grid.Owner.ToCoordinates(0, 2));
+
+                extensionCableSystem.SetProviderTransferRange(extensionEnt, 5);
+                extensionCableSystem.SetReceiverReceptionRange(receiverEnt, 5);
+
+                battery = entityManager.GetComponent<BatteryComponent>(apcEnt);
+                batterySys.SetMaxCharge((apcEnt, battery), 1000000);
+                batterySys.SetCharge((apcEnt, battery), 1000000);
+
+                apc = entityManager.GetComponent<ApcComponent>(apcEnt);
+                apcNetBattery = entityManager.GetComponent<PowerNetworkBatteryComponent>(apcEnt);
+                apcNetBattery.MaxSupply = 50000;
+                apcNetBattery.SupplyRampTolerance = 50000;
+                receiver = entityManager.GetComponent<ApcPowerReceiverComponent>(receiverEnt);
+                receiver.Load = 30000;
+            });
+
+            // The old overload system tripped APCs after 3 seconds above 20 kW.
+            await pair.RunSeconds(5);
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(apc.MainBreakerEnabled, Is.True, "An APC should not trip because of load.");
+                    Assert.That(apcNetBattery.CanDischarge, Is.True);
+                    Assert.That(receiver.Powered, Is.True,
+                        $"Receiver should be powered; provider linked: {receiver.Provider?.LinkedReceivers.Count}, desired: {receiver.NetworkLoad.DesiredPower}");
+                    Assert.That(apcNetBattery.CurrentSupply, Is.GreaterThan(20000),
+                        $"Current supply was {apcNetBattery.CurrentSupply}, desired: {receiver.NetworkLoad.DesiredPower}");
+                    Assert.That(batterySys.GetCharge((apcEnt, battery)), Is.GreaterThan(50000),
+                        $"Battery charge was {batterySys.GetCharge((apcEnt, battery))} / {battery.MaxCharge}");
+                });
+            });
+        }
+
     }
 }
