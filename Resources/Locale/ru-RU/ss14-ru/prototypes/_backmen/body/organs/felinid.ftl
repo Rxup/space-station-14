@@ -1,4 +1,4 @@
-﻿ent-SolutionStomachFelinid = { ent-SolutionStomach }
+ent-SolutionStomachFelinid = { ent-SolutionStomach }
     .desc = { ent-SolutionStomach.desc }
 ent-OrganFelinidStomach = { ent-OrganReptilianStomach }
     .desc = { ent-OrganReptilianStomach.desc }

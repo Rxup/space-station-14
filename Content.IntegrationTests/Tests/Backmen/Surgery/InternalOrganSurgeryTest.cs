@@ -1,4 +1,4 @@
-﻿using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Body;

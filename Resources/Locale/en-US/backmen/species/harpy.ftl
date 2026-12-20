@@ -1,4 +1,4 @@
-﻿species-name-harpy = Гарпия
+species-name-harpy = Гарпия
 ent-OrganHarpyChest = грудь гарпии
 ent-OrganHarpyHead = голова гарпии
 ent-OrganHarpyArmLeft = левая рука гарпии

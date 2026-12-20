@@ -1,4 +1,4 @@
-﻿namespace Content.Shared.Backmen.Targeting;
+namespace Content.Shared.Backmen.Targeting;
 
 /// <summary>
 /// Represents and enum of possible target body parts.

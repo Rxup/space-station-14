@@ -1,4 +1,4 @@
-﻿- type: markingsGroup
+- type: markingsGroup
   id: None
   onlyGroupWhitelisted: true
 
@@ -37,13 +37,15 @@
     - Meat
 
 - type: entity
+  # start-backmen: chest-organ
   parent: [OrganBase, OrganSurgeryChest]
   id: OrganBaseChest
+  # end-backmen: chest-organ
   name: torso
   abstract: true
   components:
   - type: Organ
-    category: Chest
+    category: Chest # backmen: chest-organ
   - type: Sprite
     state: torso
   - type: VisualOrgan
@@ -490,7 +492,7 @@
       Female: head_f
 
 - type: entity
-  id: OrganBaseChestSexed
+  id: OrganBaseChestSexed # backmen: chest-organ
   abstract: true
   components:
   - type: Sprite

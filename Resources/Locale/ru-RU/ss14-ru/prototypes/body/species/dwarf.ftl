@@ -1,11 +1,13 @@
-﻿ent-AppearanceDwarf = внешность дворфа
+ent-AppearanceDwarf = внешность дворфа
     .desc = { ent-AppearanceHuman.desc }
 ent-OrganDwarfExternal = { ent-OrganHumanExternal }
     .desc = { ent-OrganHumanExternal.desc }
     .suffix = { ent-OrganHumanExternal.suffix }
+# start-backmen: chest-organ
 ent-OrganDwarfChest = { ent-OrganBaseChest }
     .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganDwarfExternal.suffix }
+# end-backmen: chest-organ
 ent-OrganDwarfHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }
     .suffix = { ent-OrganDwarfExternal.suffix }

@@ -1,4 +1,4 @@
-﻿- type: markingsGroup
+- type: markingsGroup
   parent: Undergarments
   id: Reptilian
   onlyGroupWhitelisted: true
@@ -100,7 +100,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Chest: OrganReptilianChest
+      Chest: OrganReptilianChest # backmen: chest-organ
       Head: OrganReptilianHead
       ArmLeft: OrganReptilianArmLeft
       ArmRight: OrganReptilianArmRight
@@ -225,8 +225,10 @@
       group: Reptilian
 
 - type: entity
+  # start-backmen: chest-organ
   parent: [ OrganBaseChestSexed, OrganBaseChest, OrganReptilianExternal ]
   id: OrganReptilianChest
+  # end-backmen: chest-organ
   components:
   - type: VisualOrganMarkings
     markingData:

@@ -38,9 +38,9 @@ public sealed partial class BkmDetachmentGoreSystem : EntitySystem
         "BkmDetachmentGoreBlood4",
     ];
 
-    [Dependency] private readonly BodySystem _body = default!;
-    [Dependency] private readonly GunSystem _gun = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private BodySystem _body = default!;
+    [Dependency] private GunSystem _gun = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override void Initialize()
     {

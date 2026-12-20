@@ -1,4 +1,4 @@
-﻿mood-show-effects-start = [font size=12]Настроение:[/font]
+mood-show-effects-start = [font size=12]Настроение:[/font]
 
 mood-effect-HungerOverfed = Я съел очень много еды, будто вот-вот лопну!
 mood-effect-HungerOkay = Я чувствую себя сытым.
@@ -59,7 +59,9 @@ mood-effect-CultFocused = Боги тьмы, дайте мне сил!
 mood-effect-TraitSanguine = Думаю мне не о чем волноваться. Я обязательно справлюсь!
 mood-effect-SurgeryNoLeg = Я не чувствую своей ноги!
 mood-effect-SurgeryNoHand = Я не чувствую своей руки!
+# start-backmen: chest-organ
 mood-effect-SurgeryNoChest = Я не чувствую своего тела!
+# end-backmen: chest-organ
 mood-effect-SurgeryPain = В моём теле проводят операцию, я чувствую сильнейшую боль!
 
 # Addictions

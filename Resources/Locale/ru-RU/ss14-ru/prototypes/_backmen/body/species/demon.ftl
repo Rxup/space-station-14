@@ -1,4 +1,4 @@
-﻿ent-AppearanceDemon = внешность демона
+ent-AppearanceDemon = внешность демона
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganDemon = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }

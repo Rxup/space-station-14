@@ -1,4 +1,4 @@
-﻿ent-AppearanceMonkey = внешность обезьяны
+ent-AppearanceMonkey = внешность обезьяны
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-MobMonkeyPlayer = monkey
     .desc = Новая церковь неодарвинистов действительно считает, что ВСЕ животные произошли от обезьяны.

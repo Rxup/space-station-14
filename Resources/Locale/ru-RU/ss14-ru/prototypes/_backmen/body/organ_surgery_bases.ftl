@@ -1,4 +1,4 @@
-﻿ent-OrganRelationParent = { "" }
+ent-OrganRelationParent = { "" }
     .desc = { "" }
 ent-OrganRelationChild = { "" }
     .desc = { "" }

@@ -1,4 +1,4 @@
-﻿- type: markingsGroup
+- type: markingsGroup
   parent: Undergarments
   id: Human
   limits:
@@ -73,7 +73,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Chest: OrganHumanChest
+      Chest: OrganHumanChest # backmen: chest-organ
       Head: OrganHumanHead
       ArmLeft: OrganHumanArmLeft
       ArmRight: OrganHumanArmRight
@@ -159,8 +159,10 @@
       group: Human
 
 - type: entity
+  # start-backmen: chest-organ
   parent: [ OrganBaseChestSexed, OrganBaseChest, OrganHumanExternal ]
   id: OrganHumanChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganHumanExternal ]

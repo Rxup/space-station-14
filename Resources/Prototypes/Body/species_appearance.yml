@@ -1,10 +1,10 @@
-﻿- type: entity
+- type: entity
   abstract: true
   id: BaseSpeciesLayers
   components:
   - type: Sprite
     layers:
-    # Chest
+    # Torso
     - map: [ "enum.HumanoidVisualLayers.Chest" ]
 
     # Head

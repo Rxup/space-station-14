@@ -1,4 +1,4 @@
-﻿# Nubody organ sets and body fills for NPCs / non-roundstart mobs.
+# Nubody organ sets and body fills for NPCs / non-roundstart mobs.
 # Rule: do NOT add BodyComponent.prototype or - type: body graphs — use InitialBody or EntityTableContainerFill only.
 
 # --- Simple animal internal fills (EntityTableContainerFill) ---

@@ -1,4 +1,4 @@
-﻿ent-AppearanceKobold = внешность кобольда
+ent-AppearanceKobold = внешность кобольда
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-MobKoboldPlayer = kobold
     .desc = Родня разумной расы ящеролюдей, кобольды сливаются с природной средой обитания.

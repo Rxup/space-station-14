@@ -1,4 +1,4 @@
-﻿- type: markingsGroup
+- type: markingsGroup
   parent: Undergarments
   id: Diona
   onlyGroupWhitelisted: true
@@ -47,7 +47,7 @@
             state: jumpsuit-female
   - type: InitialBody
     organs:
-      Chest: OrganDionaChest
+      Chest: OrganDionaChest # backmen: chest-organ
       Head: OrganDionaHead
       ArmLeft: OrganDionaArmLeft
       ArmRight: OrganDionaArmRight
@@ -221,8 +221,10 @@
     sprite: Mobs/Species/Diona/parts.rsi
 
 - type: entity
+  # start-backmen: chest-organ
   parent: [ OrganBaseChestSexed, OrganBaseChest, OrganDionaExternal ]
   id: OrganDionaChest
+  # end-backmen: chest-organ
   components:
   - type: VisualOrganMarkings
     markingData:

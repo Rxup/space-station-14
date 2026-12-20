@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Surgery;
 using Content.Shared.Backmen.Body.OrganRelations;

@@ -1,4 +1,4 @@
-﻿ent-AppearanceShadowkin = внешность теневика
+ent-AppearanceShadowkin = внешность теневика
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganShadowkinPart = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }

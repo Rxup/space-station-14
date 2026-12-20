@@ -1,5 +1,5 @@
 using System.Linq;
-using Content.Client.Backmen.Body;
+using Content.Client.Backmen.Body; // backmen: legacy-bodypart-visual
 using Content.Client.DisplacementMap;
 using Content.Shared.Body;
 using Content.Shared.CCVar;
@@ -28,7 +28,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         SubscribeLocalEvent<VisualOrganComponent, OrganGotInsertedEvent>(OnOrganGotInserted);
         SubscribeLocalEvent<VisualOrganComponent, OrganGotRemovedEvent>(OnOrganGotRemoved);
         SubscribeLocalEvent<VisualOrganComponent, AfterAutoHandleStateEvent>(OnOrganState);
-        SubscribeLocalEvent<OrganComponent, AfterAutoHandleStateEvent>(OnOrganComponentState);
+        SubscribeLocalEvent<OrganComponent, AfterAutoHandleStateEvent>(OnOrganComponentState); // backmen: legacy-bodypart-visual
 
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotInsertedEvent>(OnMarkingsGotInserted);
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotRemovedEvent>(OnMarkingsGotRemoved);
@@ -69,9 +69,12 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         ApplyVisual(ent, body);
+        // start-backmen: legacy-bodypart-visual
         EntityManager.System<BkmLegacyBodyPartVisualSystem>().RefreshLegacyParts(body);
+        // end-backmen: legacy-bodypart-visual
     }
 
+    // start-backmen: legacy-bodypart-visual
     private void OnOrganComponentState(Entity<OrganComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         if (ent.Comp.Body is not { } body || !TryComp<VisualOrganComponent>(ent, out var visual))
@@ -79,6 +82,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
         ApplyVisual((ent.Owner, visual), body);
     }
+    // end-backmen: legacy-bodypart-visual
 
     private void ApplyVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {

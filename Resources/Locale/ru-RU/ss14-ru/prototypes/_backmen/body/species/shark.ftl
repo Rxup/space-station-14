@@ -1,4 +1,4 @@
-﻿ent-AppearanceShark = внешность акулы
+ent-AppearanceShark = внешность акулы
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganShark = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }

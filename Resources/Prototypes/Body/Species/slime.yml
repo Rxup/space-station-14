@@ -1,4 +1,4 @@
-﻿- type: markingsGroup
+- type: markingsGroup
   parent: Undergarments
   id: Slime
   limits:
@@ -69,7 +69,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Chest: OrganSlimePersonChest
+      Chest: OrganSlimePersonChest # backmen: chest-organ
       Head: OrganSlimePersonHead
       ArmLeft: OrganSlimePersonArmLeft
       ArmRight: OrganSlimePersonArmRight
@@ -231,8 +231,10 @@
       group: Slime
 
 - type: entity
+  # start-backmen: chest-organ
   parent: [ OrganBaseChestSexed, OrganBaseChest, OrganSlimePersonExternal ]
   id: OrganSlimePersonChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHead, OrganSlimePersonExternal ]

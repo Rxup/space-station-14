@@ -1,4 +1,4 @@
-﻿using Content.Shared.Humanoid;
+using Content.Shared.Humanoid;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
 
@@ -25,7 +25,7 @@ public sealed partial class VisualOrganComponent : Component
 
     /// <summary>
     /// When applying a profile, if the sex is present in this dictionary, overrides the state of the sprite data.
-    /// Used for e.g. male vs female chestes.
+    /// Used for e.g. male vs female torsoes.
     /// </summary>
     [DataField]
     public Dictionary<Sex, string>? SexStateOverrides;

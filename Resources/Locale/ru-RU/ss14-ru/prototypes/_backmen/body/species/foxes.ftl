@@ -1,4 +1,4 @@
-﻿ent-AppearanceHumanoidFox = внешность гуманоидной лисы
+ent-AppearanceHumanoidFox = внешность гуманоидной лисы
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganHumanoidFox = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }

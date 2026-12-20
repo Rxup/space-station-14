@@ -1,4 +1,4 @@
-﻿using Content.Shared.Body;
+using Content.Shared.Body;
 using Content.Shared.Body.Events;
 using Robust.Shared.Prototypes;
 using System.Linq;

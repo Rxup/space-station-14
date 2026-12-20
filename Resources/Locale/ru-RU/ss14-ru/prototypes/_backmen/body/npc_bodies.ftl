@@ -1,4 +1,4 @@
-﻿ent-BaseMobNpcAnimalFill = { "" }
+ent-BaseMobNpcAnimalFill = { "" }
     .desc = { "" }
 ent-BaseMobNpcCarpFill = { "" }
     .desc = { "" }
