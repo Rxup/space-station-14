@@ -122,7 +122,17 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         var canPerformStep = previousStepsComplete && CanPerformStep(args.User, ent, part, step, false);
         if (!surgeryValid || !previousStepsComplete || !canPerformStep)
         {
-            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (surgeryValid={surgeryValid}, previousStepsComplete={previousStepsComplete}, canPerformStep={canPerformStep}).");
+            var previousStepDetails = "";
+            if (surgeryValid && !previousStepsComplete)
+            {
+                var currentStep = args.Step;
+                var failedPreviousSteps = surgery.Comp.Steps
+                    .TakeWhile(surgeryStep => surgeryStep != currentStep)
+                    .Where(surgeryStep => !IsStepComplete(ent, part, surgeryStep, surgery));
+                previousStepDetails = $", failedPreviousSteps=[{string.Join(", ", failedPreviousSteps)}]";
+            }
+
+            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (surgeryValid={surgeryValid}, previousStepsComplete={previousStepsComplete}, canPerformStep={canPerformStep}{previousStepDetails}).");
             return;
         }
 

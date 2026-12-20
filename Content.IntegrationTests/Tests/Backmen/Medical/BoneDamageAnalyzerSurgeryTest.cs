@@ -7,6 +7,7 @@ using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
+using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical.Surgery.Conditions;
@@ -121,6 +122,73 @@ public sealed class BoneDamageAnalyzerSurgeryTest : GameTest
             Server.EntMan.EventBus.RaiseLocalEvent(surgery, ref validEv);
             Assert.That(validEv.Cancelled, Is.False,
                 "Mend Bones must remain available when bone integrity is low even after trauma entities are gone.");
+        });
+    }
+
+    [Test]
+    public async Task DamagedBone_RegeneratesPassivelyOnNubody()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid human = default;
+        EntityUid bone = default;
+        FixedPoint2 before = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            var trauma = entMan.System<ServerTraumaSystem>();
+
+            human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Assert.That(
+                TryGetBone(entMan, bodySys, human, BodyPartType.Leg, BodyPartSymmetry.Left, out _, out bone),
+                Is.True);
+            Assert.That(trauma.SetBoneIntegrity(bone, FixedPoint2.New(40)), Is.True);
+            before = entMan.GetComponent<BoneComponent>(bone).BoneIntegrity;
+            Assert.That(before, Is.LessThan(entMan.GetComponent<BoneComponent>(bone).IntegrityCap));
+        });
+
+        await Pair.RunTicksSync(60);
+
+        await Server.WaitAssertion(() =>
+        {
+            var after = Server.EntMan.GetComponent<BoneComponent>(bone).BoneIntegrity;
+            Assert.That(after, Is.GreaterThan(before),
+                "A damaged nubody bone must regenerate passively outside critical/loss severity.");
+        });
+    }
+
+    [Test]
+    public async Task DamagedInternalOrgan_RegeneratesPassivelyOnNubody()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid heart = default;
+        FixedPoint2 before = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Assert.That(entMan.System<BodySystem>().TryGetOrganByCategory(human, "Heart", out var heartOrgan), Is.True);
+            heart = heartOrgan.Owner;
+
+            var organ = entMan.GetComponent<OrganComponent>(heart);
+#pragma warning disable RA0002
+            organ.OrganRegenerationRate = FixedPoint2.New(0.1);
+#pragma warning restore RA0002
+            var trauma = entMan.System<ServerTraumaSystem>();
+            Assert.That(trauma.TryAddOrganDamageModifier(heart, FixedPoint2.New(5), heart, "test"), Is.True);
+            before = organ.OrganIntegrity;
+            Assert.That(before, Is.LessThan(organ.IntegrityCap));
+        });
+
+        await Pair.RunTicksSync(60);
+
+        await Server.WaitAssertion(() =>
+        {
+            var after = Server.EntMan.GetComponent<OrganComponent>(heart).OrganIntegrity;
+            Assert.That(after, Is.GreaterThan(before),
+                "A damaged nubody internal organ must regenerate passively through its host woundable.");
         });
     }
 }

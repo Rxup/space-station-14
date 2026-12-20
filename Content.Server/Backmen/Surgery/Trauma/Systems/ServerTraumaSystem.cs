@@ -36,7 +36,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (!bone.BoneWoundable.HasValue || !WoundableQuery.TryComp(bone.BoneWoundable, out var woundable))
                 continue;
 
-            if (!BodyPartQuery.TryComp(bone.BoneWoundable, out var bodyPart) || !bodyPart.Body.HasValue)
+            if (!Body.TryGetWoundableBodyPartInfo(bone.BoneWoundable.Value, out var bodyUid, out _, out _))
                 continue;
 
             if (woundable.WoundableSeverity is WoundableSeverity.Critical or WoundableSeverity.Loss)
@@ -49,7 +49,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (bone.BoneIntegrity >= bone.IntegrityCap)
                 continue;
 
-            if (MobState.IsDead(bodyPart.Body.Value))
+            if (MobState.IsDead(bodyUid))
                 continue;
 
             ApplyDamageToBone(uid, -bone.BoneRegenerationRate, bone);
@@ -68,11 +68,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (MobState.IsDead(organ.Body.Value))
                 continue;
 
-            // Get the body part containing this organ
-            if (organ.BodyPart == null || !BodyPartQuery.TryComp(organ.BodyPart, out var bodyPart))
-                continue;
-
-            if (!WoundableQuery.TryComp(organ.BodyPart, out var woundable))
+            // Get the external woundable hosting this organ. Internal organs live directly
+            // in BodyComponent.Organs, so the legacy BodyPartComponent lookup is not usable.
+            if (!TryGetOrganHostWoundable(uid, out var host)
+                || !WoundableQuery.TryComp(host, out var woundable))
                 continue;
 
             if (woundable.WoundableSeverity is WoundableSeverity.Critical or WoundableSeverity.Loss)

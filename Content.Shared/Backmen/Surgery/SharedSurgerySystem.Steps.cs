@@ -1037,9 +1037,12 @@ public abstract partial class SharedSurgerySystem
         switch (ent.Comp.TraumaType)
         {
             case TraumaType.OrganDamage:
-                foreach (var organ in _body.GetBodyOrgans(args.Body))
+                // Only repair organs hosted by the operated external part; an operation on
+                // Chest must not spend its healing on the brain or other unrelated organs.
+                foreach (var organ in _body.GetOrgansForWoundable(args.Part))
                 {
-                    foreach (var modifier in organ.Component.IntegrityModifiers)
+                    // TryRemoveOrganDamageModifier removes the key from the dictionary.
+                    foreach (var modifier in organ.Component.IntegrityModifiers.ToArray())
                     {
                         var delta = healAmount - modifier.Value;
                         if (delta > 0)
@@ -1201,15 +1204,22 @@ public abstract partial class SharedSurgerySystem
             !CanReachSurgeryTarget(user, body) ||
             !IsSurgeryValid(body, targetPart, args.Surgery, args.Step, user, out var surgery, out var part, out var step))
         {
+            Log.Debug($"Surgery step chosen rejected before checks: user={user}, body={args.Entity}, part={args.Part}, step={args.Step}");
             return;
         }
 
         if (!PreviousStepsComplete(body, part, surgery, args.Step) ||
             IsStepComplete(body, part, args.Step, surgery))
+        {
+            Log.Debug($"Surgery step chosen rejected by previous/complete: previous={PreviousStepsComplete(body, part, surgery, args.Step)}, complete={IsStepComplete(body, part, args.Step, surgery)}, step={args.Step}");
             return;
+        }
 
-        if (!CanPerformStep(user, body, part, step, true, out _, out _, out var validTools))
+        if (!CanPerformStep(user, body, part, step, true, out var rejectedPopup, out var rejectedReason, out var validTools))
+        {
+            Log.Debug($"Surgery step chosen rejected by tool check: reason={rejectedReason}, popup={rejectedPopup}, step={args.Step}");
             return;
+        }
 
         if (HasComp<SurgeryAddPartStepComponent>(step)
             && !TryValidateAttachablePartInHands(user, body, surgery, out var attachPopup))
@@ -1289,6 +1299,10 @@ public abstract partial class SharedSurgerySystem
                     ("user", userName), ("target", targetName), ("part", part));
 
             _popup.PopupEntity(locResult, user);
+        }
+        else
+        {
+            Log.Debug($"Surgery step DoAfter was not started: user={user}, body={body}, part={part}, step={args.Step}, duration={duration}");
         }
     }
 
