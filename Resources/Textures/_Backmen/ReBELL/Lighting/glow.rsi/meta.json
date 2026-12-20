@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "ReBELL 2 procedural assets",
+  "size": {
+    "x": 128,
+    "y": 128
+  },
+  "states": [
+    {
+      "name": "glow",
+      "directions": 1,
+      "delays": [
+        [0.0]
+      ]
+    },
+    {
+      "name": "core",
+      "directions": 1,
+      "delays": [
+        [0.0]
+      ]
+    },
+    {
+      "name": "rays",
+      "directions": 1,
+      "delays": [
+        [0.0]
+      ]
+    }
+  ]
+}
