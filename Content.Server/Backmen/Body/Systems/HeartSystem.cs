@@ -15,6 +15,7 @@ public sealed partial class HeartSystem : EntitySystem
 
         SubscribeLocalEvent<HeartComponent, OrganAddedToBodyEvent>(HandleAddition);
         SubscribeLocalEvent<HeartComponent, OrganRemovedFromBodyEvent>(HandleRemoval);
+        SubscribeLocalEvent<BrainComponent, OrganAddedToBodyEvent>(HandleBrainAddition);
     }
 
     private void HandleRemoval(EntityUid uid, HeartComponent _, ref OrganRemovedFromBodyEvent args)
@@ -32,6 +33,15 @@ public sealed partial class HeartSystem : EntitySystem
             return;
 
         if (_bodySystem.TryGetBodyOrganEntityComps<BrainComponent>(args.Body, out var _))
+            RemComp<DelayedDeathComponent>(args.Body);
+    }
+
+    private void HandleBrainAddition(EntityUid uid, BrainComponent _, ref OrganAddedToBodyEvent args)
+    {
+        if (TerminatingOrDeleted(uid) || TerminatingOrDeleted(args.Body))
+            return;
+
+        if (_bodySystem.TryGetBodyOrganEntityComps<HeartComponent>(args.Body, out var _))
             RemComp<DelayedDeathComponent>(args.Body);
     }
     // Shitmed-End

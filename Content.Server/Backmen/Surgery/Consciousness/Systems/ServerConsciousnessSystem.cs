@@ -485,28 +485,30 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         if (component.NerveSystem.HasValue)
         {
-            foreach (var painModifier in component.NerveSystem.Value.Comp.Modifiers)
+            var nerveSystem = component.NerveSystem.Value;
+
+            foreach (var painModifier in nerveSystem.Comp.Modifiers.Keys.ToArray())
             {
                 Pain.TryRemovePainModifier(
-                    component.NerveSystem.Value.Owner,
-                    painModifier.Key.Item1,
-                    painModifier.Key.Item2,
-                    component.NerveSystem.Value.Comp);
+                    nerveSystem.Owner,
+                    painModifier.Item1,
+                    painModifier.Item2,
+                    nerveSystem.Comp);
             }
 
-            foreach (var painMultiplier in component.NerveSystem.Value.Comp.Multipliers)
+            foreach (var painMultiplier in nerveSystem.Comp.Multipliers.Keys.ToArray())
             {
                 Pain.TryRemovePainMultiplier(
-                    component.NerveSystem.Value.Owner,
-                    painMultiplier.Key,
-                    component.NerveSystem.Value.Comp);
+                    nerveSystem.Owner,
+                    painMultiplier,
+                    nerveSystem.Comp);
             }
 
-            foreach (var nerve in component.NerveSystem.Value.Comp.Nerves)
+            foreach (var (nerveUid, nerve) in nerveSystem.Comp.Nerves.ToArray())
             {
-                foreach (var painFeelsModifier in nerve.Value.PainFeelingModifiers)
+                foreach (var painFeelsModifier in nerve.PainFeelingModifiers.Keys.ToArray())
                 {
-                    Pain.TryRemovePainFeelsModifier(painFeelsModifier.Key.Item1, painFeelsModifier.Key.Item2, nerve.Key, nerve.Value);
+                    Pain.TryRemovePainFeelsModifier(painFeelsModifier.Item1, painFeelsModifier.Item2, nerveUid, nerve);
                 }
             }
         }
@@ -711,6 +713,23 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         if (component.Identifier == NerveSystemIdentifier)
         {
+            if (consciousness.NerveSystem is { } oldNerve && oldNerve.Owner != uid)
+            {
+                foreach (var key in consciousness.Modifiers.Keys
+                             .Where(key => key.Item1 == oldNerve.Owner)
+                             .ToArray())
+                {
+                    RemoveConsciousnessModifier((args.Body, consciousness), key.Item1, key.Item2);
+                }
+
+                foreach (var key in consciousness.Multipliers.Keys
+                             .Where(key => key.Item1 == oldNerve.Owner)
+                             .ToArray())
+                {
+                    RemoveConsciousnessMultiplier((args.Body, consciousness), key.Item1, key.Item2);
+                }
+            }
+
             var nerveSys = EnsureComp<NerveSystemComponent>(uid);
             EntityUid rootNerve;
             if (HasComp<BodyPartComponent>(args.Part))
@@ -724,6 +743,12 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             consciousness.NerveSystem = (uid, nerveSys);
             Dirty(uid, nerveSys);
             Pain.RefreshNerveSystem(uid, args.Body);
+        }
+        else if (consciousness.NerveSystem is { } nerve
+                 && Body.TryGetWoundableTargetByType(args.Body, BodyPartType.Head, null, out var head)
+                 && nerve.Comp.RootNerve != head)
+        {
+            nerve.Comp.RootNerve = head;
         }
 
         CheckRequiredParts((args.Body, consciousness));

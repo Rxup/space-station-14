@@ -149,6 +149,12 @@ public sealed partial class DetachableOrganSystem : EntitySystem
 
         foreach (var child in _organRelation.AllChildren(ent.Owner))
         {
+            // Only direct children move with the detached organ. Nested organs below a child
+            // that stays on the patient (e.g. Brain under a retained Head) must stay with it.
+            if (!TryComp<ChildOrganComponent>(child.Owner, out var childRelation)
+                || childRelation.Parent != ent.Owner)
+                continue;
+
             if (TerminatingOrDeleted(child)
                 || EntityManager.IsQueuedForDeletion(child)
                 || !TryComp<OrganComponent>(child.Owner, out var childOrgan)

@@ -384,10 +384,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
             var ev = new OrganIntegrityChangedEvent(oldIntegrity, organ.OrganIntegrity);
             RaiseLocalEvent(uid, ref ev);
 
-            if (Container.TryGetContainingContainer((uid, Transform(uid), MetaData(uid)), out var container))
+            if (TryGetOrganHostWoundable(uid, out var host))
             {
                 var ev1 = new OrganIntegrityChangedEventOnWoundable((uid, organ), oldIntegrity, organ.OrganIntegrity);
-                RaiseLocalEvent(container.Owner, ref ev1);
+                RaiseLocalEvent(host, ref ev1);
             }
         }
 
@@ -410,10 +410,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
             var ev = new OrganDamageSeverityChanged(old, nearestSeverity);
             RaiseLocalEvent(uid, ref ev);
 
-            if (Container.TryGetContainingContainer((uid, Transform(uid), MetaData(uid)), out var container))
+            if (TryGetOrganHostWoundable(uid, out var host))
             {
                 var ev1 = new OrganDamageSeverityChangedOnWoundable((uid, organ), old, nearestSeverity);
-                RaiseLocalEvent(container.Owner, ref ev1);
+                RaiseLocalEvent(host, ref ev1);
             }
         }
     }
@@ -522,11 +522,43 @@ public sealed class ServerTraumaSystem : TraumaSystem
         var ev = new OrganDamageSeverityChanged(old, severity);
         RaiseLocalEvent(uid, ref ev);
 
-        if (Container.TryGetContainingContainer((uid, Transform(uid), MetaData(uid)), out var container))
+        if (TryGetOrganHostWoundable(uid, out var host))
         {
             var ev1 = new OrganDamageSeverityChangedOnWoundable((uid, organ), old, severity);
-            RaiseLocalEvent(container.Owner, ref ev1);
+            RaiseLocalEvent(host, ref ev1);
         }
+    }
+
+    /// <summary>
+    /// Internal organs live in the body's organ container, not inside their host external organ.
+    /// Woundable-scoped organ damage events must be raised on the external woundable that hosts the organ.
+    /// </summary>
+    private bool TryGetOrganHostWoundable(EntityUid organUid, out EntityUid host)
+    {
+        host = default;
+
+        if (WoundableQuery.HasComponent(organUid))
+        {
+            host = organUid;
+            return true;
+        }
+
+        if (!TryComp<OrganComponent>(organUid, out var organ) || organ.Body is not { } body)
+            return false;
+
+        foreach (var woundable in Body.GetWoundableTargets(body))
+        {
+            foreach (var (organId, _) in Body.GetOrgansForWoundable(woundable))
+            {
+                if (organId != organUid)
+                    continue;
+
+                host = woundable;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     #endregion

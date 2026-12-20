@@ -144,10 +144,16 @@ public sealed class GoreProjectileTest : GameTest
 
             var chestPatient = entMan.SpawnEntity("MobHuman", map.MapCoords);
             var chest = FindChestLikeOrgan(entMan, chestPatient);
+            Assert.That(organBody.TryGetOrganByCategory(chestPatient, "Brain", out var brain), Is.True);
+            Assert.That(organBody.TryGetOrganByCategory(chestPatient, "Eyes", out var eyes), Is.True);
             Assert.That(bodySys.RemoveOrgan(chest, entMan.GetComponent<OrganComponent>(chest)), Is.True);
             Assert.That(entMan.EntityQuery<BkmDetachedBodyComponent>().Any(), Is.True,
                 "Chest removal should still create its detached bundle.");
             Assert.That(FindGore(entMan), Is.Empty, "Chest detach must not spawn limb gore.");
+            Assert.That(entMan.GetComponent<OrganComponent>(brain).Body, Is.EqualTo(chestPatient),
+                "Removing Chest must keep Brain with the retained Head.");
+            Assert.That(entMan.GetComponent<OrganComponent>(eyes).Body, Is.EqualTo(chestPatient),
+                "Removing Chest must keep Eyes with the retained Head.");
 
             var organPatient = entMan.SpawnEntity("MobHuman", map.MapCoords);
             Assert.That(organBody.TryGetOrganByCategory(organPatient, "Heart", out var heart), Is.True);
