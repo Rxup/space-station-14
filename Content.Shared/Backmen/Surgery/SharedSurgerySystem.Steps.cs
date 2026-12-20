@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Medical.Surgery.Conditions;
 using Content.Shared.Medical.Surgery.Steps;
 using Content.Shared.Humanoid;
@@ -359,7 +359,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnCavityStep(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepEvent args)
     {
-        if (!TryGetTorsoCavityEntity(args.Part, out var cavityEntity)
+        if (!TryGetChestCavityEntity(args.Part, out var cavityEntity)
             || !_itemSlotsSystem.TryGetSlot(cavityEntity, SurgeryStepCavityEffectComponent.SlotId, out var slot))
             return;
 
@@ -378,7 +378,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnCavityCheck(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (!TryGetTorsoCavityEntity(args.Part, out var cavityEntity)
+        if (!TryGetChestCavityEntity(args.Part, out var cavityEntity)
             || !_itemSlotsSystem.TryGetSlot(cavityEntity, SurgeryStepCavityEffectComponent.SlotId, out var slot))
         {
             args.Cancelled = true;
@@ -391,9 +391,9 @@ public abstract partial class SharedSurgerySystem
             args.Cancelled = true;
     }
 
-    private bool TryGetTorsoCavityEntity(EntityUid part, out EntityUid cavityEntity)
+    private bool TryGetChestCavityEntity(EntityUid part, out EntityUid cavityEntity)
     {
-        if (TryComp<OrganComponent>(part, out var organ) && organ.Category == "Torso")
+        if (TryComp<OrganComponent>(part, out var organ) && organ.Category == "Chest")
         {
             cavityEntity = part;
             return true;
@@ -1630,9 +1630,9 @@ public abstract partial class SharedSurgerySystem
             && TryComp<OrganComponent>(partId, out var organ)
             && organ.Category is { } category
             && !profiles.ContainsKey(category)
-            && profiles.TryGetValue("Torso", out var torsoProfile))
+            && profiles.TryGetValue("Chest", out var chestProfile))
         {
-            profiles[category] = torsoProfile;
+            profiles[category] = chestProfile;
         }
 
         _visualBody.ApplyProfiles(body, profiles);

@@ -1,4 +1,4 @@
-using Content.Server.Backmen.Body.Systems;
+﻿using Content.Server.Backmen.Body.Systems;
 using Content.Server.Chat.Systems;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
@@ -325,7 +325,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private bool IsBothHumanLegsMissing(EntityUid body) => IsBothHumanLegsMissing(body, _organBody);
 
-    private bool TryGetTorsoAnchor(EntityUid body, out EntityUid anchor) =>
+    private bool TryGetChestAnchor(EntityUid body, out EntityUid anchor) =>
         _body.TryGetWoundableTargetByType(body, BodyPartType.Chest, null, out anchor);
 
     private bool IsSurgeryValidOnAnchor(EntityUid body, EntityUid surgeryEnt, EntityUid anchor)
@@ -342,7 +342,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         string label,
         EntProtoId surgeryId)
     {
-        if (!TryGetTorsoAnchor(body, out var anchor)
+        if (!TryGetChestAnchor(body, out var anchor)
             || GetSingleton(surgeryId) is not { } surgeryEnt
             || !IsSurgeryValidOnAnchor(body, surgeryEnt, anchor))
             return;

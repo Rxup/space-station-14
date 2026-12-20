@@ -1,4 +1,4 @@
-# Surgery/wounding components for nubody external organs (Backmen).
+﻿# Surgery/wounding components for nubody external organs (Backmen).
 
 - type: entity
   id: OrganRelationParent
@@ -54,7 +54,7 @@
 
 - type: entity
   parent: [OrganSurgeryCapable, OrganRelationParent]
-  id: OrganSurgeryTorso
+  id: OrganSurgeryChest
   abstract: true
   components:
   - type: Woundable

@@ -77,13 +77,16 @@ public sealed partial class BodySystem : EntitySystem
         if (!_organQuery.TryComp(args.Entity, out var organ))
             return;
 
+        var previousBody = organ.Body;
         var body = new OrganRemovedFromEvent(args.Entity);
         RaiseLocalEvent(ent, ref body);
 
         var ev = new OrganGotRemovedEvent(ent);
         RaiseLocalEvent(args.Entity, ref ev);
 
-        if (organ.Body == null)
+        // backmen: detachable organs can be re-homed into a detached bundle while the
+        // removal event is still being handled. Do not clear the new host afterwards.
+        if (organ.Body == null || organ.Body != previousBody)
             return;
 
         organ.Body = null;

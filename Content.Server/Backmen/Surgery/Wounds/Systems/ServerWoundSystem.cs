@@ -553,10 +553,21 @@ public sealed partial class ServerWoundSystem : WoundSystem
         }
     }
 
+    private bool TryGetDetachedBodyBundle(EntityUid entity, [NotNullWhen(true)] out EntityUid bundle)
+    {
+        bundle = default;
+
+        if (!Containers.TryGetContainingContainer(entity, out var container)
+            || !HasComp<BkmDetachedBodyComponent>(container.Owner))
+            return false;
+
+        bundle = container.Owner;
+        return true;
+    }
+
     private bool IsInDetachedBodyBundle(EntityUid entity)
     {
-        return Containers.TryGetContainingContainer(entity, out var container)
-            && HasComp<BkmDetachedBodyComponent>(container.Owner);
+        return TryGetDetachedBodyBundle(entity, out _);
     }
 
     private void TryDeleteWoundableAfterDetach(EntityUid woundableEntity)
@@ -631,7 +642,17 @@ public sealed partial class ServerWoundSystem : WoundSystem
         }
 
         AmputateWoundableSafely(parentWoundableEntity, woundableEntity, woundableComp, parentWoundableComp);
-        Throwing.TryThrow(woundableEntity, Random.NextAngle().ToWorldVec() * 7f, Random.Next(8, 24));
+
+        if (!TerminatingOrDeleted(woundableEntity))
+        {
+            // Detachable limbs are moved into a detached-body bundle at the patient's position by
+            // DetachableOrganSystem. The bundle is the visible part, so it must receive the impulse;
+            // throwing the organ now contained inside it does nothing (and would double-throw it).
+            var thrownEntity = TryGetDetachedBodyBundle(woundableEntity, out var bundle)
+                ? bundle
+                : woundableEntity;
+            Throwing.TryThrow(thrownEntity, Random.NextAngle().ToWorldVec() * 7f, Random.Next(8, 24));
+        }
 
         DirtyFields(woundableEntity, woundableComp, null,
             nameof(WoundableComponent.WoundableSeverity),

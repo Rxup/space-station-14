@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Undergarments
   id: Harpy
   limits:
@@ -52,7 +52,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganHarpyTorso
+      Chest: OrganHarpyChest
       Head: OrganHarpyHead
       ArmLeft: OrganHarpyArmLeft
       ArmRight: OrganHarpyArmRight

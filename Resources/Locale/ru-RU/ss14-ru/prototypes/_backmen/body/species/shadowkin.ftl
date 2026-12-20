@@ -1,4 +1,4 @@
-ent-AppearanceShadowkin = внешность теневика
+﻿ent-AppearanceShadowkin = внешность теневика
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganShadowkinPart = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }
@@ -8,8 +8,8 @@ ent-OrganShadowkinVisual = { "" }
 ent-OrganShadowkinExternal = { ent-OrganShadowkinPart }
     .desc = { ent-OrganShadowkinPart.desc }
     .suffix = { ent-OrganShadowkinPart.suffix }
-ent-OrganShadowkinTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganShadowkinChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganShadowkinExternal.suffix }
 ent-OrganShadowkinHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

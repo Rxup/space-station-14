@@ -1,4 +1,4 @@
-<widgets:TargetingControl
+﻿<widgets:TargetingControl
     xmlns="https://spacestation14.io"
     xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
@@ -18,7 +18,7 @@
                     Stretch="KeepAspectCentered"
                     SetSize="96 96"/>
                 <TextureRect
-                    Name="DollTorso"
+                    Name="DollChest"
                     Stretch="KeepAspectCentered"
                     SetSize="96 96"/>
                 <TextureRect
@@ -150,7 +150,7 @@
                         HorizontalAlignment="Center"
                         StyleClasses="TargetDollButtonChest">
                         <TextureRect
-                            TexturePath="/Textures/Interface/Targeting/Doll/torso.png"
+                            TexturePath="/Textures/Interface/Targeting/Doll/chest.png"
                             Stretch="KeepAspectCentered"
                             SetSize="27 48"
                             VerticalAlignment="Center"

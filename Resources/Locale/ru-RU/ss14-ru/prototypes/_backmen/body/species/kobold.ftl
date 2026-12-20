@@ -1,4 +1,4 @@
-ent-AppearanceKobold = внешность кобольда
+﻿ent-AppearanceKobold = внешность кобольда
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-MobKoboldPlayer = kobold
     .desc = Родня разумной расы ящеролюдей, кобольды сливаются с природной средой обитания.
@@ -8,8 +8,8 @@ ent-OrganKobold = { ent-OrganBaseOrganic }
 ent-OrganKoboldExternal = { ent-OrganKobold }
     .desc = { ent-OrganKobold.desc }
     .suffix = { ent-OrganKobold.suffix }
-ent-OrganKoboldTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganKoboldChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganKoboldExternal.suffix }
 ent-OrganKoboldHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

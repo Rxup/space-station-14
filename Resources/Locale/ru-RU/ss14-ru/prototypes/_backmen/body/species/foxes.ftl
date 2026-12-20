@@ -1,4 +1,4 @@
-ent-AppearanceHumanoidFox = внешность гуманоидной лисы
+﻿ent-AppearanceHumanoidFox = внешность гуманоидной лисы
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganHumanoidFox = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }
@@ -8,8 +8,8 @@ ent-OrganHumanoidFoxVisual = { "" }
 ent-OrganHumanoidFoxExternal = { ent-OrganHumanoidFox }
     .desc = { ent-OrganHumanoidFox.desc }
     .suffix = { ent-OrganHumanoidFox.suffix }
-ent-OrganHumanoidFoxTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganHumanoidFoxChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganHumanoidFoxExternal.suffix }
 ent-OrganHumanoidFoxHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

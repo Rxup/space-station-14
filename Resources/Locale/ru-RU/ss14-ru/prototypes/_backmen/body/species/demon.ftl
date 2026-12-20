@@ -1,4 +1,4 @@
-ent-AppearanceDemon = внешность демона
+﻿ent-AppearanceDemon = внешность демона
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-OrganDemon = { ent-OrganBaseOrganic }
     .desc = { ent-OrganBaseOrganic.desc }
@@ -8,8 +8,8 @@ ent-OrganDemonVisual = { "" }
 ent-OrganDemonExternal = { ent-OrganDemon }
     .desc = { ent-OrganDemon.desc }
     .suffix = { ent-OrganDemon.suffix }
-ent-OrganDemonTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganDemonChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganDemonExternal.suffix }
 ent-OrganDemonHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

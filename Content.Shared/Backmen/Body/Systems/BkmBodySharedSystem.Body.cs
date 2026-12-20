@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Numerics;
 using Content.Shared.Backmen.Arachne;
 using Content.Shared.Backmen.Body;
@@ -474,7 +474,7 @@ public partial class BkmBodySharedSystem
     }
 
     /// <summary>
-    /// Drops worn items and deletes an organless mob shell after gib or violent torso scatter.
+    /// Drops worn items and deletes an organless mob shell after gib or violent chest scatter.
     /// </summary>
     public void CleanupGibbedBodyShell(EntityUid bodyId)
     {

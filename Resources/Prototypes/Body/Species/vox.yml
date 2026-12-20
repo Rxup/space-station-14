@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Undergarments
   id: Vox
   limits:
@@ -129,7 +129,7 @@
           state: hand_r
   - type: InitialBody
     organs:
-      Torso: OrganVoxTorso
+      Chest: OrganVoxChest
       Head: OrganVoxHead
       ArmLeft: OrganVoxArmLeft
       ArmRight: OrganVoxArmRight
@@ -299,8 +299,8 @@
     sprite: Mobs/Species/Vox/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganVoxExternal ]
-  id: OrganVoxTorso
+  parent: [ OrganBaseChest, OrganVoxExternal ]
+  id: OrganVoxChest
 
 - type: entity
   parent: [ OrganBaseHead, OrganVoxExternal ]

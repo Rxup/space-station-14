@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
@@ -171,9 +171,9 @@ public sealed partial class DetachableOrganSystem : EntitySystem
 
         if (violent
             && TryComp<OrganComponent>(ent.Owner, out var detachedOrgan)
-            && detachedOrgan.Category == "Torso")
+            && detachedOrgan.Category == "Chest")
         {
-            ScatterRemainingTorsoExternals(args.Target, ent.Owner);
+            ScatterRemainingChestExternals(args.Target, ent.Owner);
         }
 
         if (violent)
@@ -213,7 +213,7 @@ public sealed partial class DetachableOrganSystem : EntitySystem
     }
 
     /// <summary>
-    /// Torso organ relations include external limbs and head; those stay on the patient for separate bundles.
+    /// Chest organ relations include external limbs and head; those stay on the patient for separate bundles.
     /// </summary>
     private bool ShouldRelocateIntoDetachedBundle(EntityUid detachedOrgan, EntityUid childOrgan)
     {
@@ -223,17 +223,17 @@ public sealed partial class DetachableOrganSystem : EntitySystem
         if (!TryComp<OrganComponent>(childOrgan, out var childComp) || childComp.Category is not { } childCategory)
             return true;
 
-        return detachedCategory != "Torso" || !SurgeryBodyPartMapping.IsExternalCategory(childCategory);
+        return detachedCategory != "Chest" || !SurgeryBodyPartMapping.IsExternalCategory(childCategory);
     }
 
     /// <summary>
-    /// After a violent torso detach, peel remaining external limbs/head off into their own scattered bundles.
+    /// After a violent chest detach, peel remaining external limbs/head off into their own scattered bundles.
     /// </summary>
-    private void ScatterRemainingTorsoExternals(EntityUid patient, EntityUid torso)
+    private void ScatterRemainingChestExternals(EntityUid patient, EntityUid chest)
     {
         var externals = new List<EntityUid>();
 
-        foreach (var child in _organRelation.AllChildren(torso))
+        foreach (var child in _organRelation.AllChildren(chest))
         {
             if (!TryComp<OrganComponent>(child.Owner, out var organ) || organ.Body != patient)
                 continue;

@@ -1,5 +1,5 @@
-- type: organCategory
-  id: Torso
+﻿- type: organCategory
+  id: Chest
 
 - type: organCategory
   id: Head

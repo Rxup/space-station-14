@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Backmen.Arachne;
 using Content.Shared.Backmen.Targeting;
@@ -18,12 +18,12 @@ public partial class BkmBodySharedSystem
           { "Eyes", "Head" },
           { "Ears", "Head" },
           { "Tongue", "Head" },
-          { "Heart", "Torso" },
-          { "Lungs", "Torso" },
-          { "Stomach", "Torso" },
-          { "Liver", "Torso" },
-          { "Kidneys", "Torso" },
-          { "Appendix", "Torso" },
+          { "Heart", "Chest" },
+          { "Lungs", "Chest" },
+          { "Stomach", "Chest" },
+          { "Liver", "Chest" },
+          { "Kidneys", "Chest" },
+          { "Appendix", "Chest" },
       };
 
     /// <summary>

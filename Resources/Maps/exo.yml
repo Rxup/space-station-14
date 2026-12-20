@@ -1,4 +1,4 @@
-meta:
+﻿meta:
   format: 7
   category: Map
   engineVersion: 275.2.0
@@ -90330,7 +90330,7 @@ entities:
     - type: Transform
       pos: 82.48561,-72.595604
       parent: 2
-- proto: OrganSkeletonPersonTorso
+- proto: OrganSkeletonPersonChest
   entities:
   - uid: 7331
     components:

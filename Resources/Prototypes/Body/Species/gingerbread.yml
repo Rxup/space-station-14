@@ -1,4 +1,4 @@
-- type: entity
+﻿- type: entity
   parent: BaseSpeciesAppearance
   id: AppearanceGingerbread
   name: gingerbread appearance
@@ -23,7 +23,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganGingerbreadTorso
+      Chest: OrganGingerbreadChest
       Head: OrganGingerbreadHead
       ArmLeft: OrganGingerbreadArmLeft
       ArmRight: OrganGingerbreadArmRight
@@ -118,8 +118,8 @@
       group: None
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganGingerbreadExternal ]
-  id: OrganGingerbreadTorso
+  parent: [ OrganBaseChest, OrganGingerbreadExternal ]
+  id: OrganGingerbreadChest
 
 - type: entity
   parent: [ OrganBaseHead, OrganGingerbreadExternal ]

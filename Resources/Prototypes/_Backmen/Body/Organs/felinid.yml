@@ -1,4 +1,4 @@
-- type: entity
+﻿- type: entity
   parent: SolutionStomach
   id: SolutionStomachFelinid
   categories: [ HideSpawnMenu ]
@@ -27,8 +27,8 @@
       group: Felinid
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganFelinidExternal ]
-  id: OrganFelinidTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganFelinidExternal ]
+  id: OrganFelinidChest
   components:
   - type: VisualOrganMarkings
     markingData:

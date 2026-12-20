@@ -1,4 +1,4 @@
-ent-OrganRelationParent = { "" }
+﻿ent-OrganRelationParent = { "" }
     .desc = { "" }
 ent-OrganRelationChild = { "" }
     .desc = { "" }
@@ -6,7 +6,7 @@ ent-OrganRelationInternalChild = { "" }
     .desc = { "" }
 ent-OrganSurgeryCapable = { "" }
     .desc = { "" }
-ent-OrganSurgeryTorso = { ent-OrganSurgeryCapable }
+ent-OrganSurgeryChest = { ent-OrganSurgeryCapable }
     .desc = { ent-OrganSurgeryCapable.desc }
 ent-OrganSurgeryHead = { ent-OrganSurgeryCapable }
     .desc = { ent-OrganSurgeryCapable.desc }

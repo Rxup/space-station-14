@@ -1,4 +1,4 @@
-ent-OrganBase = орган
+﻿ent-OrganBase = орган
     .desc = { ent-BaseItem.desc }
 ent-OrganBaseOrganic = organ
     .desc = { ent-OrganBase.desc }
@@ -30,5 +30,5 @@ ent-OrganSpriteHumanInternal = { "" }
     .desc = { "" }
 ent-OrganBaseHeadSexed = { "" }
     .desc = { "" }
-ent-OrganBaseTorsoSexed = { "" }
+ent-OrganBaseChestSexed = { "" }
     .desc = { "" }

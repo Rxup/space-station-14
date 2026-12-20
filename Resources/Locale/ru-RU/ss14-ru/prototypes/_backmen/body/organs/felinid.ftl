@@ -1,4 +1,4 @@
-ent-SolutionStomachFelinid = { ent-SolutionStomach }
+﻿ent-SolutionStomachFelinid = { ent-SolutionStomach }
     .desc = { ent-SolutionStomach.desc }
 ent-OrganFelinidStomach = { ent-OrganReptilianStomach }
     .desc = { ent-OrganReptilianStomach.desc }
@@ -6,8 +6,8 @@ ent-OrganFelinidStomach = { ent-OrganReptilianStomach }
 ent-OrganFelinidExternal = { ent-OrganHumanExternal }
     .desc = { ent-OrganHumanExternal.desc }
     .suffix = { ent-OrganHumanExternal.suffix }
-ent-OrganFelinidTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganFelinidChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganFelinidExternal.suffix }
 ent-OrganFelinidHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

@@ -1,4 +1,4 @@
-markings-used = Используемые черты
+﻿markings-used = Используемые черты
 -markings-selection = { $selectable ->
     [0] Вы больше не можете выбрать черту.
     [one] Вы можете выбрать еще одну черту.
@@ -45,7 +45,7 @@ markings-category-Overlay = Наложение
 
 # Categories
 
-markings-organ-Torso = Туловище
+markings-organ-Chest = Грудь
 markings-organ-Head = Голова
 markings-organ-ArmLeft = Левая рука
 markings-organ-ArmRight = Правая рука

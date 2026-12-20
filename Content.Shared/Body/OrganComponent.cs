@@ -7,7 +7,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Body;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
 // start-backmen: body
 [Access(typeof(BodySystem), typeof(BkmBodySharedSystem), typeof(TraumaSystem), typeof(OrganEffectSystem))] // backmen: space-animal-organs
 // end-backmen: body

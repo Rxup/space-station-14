@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Linq;
 using Content.Server.Administration;
 using Content.Shared.Administration;
@@ -101,13 +101,13 @@ public sealed class GraftArachneCommand : ToolshedCommand
         if (!_visualBody.TryGatherMarkingsData((body, visualBody), null, out var profiles, out var markings, out var applied))
             return;
 
-        profiles.TryGetValue("Torso", out var torsoProfile);
+        profiles.TryGetValue("Chest", out var chestProfile);
         profiles.TryGetValue("Head", out var headProfile);
 
         _visualBody.ApplyProfile(body, new OrganProfileData
         {
             Sex = humanoid.Sex,
-            SkinColor = torsoProfile.SkinColor,
+            SkinColor = chestProfile.SkinColor,
             EyeColor = headProfile.EyeColor,
         });
     }

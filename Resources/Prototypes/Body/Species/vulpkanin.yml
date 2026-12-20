@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Undergarments
   id: Vulpkanin
   limits:
@@ -62,7 +62,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganVulpkaninTorso
+      Chest: OrganVulpkaninChest
       Head: OrganVulpkaninHead
       ArmLeft: OrganVulpkaninArmLeft
       ArmRight: OrganVulpkaninArmRight
@@ -262,8 +262,8 @@
     sprite: Mobs/Species/Vulpkanin/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganVulpkaninExternal ]
-  id: OrganVulpkaninTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganVulpkaninExternal ]
+  id: OrganVulpkaninChest
 
 - type: entity
   parent: [ OrganBaseHead, OrganVulpkaninExternal ]

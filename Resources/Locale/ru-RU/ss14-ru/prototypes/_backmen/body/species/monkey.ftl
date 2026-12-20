@@ -1,4 +1,4 @@
-ent-AppearanceMonkey = внешность обезьяны
+﻿ent-AppearanceMonkey = внешность обезьяны
     .desc = { ent-BaseSpeciesAppearance.desc }
 ent-MobMonkeyPlayer = monkey
     .desc = Новая церковь неодарвинистов действительно считает, что ВСЕ животные произошли от обезьяны.
@@ -8,8 +8,8 @@ ent-OrganMonkey = { ent-OrganBaseOrganic }
 ent-OrganMonkeyExternal = { ent-OrganMonkey }
     .desc = { ent-OrganMonkey.desc }
     .suffix = { ent-OrganMonkey.suffix }
-ent-OrganMonkeyTorso = { ent-OrganBaseTorso }
-    .desc = { ent-OrganBaseTorsoSexed.desc }
+ent-OrganMonkeyChest = { ent-OrganBaseChest }
+    .desc = { ent-OrganBaseChestSexed.desc }
     .suffix = { ent-OrganMonkeyExternal.suffix }
 ent-OrganMonkeyHead = { ent-OrganBaseHead }
     .desc = { ent-OrganBaseHeadSexed.desc }

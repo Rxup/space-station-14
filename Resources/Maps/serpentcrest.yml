@@ -1,4 +1,4 @@
-meta:
+﻿meta:
   format: 7
   category: Map
   engineVersion: 272.0.0
@@ -133704,7 +133704,7 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
-- proto: OrganSkeletonPersonTorso
+- proto: OrganSkeletonPersonChest
   entities:
   - uid: 4368
     components:

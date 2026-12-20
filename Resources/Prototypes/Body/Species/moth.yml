@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Undergarments
   id: Moth
   onlyGroupWhitelisted: true
@@ -119,7 +119,7 @@
             state: socks-moth
   - type: InitialBody
     organs:
-      Torso: OrganMothTorso
+      Chest: OrganMothChest
       Head: OrganMothHead
       ArmLeft: OrganMothArmLeft
       ArmRight: OrganMothArmRight
@@ -254,8 +254,8 @@
     sprite: Mobs/Species/Moth/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganMothExternal ]
-  id: OrganMothTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganMothExternal ]
+  id: OrganMothChest
   components:
   - type: VisualOrganMarkings
     markingData:

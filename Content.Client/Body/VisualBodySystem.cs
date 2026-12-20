@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client.Backmen.Body;
 using Content.Client.DisplacementMap;
 using Content.Shared.Body;
 using Content.Shared.CCVar;
@@ -27,6 +28,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         SubscribeLocalEvent<VisualOrganComponent, OrganGotInsertedEvent>(OnOrganGotInserted);
         SubscribeLocalEvent<VisualOrganComponent, OrganGotRemovedEvent>(OnOrganGotRemoved);
         SubscribeLocalEvent<VisualOrganComponent, AfterAutoHandleStateEvent>(OnOrganState);
+        SubscribeLocalEvent<OrganComponent, AfterAutoHandleStateEvent>(OnOrganComponentState);
 
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotInsertedEvent>(OnMarkingsGotInserted);
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotRemovedEvent>(OnMarkingsGotRemoved);
@@ -67,6 +69,15 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         ApplyVisual(ent, body);
+        EntityManager.System<BkmLegacyBodyPartVisualSystem>().RefreshLegacyParts(body);
+    }
+
+    private void OnOrganComponentState(Entity<OrganComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (ent.Comp.Body is not { } body || !TryComp<VisualOrganComponent>(ent, out var visual))
+            return;
+
+        ApplyVisual((ent.Owner, visual), body);
     }
 
     private void ApplyVisual(Entity<VisualOrganComponent> ent, EntityUid target)

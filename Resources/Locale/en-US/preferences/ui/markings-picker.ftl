@@ -1,4 +1,4 @@
-markings-search = Search
+﻿markings-search = Search
 -markings-selection = { $selectable ->
     [0] You have no markings remaining.
     [one] You can select one more marking.
@@ -28,7 +28,7 @@ humanoid-marking-modifier-prototype-id = Prototype id:
 
 # Categories
 
-markings-organ-Torso = Torso
+markings-organ-Chest = Chest
 markings-organ-Head = Head
 markings-organ-ArmLeft = Left Arm
 markings-organ-ArmRight = Right Arm

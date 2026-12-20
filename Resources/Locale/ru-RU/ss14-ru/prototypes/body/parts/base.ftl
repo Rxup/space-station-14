@@ -1,4 +1,4 @@
-ent-BasePart = часть тела
+﻿ent-BasePart = часть тела
     .desc = { ent-BaseItem.desc }
 ent-BaseChest = сhest
     .desc = { ent-BasePart.desc }
@@ -20,5 +20,5 @@ ent-BaseLeftFoot = левая стопа
     .desc = { ent-BasePart.desc }
 ent-BaseRightFoot = правая стопа
     .desc = { ent-BasePart.desc }
-ent-BaseTorso = туловище
+ent-BaseChest = грудь
     .desc = { ent-BasePart.desc }

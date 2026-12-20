@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Undergarments
   id: Arachnid
   onlyGroupWhitelisted: true
@@ -43,7 +43,7 @@
     speciesId: arachnid
   - type: InitialBody
     organs:
-      Torso: OrganArachnidTorso
+      Chest: OrganArachnidChest
       Head: OrganArachnidHead
       ArmLeft: OrganArachnidArmLeft
       ArmRight: OrganArachnidArmRight
@@ -188,8 +188,8 @@
     sprite: Mobs/Species/Arachnid/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganArachnidExternal ]
-  id: OrganArachnidTorso
+  parent: [ OrganBaseChest, OrganArachnidExternal ]
+  id: OrganArachnidChest
   components:
   - type: VisualOrganMarkings
     markingData:

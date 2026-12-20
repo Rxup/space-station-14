@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   parent: Human
   id: Dwarf
 
@@ -27,7 +27,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganDwarfTorso
+      Chest: OrganDwarfChest
       Head: OrganDwarfHead
       ArmLeft: OrganDwarfArmLeft
       ArmRight: OrganDwarfArmRight
@@ -101,8 +101,8 @@
       group: Dwarf
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganDwarfExternal ]
-  id: OrganDwarfTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganDwarfExternal ]
+  id: OrganDwarfChest
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganDwarfExternal ]

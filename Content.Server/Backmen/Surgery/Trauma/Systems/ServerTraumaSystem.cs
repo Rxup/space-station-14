@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -226,7 +226,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
 
                     foreach (var child in Wound.GetAllWoundableChildren(target))
                     {
-                        // Funner! Very unlucky of you if your torso gets hit. Rest in pieces
+                        // Funner! Very unlucky of you if your chest gets hit. Rest in pieces
                         Pain.TryAddPainFeelsModifier(nerveSysN.Value,
                             "NerveDamage",
                             child,

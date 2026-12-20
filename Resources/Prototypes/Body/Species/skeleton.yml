@@ -1,4 +1,4 @@
-- type: markingsGroup
+﻿- type: markingsGroup
   id: Skeleton
   onlyGroupWhitelisted: true
   limits:
@@ -64,7 +64,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganSkeletonPersonTorso
+      Chest: OrganSkeletonPersonChest
       Head: OrganSkeletonPersonHead
       ArmLeft: OrganSkeletonPersonArmLeft
       ArmRight: OrganSkeletonPersonArmRight
@@ -231,8 +231,8 @@
       group: Skeleton
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganSkeletonPersonExternal ]
-  id: OrganSkeletonPersonTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganSkeletonPersonExternal ]
+  id: OrganSkeletonPersonChest
 
 - type: entity
   parent: [ OrganBaseHead, OrganSkeletonPersonExternal ]
