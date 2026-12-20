@@ -208,7 +208,8 @@ public sealed partial class ServerPainSystem : PainSystem
             foreach (var key in nerveSys.Modifiers.Keys.ToArray())
             {
                 if (!nerveSys.Modifiers.TryGetValue(key, out var value)
-                    || Timing.CurTime <= value.Time)
+                    || value.Time is not { } expires
+                    || Timing.CurTime <= expires)
                     continue;
 
                 TryRemovePainModifier(uid, key.Item1, key.Item2, nerveSys);
@@ -217,7 +218,8 @@ public sealed partial class ServerPainSystem : PainSystem
             foreach (var key in nerveSys.Multipliers.Keys.ToArray())
             {
                 if (!nerveSys.Multipliers.TryGetValue(key, out var value)
-                    || Timing.CurTime <= value.Time)
+                    || value.Time is not { } expires
+                    || Timing.CurTime <= expires)
                     continue;
 
                 TryRemovePainMultiplier(uid, key, nerveSys);
@@ -228,7 +230,8 @@ public sealed partial class ServerPainSystem : PainSystem
                 foreach (var key in nerve.PainFeelingModifiers.Keys.ToArray())
                 {
                     if (!nerve.PainFeelingModifiers.TryGetValue(key, out var value)
-                        || Timing.CurTime <= value.Time)
+                        || value.Time is not { } expires
+                        || Timing.CurTime <= expires)
                         continue;
 
                     TryRemovePainFeelsModifier(key.Item1, key.Item2, ent, nerve);
