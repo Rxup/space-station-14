@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Client.Backmen.Surgery.Controls;
+using Content.Client.Message;
 using Content.Client.Stylesheets;
 using Content.Client.Xenonids.UI;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
@@ -223,6 +226,29 @@ public sealed partial class SurgeryBui : BoundUserInterface
 
         foreach (var missing in state.MissingParts)
             AddBioScanButton(missing.Label, null, missing.AnchorPart, missing.Surgeries);
+
+        if (state.DamagedOrgans.Count == 0)
+            return;
+
+        _window.BioScan.AddChild(new Label
+        {
+            Text = Loc.GetString("rebell-surgery-damaged-organs"),
+            StyleClasses = { "LabelSubText" },
+        });
+
+        foreach (var organ in state.DamagedOrgans
+                     .OrderByDescending(organ => organ.Severity)
+                     .ThenBy(organ => organ.Category.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            var organName = Loc.GetString($"organs-category-{organ.Category.Id.ToLowerInvariant()}");
+            var percent = (int) Math.Round(organ.IntegrityPercent);
+            var locId = organ.Severity == OrganSeverity.Destroyed
+                ? "health-analyzer-window-organ-destroyed-status"
+                : "health-analyzer-window-organ-damaged-status";
+            var label = new RichTextLabel();
+            label.SetMarkup(Loc.GetString(locId, ("organ", organName), ("percent", percent)));
+            _window.BioScan.AddChild(label);
+        }
     }
 
     private void AddBioScanButton(string label, Texture? icon, NetEntity net, List<EntProtoId> surgeries)

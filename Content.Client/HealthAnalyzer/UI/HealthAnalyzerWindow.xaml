@@ -1,4 +1,4 @@
-﻿<!-- start-backmen: analyzer-body-organs -->
+<!-- start-backmen: analyzer-body-organs -->
 <controls:FancyWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
@@ -40,6 +40,10 @@
                                 Stretch="KeepAspectCentered"
                                 TexturePath="/Textures/Interface/Misc/health_analyzer_out_of_range.png"/>
                             <Label Name="PartNameLabel" StyleClasses="LabelSubText" HorizontalAlignment="Center" />
+                            <BoxContainer Name="BioScanContainer" Orientation="Vertical" SeparationOverride="2" Visible="False">
+                                <Label Text="{Loc 'health-analyzer-bioscan-title'}" StyleClasses="LabelHeading" />
+                                <BoxContainer Name="BioScan" Orientation="Vertical" SeparationOverride="2" />
+                            </BoxContainer>
                             <Button Name="ReturnButton"
                                     Text="{Loc 'health-analyzer-window-return-button-text'}"
                                     HorizontalExpand="True"

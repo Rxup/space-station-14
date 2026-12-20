@@ -1,5 +1,6 @@
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
+using Content.Shared.Backmen.Medical;
 
 namespace Content.Shared.Backmen.Surgery;
 
@@ -23,10 +24,12 @@ public sealed class SurgeryMissingPartChoice(
 [Serializable, NetSerializable]
 public sealed class SurgeryBuiState(
     Dictionary<NetEntity, List<EntProtoId>> choices,
-    List<SurgeryMissingPartChoice> missingParts) : BoundUserInterfaceState
+    List<SurgeryMissingPartChoice> missingParts,
+    List<HealthAnalyzerOrganAlert>? damagedOrgans = null) : BoundUserInterfaceState
 {
     public readonly Dictionary<NetEntity, List<EntProtoId>> Choices = choices;
     public readonly List<SurgeryMissingPartChoice> MissingParts = missingParts;
+    public readonly List<HealthAnalyzerOrganAlert> DamagedOrgans = damagedOrgans ?? new();
 }
 
 [Serializable, NetSerializable]

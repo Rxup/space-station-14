@@ -336,7 +336,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
             void TryAddOrganAlert(EntityUid organId, OrganComponent organ)
             {
-                if (organ.OrganSeverity != OrganSeverity.Destroyed || organ.Category is not { } category)
+                if (organ.Category is not { } category)
+                    return;
+
+                if (organ.OrganSeverity == OrganSeverity.Normal
+                    && organ.OrganIntegrity >= organ.IntegrityCap)
                     return;
 
                 if (!seen.Add(category))
@@ -346,6 +350,10 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 {
                     Category = category,
                     Severity = organ.OrganSeverity,
+                    IntegrityPercent = organ.IntegrityCap > 0
+                        ? (float) (organ.OrganIntegrity / organ.IntegrityCap * 100)
+                        : 0f,
+                    IsInternal = !SurgeryBodyPartMapping.IsExternalCategory(category),
                 });
             }
 

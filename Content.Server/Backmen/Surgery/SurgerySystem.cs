@@ -21,6 +21,8 @@ using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Steps;
 using Content.Server.Backmen.Nutrition;
 using Content.Server.Backmen.Surgery.Pain.Systems;
+using Content.Shared.Backmen.Medical;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Nutrition;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
@@ -141,8 +143,27 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
         AddArachneMissingPartRows(body, missingParts);
 
+        var damagedOrgans = new List<HealthAnalyzerOrganAlert>();
+        foreach (var (_, organ) in _body.GetBodyOrgans(body))
+        {
+            if (organ.Category is not { } category
+                || SurgeryBodyPartMapping.IsExternalCategory(category)
+                || organ.OrganSeverity == OrganSeverity.Normal && organ.OrganIntegrity >= organ.IntegrityCap)
+                continue;
+
+            damagedOrgans.Add(new HealthAnalyzerOrganAlert
+            {
+                Category = category,
+                Severity = organ.OrganSeverity,
+                IntegrityPercent = organ.IntegrityCap > 0
+                    ? (float) (organ.OrganIntegrity / organ.IntegrityCap * 100)
+                    : 0f,
+                IsInternal = true,
+            });
+        }
+
         Log.Debug($"Setting UI state with {surgeries}, {body} and {SurgeryUIKey.Key}");
-        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList()));
+        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList(), damagedOrgans));
         /*
             Reason we do this is because when applying a BUI State, it rolls back the state on the entity temporarily,
             which just so happens to occur right as we're checking for step completion, so we end up with the UI
