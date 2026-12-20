@@ -1,4 +1,4 @@
-﻿<widgets:TargetingControl
+<widgets:TargetingControl
     xmlns="https://spacestation14.io"
     xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
@@ -152,8 +152,9 @@
                         <TextureRect
                             TexturePath="/Textures/Interface/Targeting/Doll/chest.png"
                             Stretch="KeepAspectCentered"
-                            SetSize="27 48"
-                            VerticalAlignment="Center"
+                            SetSize="27 33"
+                            Margin="0 3 0 0"
+                            VerticalAlignment="Top"
                             HorizontalAlignment="Center"/>
                     </TextureButton>
                     <PanelContainer
