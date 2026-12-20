@@ -153,7 +153,7 @@
                             TexturePath="/Textures/Interface/Targeting/Doll/chest.png"
                             Stretch="KeepAspectCentered"
                             SetSize="27 33"
-                            Margin="0 3 0 0"
+                            Margin="0 6 0 0"
                             VerticalAlignment="Top"
                             HorizontalAlignment="Center"/>
                     </TextureButton>
