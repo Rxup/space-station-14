@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos.Rotting;
+using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Server.Backmen.Surgery;
 using Content.Server.Body.Components;
 using Content.Server.Storage.EntitySystems;
@@ -9,11 +10,13 @@ using Content.Shared.Atmos.Rotting;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Body.Organs;
+using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Conditions;
 using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
+using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Mobs.Systems;
@@ -201,6 +204,66 @@ public sealed class SurgeryMechanicsTest : GameTest
                 $"Opening an incision should deal Bloodloss damage from SurgeryDamageChangeEffect. {diag}");
             Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Chest), Is.True);
             Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Chest), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task TendWoundsBrute_Completes()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "OmnimedTool");
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            entMan.System<DamageableSystem>().ChangeDamage(
+                setup.Patient,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(4) } },
+                targetPart: TargetBodyPart.Chest);
+            Assert.That(entMan.System<WoundSystem>().HasDamageOfGroup(setup.Chest, "Brute", healable: true), Is.True);
+
+        });
+
+        await RunSurgery(setup, "SurgeryTendWoundsBrute");
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(
+                Server.EntMan.System<WoundSystem>().HasDamageOfGroup(setup.Chest, "Brute", healable: true),
+                Is.False,
+                "Tend Brute Wounds must be able to repair and seal the wound.");
+        });
+    }
+
+    [Test]
+    public async Task TendWoundsBurn_CompletesOnSoftCriticalPatient()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "OmnimedTool");
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            entMan.System<DamageableSystem>().ChangeDamage(
+                setup.Patient,
+                new DamageSpecifier { DamageDict = { ["Heat"] = FixedPoint2.New(4) } },
+                targetPart: TargetBodyPart.Chest);
+            Assert.That(entMan.System<WoundSystem>().HasDamageOfGroup(setup.Chest, "Burn", healable: true), Is.True);
+
+            var consciousness = entMan.GetComponent<ConsciousnessComponent>(setup.Patient);
+            entMan.System<ServerPainSystem>().ForcePainCrit(
+                consciousness.NerveSystem!.Value, TimeSpan.FromSeconds(60));
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, "SurgeryTendWoundsBurn");
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(
+                Server.EntMan.System<WoundSystem>().HasDamageOfGroup(setup.Chest, "Burn", healable: true),
+                Is.False,
+                "Tend Burn Wounds must be able to repair and seal a SoftCritical patient.");
         });
     }
 

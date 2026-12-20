@@ -110,18 +110,22 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        if (args.Cancelled
-            || args.Handled
-            || args.Target is not { } target
-            || !IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User, out var surgery, out var part, out var step)
-            || !PreviousStepsComplete(ent, part, surgery, args.Step)
-            || !CanPerformStep(args.User, ent, part, step, false))
+        if (args.Cancelled || args.Handled || args.Target is not { } target)
         {
-            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery.");
+            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (cancelled={args.Cancelled}, handled={args.Handled}).");
             return;
         }
 
-        args.Repeat = (HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery));
+        var surgeryValid = IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User,
+            out var surgery, out var part, out var step);
+        var previousStepsComplete = surgeryValid && PreviousStepsComplete(ent, part, surgery, args.Step);
+        var canPerformStep = previousStepsComplete && CanPerformStep(args.User, ent, part, step, false);
+        if (!surgeryValid || !previousStepsComplete || !canPerformStep)
+        {
+            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (surgeryValid={surgeryValid}, previousStepsComplete={previousStepsComplete}, canPerformStep={canPerformStep}).");
+            return;
+        }
+
         var ev = new SurgeryStepEvent(args.User, ent, part, GetTools(args.User), surgery);
         RaiseLocalEvent(step, ref ev);
 
@@ -137,6 +141,9 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             RaiseLocalEvent(step, ref damageEv);
         }
 
+        // Evaluate repeatability after the step has applied its effect; otherwise the final
+        // repair click schedules a redundant repeat that can block the next step.
+        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery);
         RefreshUI(ent);
     }
 
@@ -403,7 +410,13 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         if (_timing.IsFirstTimePredicted)
         {
             RaiseLocalEvent(stepEnt, ref ev);
-            RaiseLocalEvent(surgeryEntId, ref ev);
+
+            // Surgery-level conditions describe whether the operation may be started.
+            // Once the first step is complete (e.g. the incision is open), later steps
+            // must still be able to finish after the condition changes, such as the last
+            // wound being repaired before the final sealing step.
+            if (surgeryComp.Steps.FirstOrDefault() == stepId)
+                RaiseLocalEvent(surgeryEntId, ref ev);
         }
 
         if (ev.Cancelled)
