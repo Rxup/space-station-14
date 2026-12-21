@@ -7,12 +7,10 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Graph;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
-using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Construction;
 using Content.Shared.Construction.Prototypes;
-using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Tools.Systems;
 using Robust.Shared.GameObjects;
@@ -54,6 +52,20 @@ public sealed class SurgeryGraphSliceTest : GameTest
             var guide = (ConstructionGuide?) getGuide!.Invoke(entMan.System<ConstructionSystem>(), new object[] { openIncision });
             Assert.That(guide, Is.Not.Null, "A tool-first NodeToNode guide must be generated on the server.");
             Assert.That(guide!.Entries.Length, Is.GreaterThan(0));
+            Assert.That(
+                guide.Entries.Where(entry => entry.EntryNumber != null).Select(entry => entry.EntryNumber),
+                Is.EqualTo(new int?[] { 1 }),
+                "The NodeToNode guide header must not duplicate the number of its first real step.");
+
+            Assert.That(protoMan.TryIndex<ConstructionGraphPrototype>("SurgeryGraph", out var graph), Is.True);
+            var openingEdge = graph!.Edge("Base", "OpenIncision");
+            Assert.That(openingEdge, Is.Not.Null);
+            Assert.That(openingEdge!.Completed, Has.Count.EqualTo(1));
+            Assert.That(openingEdge.Completed[0], Is.TypeOf<AddWound>());
+            var openingWound = (AddWound) openingEdge.Completed[0];
+            Assert.That(openingWound.Wound, Is.EqualTo("Slash"));
+            Assert.That(openingWound.Part, Is.EqualTo(BodyPartType.Chest));
+            Assert.That(openingWound.Damages.GetTotal(), Is.EqualTo(FixedPoint2.New(10)));
 
             var scalpel = entMan.SpawnAtPosition("Scalpel", map.GridCoords);
             Assert.That(entMan.HasComponent<SurgeryGuideToolComponent>(scalpel), Is.True);
@@ -64,12 +76,7 @@ public sealed class SurgeryGraphSliceTest : GameTest
             var wounds = entMan.System<WoundSystem>();
             var before = wounds.GetWoundableWounds(chest).Count();
 
-            new AddWound
-            {
-                Wound = "Slash",
-                Damages = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(10) } },
-                Part = BodyPartType.Chest,
-            }.PerformAction(human, null, entMan);
+            openingWound.PerformAction(human, null, entMan);
 
             Assert.That(wounds.GetWoundableWounds(chest).Count(), Is.GreaterThan(before),
                 "The graph AddWound adapter must create a Backmen wound on the selected woundable.");

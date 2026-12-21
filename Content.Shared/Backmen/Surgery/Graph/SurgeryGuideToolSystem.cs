@@ -33,7 +33,10 @@ public sealed partial class SurgeryGuideToolSystem : EntitySystem
                 if (slot.ContainedEntity is not { } contained)
                     continue;
 
-                if (_entityWhitelist.CheckBoth(contained, ent.Comp.Blacklist, ent.Comp.Whitelist))
+                // Missing whitelist must not silently allow every piece of clothing: by default
+                // the patient has to be stripped unless the garment is explicitly OperatableClothing.
+                if (ent.Comp.Whitelist is not null
+                    && _entityWhitelist.CheckBoth(contained, ent.Comp.Blacklist, ent.Comp.Whitelist))
                     continue;
 
                 _popup.PopupCursor(Loc.GetString(ent.Comp.SlotsDenialPopup, ("target", args.Target), ("clothing", contained)), args.User);

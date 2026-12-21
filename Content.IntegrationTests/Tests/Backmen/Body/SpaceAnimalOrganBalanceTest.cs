@@ -161,7 +161,8 @@ public sealed class SpaceAnimalOrganBalanceTest : GameTest
             entMan.EventBus.RaiseLocalEvent(lungs, ref ev);
 
             organ = entMan.GetComponent<OrganComponent>(lungs);
-            Assert.That(organ.OrganIntegrity, Is.EqualTo(cap * 0.35f));
+            Assert.That(organ.OrganIntegrity, Is.EqualTo(cap - cap * 0.35f),
+                "OrganIntegrity is remaining health; harvest damage must reduce it.");
             Assert.That(entMan.GetComponent<PerishableComponent>(lungs).ForceRotProgression, Is.True);
         });
     }

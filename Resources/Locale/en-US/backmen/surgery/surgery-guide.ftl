@@ -2,6 +2,7 @@ surgery-guide-title = Surgery Guide
 surgery-guide-back = < Back
 surgery-guide-perform-surgery = Perform Surgery
 surgery-guide-clean-up = Clean Up
+construction-presenter-to-node-to-node = To perform this, first you need to:
 verb-perform-surgery = Perform Surgery
 surgery-examine-for-instructions = Examine the patient for instructions.
 surgery-must-be-stripped = { $target } needs to remove { POSS-ADJ($target) } { $clothing }.

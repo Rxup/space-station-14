@@ -164,9 +164,19 @@ namespace Content.Server.Construction
                 // Initial construction header.
                 new()
                 {
-                    Localization = construction.Type == ConstructionType.Structure
-                        ? "construction-presenter-to-build" : "construction-presenter-to-craft",
-                    EntryNumber = step,
+                    // start-backmen: surgery-guide
+                    Localization = construction.Type switch
+                    {
+                        ConstructionType.Structure => "construction-presenter-to-build",
+                        ConstructionType.NodeToNode => "construction-presenter-to-node-to-node",
+                        _ => "construction-presenter-to-craft",
+                    },
+                    // end-backmen: surgery-guide
+                    // start-backmen: surgery-guide
+                    // NodeToNode skips the entity-insert first-step block, so leave its
+                    // introductory line unnumbered and let the actual procedure start at 1.
+                    EntryNumber = construction.Type == ConstructionType.NodeToNode ? null : step,
+                    // end-backmen: surgery-guide
                 }
             };
 

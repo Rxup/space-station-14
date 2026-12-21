@@ -40,6 +40,10 @@
 
   - node: ClampedBleeders
     edges:
+    - to: Base
+      steps:
+      - tool: Cauterizing
+        doAfter: 1
     - to: RetractedIncision
       steps:
       - tool: Retracting

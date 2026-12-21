@@ -11,6 +11,9 @@ public sealed partial class SurgeryGuideTargetSystem : SharedSurgeryGuideTargetS
 
     protected override void OnStartSurgery(Entity<SurgeryGuideTargetComponent> ent, ref SurgeryGuideStartSurgeryMessage args)
     {
+        if (!CanUseGuide(args.Actor, ent.Owner) || !IsLyingDown(ent.Owner))
+            return;
+
         base.OnStartSurgery(ent, ref args);
         var currentGraph = _construction.GetCurrentGraph(ent);
         if (!_prototype.Resolve(args.Prototype, out var construction)

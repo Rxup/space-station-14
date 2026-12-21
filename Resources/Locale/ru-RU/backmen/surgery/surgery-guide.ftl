@@ -2,6 +2,7 @@ surgery-guide-title = Хирургический справочник
 surgery-guide-back = < Назад
 surgery-guide-perform-surgery = Провести операцию
 surgery-guide-clean-up = Завершить
+construction-presenter-to-node-to-node = Чтобы выполнить это, сначала нужно:
 verb-perform-surgery = Провести операцию
 surgery-examine-for-instructions = Осмотрите пациента, чтобы получить инструкции.
 surgery-must-be-stripped = { $target } должен снять { POSS-ADJ($target) } { $clothing }.

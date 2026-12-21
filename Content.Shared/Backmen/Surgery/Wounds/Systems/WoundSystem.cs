@@ -541,7 +541,7 @@ public abstract partial class WoundSystem : EntitySystem
             {
                 Trauma.TrySetOrganDamageModifier(
                     organ.Id,
-                    organ.Component.OrganIntegrity * 100,
+                    organ.Component.IntegrityCap * 100,
                     woundable,
                     WoundableDestroyalIdentifier,
                     organ.Component);

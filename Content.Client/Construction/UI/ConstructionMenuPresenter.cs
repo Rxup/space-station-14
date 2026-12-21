@@ -321,6 +321,12 @@ namespace Content.Client.Construction.UI
 
             foreach (var prototype in _prototypeManager.EnumeratePrototypes<ConstructionPrototype>())
             {
+                // start-backmen: surgery-guide
+                // NodeToNode procedures are shown by their own surgery guide, not the crafting menu.
+                if (prototype.Type == ConstructionType.NodeToNode)
+                    continue;
+                // end-backmen: surgery-guide
+
                 var category = prototype.Category;
 
                 if (!string.IsNullOrEmpty(category))
