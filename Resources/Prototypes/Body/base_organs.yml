@@ -15,6 +15,14 @@
   parent: BaseItem
   components:
   - type: Organ
+    # start-backmen: organ-severity
+    # Nubody organs kept the default 15 integrity, but lost the human thresholds
+    # shared with the old BaseHumanOrgan prototypes.
+    integrityThresholds:
+      Normal: 15
+      Damaged: 6
+      Destroyed: 0
+    # end-backmen: organ-severity
 
 - type: entity
   id: OrganBaseOrganic

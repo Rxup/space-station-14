@@ -389,10 +389,9 @@ public sealed class ServerTraumaSystem : TraumaSystem
     private void UpdateOrganIntegrity(EntityUid uid, OrganComponent organ)
     {
         var oldIntegrity = organ.OrganIntegrity;
-        organ.OrganIntegrity = FixedPoint2.Clamp(organ.IntegrityModifiers
-                .Aggregate(FixedPoint2.Zero, (current, modifier) => current + modifier.Value),
-            0,
-            organ.IntegrityCap);
+        var damage = organ.IntegrityModifiers
+            .Aggregate(FixedPoint2.Zero, (current, modifier) => current + modifier.Value);
+        organ.OrganIntegrity = FixedPoint2.Clamp(organ.IntegrityCap - damage, 0, organ.IntegrityCap);
 
         if (oldIntegrity != organ.OrganIntegrity)
         {
@@ -409,7 +408,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
         var nearestSeverity = organ.OrganSeverity;
         foreach (var (severity, value) in organ.IntegrityThresholds.OrderByDescending(kv => kv.Value))
         {
-            if (organ.OrganIntegrity > value)
+            if (organ.OrganIntegrity < value)
                 continue;
 
             nearestSeverity = severity;

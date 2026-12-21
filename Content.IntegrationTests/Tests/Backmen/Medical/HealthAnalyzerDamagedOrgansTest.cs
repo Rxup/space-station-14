@@ -34,8 +34,11 @@ public sealed class HealthAnalyzerDamagedOrgansTest : GameTest
 
             var trauma = entMan.System<ServerTraumaSystem>();
             Assert.That(trauma.TryAddOrganDamageModifier(heart, FixedPoint2.New(5), heart, "test"), Is.True);
-            if (entMan.GetComponent<OrganComponent>(heart).OrganSeverity == OrganSeverity.Normal)
-                trauma.SetOrganSeverity(heart, OrganSeverity.Damaged);
+            var organ = entMan.GetComponent<OrganComponent>(heart);
+            Assert.That(organ.OrganIntegrity, Is.EqualTo(organ.IntegrityCap - FixedPoint2.New(5)),
+                "OrganIntegrity must behave as remaining health.");
+            Assert.That(organ.OrganSeverity, Is.EqualTo(OrganSeverity.Damaged),
+                "Organ severity must update automatically from the remaining integrity.");
 
             var state = entMan.System<HealthAnalyzerSystem>().GetHealthAnalyzerUiState(human);
             Assert.That(state.OrganAlerts, Is.Not.Null);
@@ -44,7 +47,7 @@ public sealed class HealthAnalyzerDamagedOrgansTest : GameTest
 
             var heartAlert = state.OrganAlerts!.Single(alert => alert.Category == "Heart");
             Assert.That(heartAlert.Severity, Is.Not.EqualTo(OrganSeverity.Normal));
-            Assert.That(heartAlert.IntegrityPercent, Is.LessThan(100f).And.GreaterThanOrEqualTo(0f));
+            Assert.That(heartAlert.IntegrityPercent, Is.EqualTo(66f).Within(0.1f));
         });
     }
 }
