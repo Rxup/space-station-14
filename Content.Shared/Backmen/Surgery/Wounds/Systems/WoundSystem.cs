@@ -95,6 +95,20 @@ public abstract partial class WoundSystem : EntitySystem
     {
         SanitizeWoundableReferences(ent.Owner, ent.Comp);
 
+        // Nubody external organs are linked through OrganRelations rather than containment.
+        // Surviving children must not keep a reference to the terminating parent: it would be
+        // serialized as a dangling EntityUid in WoundableComponent state.
+        foreach (var childUid in ent.Comp.ChildWoundables.ToArray())
+        {
+            if (TerminatingOrDeleted(childUid) || !WoundableQuery.TryComp(childUid, out var childWoundable))
+                continue;
+
+            if (childWoundable.ParentWoundable == ent.Owner)
+                DetachWoundableFromMissingParent(childUid, childWoundable);
+        }
+
+        ent.Comp.ChildWoundables.Clear();
+
         if (ent.Comp.ParentWoundable is not { } parentUid
             || !WoundableQuery.TryComp(parentUid, out var parentWoundable))
             return;
@@ -431,6 +445,11 @@ public abstract partial class WoundSystem : EntitySystem
         WoundableComponent parentWoundable,
         WoundableComponent childWoundable)
     {
+        // Legacy container insertion and nubody organ relations can both report the same link.
+        if (childWoundable.ParentWoundable == parentEntity
+            && parentWoundable.ChildWoundables.Contains(childEntity))
+            return;
+
         parentWoundable.ChildWoundables.Add(childEntity);
         childWoundable.ParentWoundable = parentEntity;
         childWoundable.RootWoundable = parentWoundable.RootWoundable;
@@ -463,6 +482,10 @@ public abstract partial class WoundSystem : EntitySystem
         WoundableComponent parentWoundable,
         WoundableComponent childWoundable)
     {
+        if (childWoundable.ParentWoundable != parentEntity
+            && !parentWoundable.ChildWoundables.Contains(childEntity))
+            return;
+
         var removedFromParent = parentWoundable.ChildWoundables.Remove(childEntity);
 
         if (TerminatingOrDeleted(childEntity) || TerminatingOrDeleted(parentEntity))
@@ -540,7 +563,8 @@ public abstract partial class WoundSystem : EntitySystem
         if (!WoundableQuery.Resolve(woundableEntity, ref woundableComp, false))
             return;
 
-        foreach (var (child, childWoundable) in GetAllWoundableChildren(woundableEntity, woundableComp))
+        // Detaching a child removes it from ChildWoundables (via organ relations), so iterate a snapshot.
+        foreach (var (child, childWoundable) in GetAllWoundableChildren(woundableEntity, woundableComp).ToList())
         {
             if (child == woundableEntity || TerminatingOrDeleted(child))
                 continue;

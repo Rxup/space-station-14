@@ -60,6 +60,9 @@ public sealed class OrganRelationSystem : EntitySystem
 
         child.Comp.Parent = parent;
         Dirty(child, child.Comp);
+
+        var ev = new OrganRelationAddedEvent(parent.Owner, child.Owner);
+        RaiseLocalEvent(child, ref ev);
     }
 
     public void Orphan(Entity<ChildOrganComponent?> child)
@@ -74,11 +77,14 @@ public sealed class OrganRelationSystem : EntitySystem
         Dirty(child, child.Comp);
 
         ParentOrganComponent? parentComp = null;
-        if (!_parent.Resolve(parentUid, ref parentComp, logMissing: false))
-            return;
+        if (_parent.Resolve(parentUid, ref parentComp, logMissing: false))
+        {
+            parentComp.Children.Remove(child);
+            Dirty(parentUid, parentComp);
+        }
 
-        parentComp.Children.Remove(child);
-        Dirty(parentUid, parentComp);
+        var ev = new OrganRelationRemovedEvent(parentUid, child.Owner);
+        RaiseLocalEvent(child, ref ev);
     }
 
     public IEnumerable<Entity<ParentOrganComponent>> AllParents(Entity<ChildOrganComponent?> child)

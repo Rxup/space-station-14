@@ -44,6 +44,8 @@ public partial class WoundSystem
 
         SubscribeLocalEvent<WoundableComponent, EntInsertedIntoContainerMessage>(OnWoundableInserted);
         SubscribeLocalEvent<WoundableComponent, EntRemovedFromContainerMessage>(OnWoundableRemoved);
+        SubscribeLocalEvent<WoundableComponent, OrganRelationAddedEvent>(OnOrganRelationAdded);
+        SubscribeLocalEvent<WoundableComponent, OrganRelationRemovedEvent>(OnOrganRelationRemoved);
 
         SubscribeLocalEvent<WoundComponent, EntGotInsertedIntoContainerMessage>(OnWoundInserted);
         SubscribeLocalEvent<WoundComponent, EntGotRemovedFromContainerMessage>(OnWoundRemoved);
@@ -176,6 +178,60 @@ public partial class WoundSystem
             return;
 
         InternalRemoveWoundableFromParent(parentEntity, args.Entity, parentWoundable, childWoundable);
+    }
+
+    /// <summary>
+    /// Nubody organs live flat in the body container, so their woundable hierarchy mirrors
+    /// <see cref="OrganRelationSystem"/> instead of container insertion.
+    /// </summary>
+    private void OnOrganRelationAdded(Entity<WoundableComponent> child, ref OrganRelationAddedEvent args)
+    {
+        if (args.Child != child.Owner
+            || !WoundableQuery.TryComp(args.Parent, out var parentWoundable))
+            return;
+
+        var childWoundable = child.Comp;
+
+        if (childWoundable.ParentWoundable == args.Parent
+            && parentWoundable.ChildWoundables.Contains(child.Owner))
+            return;
+
+        if (childWoundable.ParentWoundable is { } oldParent)
+        {
+            if (WoundableQuery.TryComp(oldParent, out var oldParentWoundable))
+                InternalRemoveWoundableFromParent(oldParent, child.Owner, oldParentWoundable, childWoundable);
+            else
+                DetachWoundableFromMissingParent(child.Owner, childWoundable);
+        }
+
+        InternalAddWoundableToParent(args.Parent, child.Owner, parentWoundable, childWoundable);
+    }
+
+    private void OnOrganRelationRemoved(Entity<WoundableComponent> child, ref OrganRelationRemovedEvent args)
+    {
+        if (args.Child != child.Owner || child.Comp.ParentWoundable != args.Parent)
+            return;
+
+        if (WoundableQuery.TryComp(args.Parent, out var parentWoundable))
+        {
+            InternalRemoveWoundableFromParent(args.Parent, child.Owner, parentWoundable, child.Comp);
+            return;
+        }
+
+        // Parent woundable already vanished; clear the dangling link.
+        DetachWoundableFromMissingParent(child.Owner, child.Comp);
+    }
+
+    private void DetachWoundableFromMissingParent(EntityUid childEntity, WoundableComponent childWoundable)
+    {
+        childWoundable.ParentWoundable = null;
+        childWoundable.RootWoundable = childEntity;
+        FixWoundableRoots(childEntity, childWoundable);
+
+        DirtyFields(childEntity, childWoundable, null,
+            nameof(WoundableComponent.ParentWoundable),
+            nameof(WoundableComponent.RootWoundable),
+            nameof(WoundableComponent.ChildWoundables));
     }
 
     private void OnWoundableSeverityChanged(Entity<WoundableComponent> entity, ref WoundableSeverityChangedEvent args)
