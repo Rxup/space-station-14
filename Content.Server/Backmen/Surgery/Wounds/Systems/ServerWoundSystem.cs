@@ -274,6 +274,9 @@ public sealed partial class ServerWoundSystem : WoundSystem
         if (wound.WoundSeverityPoint == old)
             return;
 
+        if (wound.WoundSeverityPoint > old)
+            wound.DamagedLastTime = Timing.CurTime;
+
         Entity<WoundableComponent> holdingWoundable = (wound.HoldingWoundable, holdingComp);
 
         RaiseWoundEvents(uid, holdingWoundable, wound, old, holdingWoundable);
@@ -302,6 +305,9 @@ public sealed partial class ServerWoundSystem : WoundSystem
 
         if (wound.WoundSeverityPoint == old)
             return;
+
+        if (wound.WoundSeverityPoint > old)
+            wound.DamagedLastTime = Timing.CurTime;
 
         Entity<WoundableComponent> holdingWoundable = (wound.HoldingWoundable, holdingComp);
 

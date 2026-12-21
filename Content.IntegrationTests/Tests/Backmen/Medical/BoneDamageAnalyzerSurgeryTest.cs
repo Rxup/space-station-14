@@ -6,6 +6,7 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
@@ -189,6 +190,48 @@ public sealed class BoneDamageAnalyzerSurgeryTest : GameTest
             var after = Server.EntMan.GetComponent<OrganComponent>(heart).OrganIntegrity;
             Assert.That(after, Is.GreaterThan(before),
                 "A damaged nubody internal organ must regenerate passively through its host woundable.");
+        });
+    }
+
+    [Test]
+    public async Task FreshWound_WaitsCanHealAfterBeforePassiveHealing()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid chest = default;
+        FixedPoint2 initialSeverity = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(
+                bodySys.TryGetWoundableTargetByType(human, BodyPartType.Chest, null, out chest),
+                Is.True);
+
+            var woundSys = entMan.System<WoundSystem>();
+            Assert.That(
+                woundSys.TryInduceWound(chest, "Blunt", FixedPoint2.New(5), out var wound),
+                Is.True);
+            initialSeverity = wound!.Value.Comp.WoundSeverityPoint;
+        });
+
+        await Pair.RunTicksSync(60 * 5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var wound = Server.EntMan.System<WoundSystem>().GetWoundableWounds(chest).First();
+            Assert.That(wound.Comp.WoundSeverityPoint, Is.EqualTo(initialSeverity),
+                "A fresh wound must not begin passive healing before CanHealAfter.");
+        });
+
+        await Pair.RunTicksSync(60 * 5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var wound = Server.EntMan.System<WoundSystem>().GetWoundableWounds(chest).First();
+            Assert.That(wound.Comp.WoundSeverityPoint, Is.LessThan(initialSeverity),
+                "A fresh wound should resume slow passive healing after CanHealAfter.");
         });
     }
 }
