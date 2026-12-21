@@ -86,6 +86,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private void ApplyVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {
+        // start-backmen: legacy-bodypart-visual
+        if (!HasComp<SpriteComponent>(target))
+            return;
+        // end-backmen: legacy-bodypart-visual
+
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, true))
             return;
 
@@ -94,6 +99,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {
+        // start-backmen: legacy-bodypart-visual
+        if (!HasComp<SpriteComponent>(target))
+            return;
+        // end-backmen: legacy-bodypart-visual
+
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, true))
             return;
 
