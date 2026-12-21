@@ -232,15 +232,30 @@ public abstract partial class SharedSurgerySystem : EntitySystem
     {
         var valid = false;
 
-        if (TryComp<BodyPartComponent>(args.Part, out var part))
+        // Nubody organ identity is authoritative. Reattached limbs may still carry a legacy
+        // BodyPartComponent with stale PartType/Symmetry that must not override Organ.Category.
+        if (TryComp<OrganComponent>(args.Part, out var organ))
         {
+            if (organ.Body != args.Body)
+            {
+                args.Cancelled = true;
+                return;
+            }
+
+            valid = _targeting.MatchesBodyPartType(args.Part, ent.Comp.Part, ent.Comp.Symmetry);
+        }
+        else if (TryComp<BodyPartComponent>(args.Part, out var part))
+        {
+            // Legacy bodies/items without an OrganComponent.
+            if (part.Body != args.Body)
+            {
+                args.Cancelled = true;
+                return;
+            }
+
             var typeMatch = part.PartType == ent.Comp.Part;
             var symmetryMatch = ent.Comp.Symmetry == null || part.Symmetry == ent.Comp.Symmetry;
             valid = typeMatch && symmetryMatch;
-        }
-        else if (TryComp<OrganComponent>(args.Part, out var organ) && organ.Body == args.Body)
-        {
-            valid = _targeting.MatchesBodyPartType(args.Part, ent.Comp.Part, ent.Comp.Symmetry);
         }
         else
         {
@@ -440,9 +455,10 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     protected bool IsValidSurgeryTarget(EntityUid targetPart)
     {
-        return HasComp<BodyPartComponent>(targetPart)
-            || HasComp<OrganComponent>(targetPart)
-            || HasComp<BodyComponent>(targetPart);
+        // All live surgery target paths resolve external organ entities (or legacy BodyPart items);
+        // the body itself is never a surgery target.
+        return HasComp<OrganComponent>(targetPart)
+            || HasComp<BodyPartComponent>(targetPart);
     }
 
     public EntityUid? GetSingleton(EntProtoId surgeryOrStep)

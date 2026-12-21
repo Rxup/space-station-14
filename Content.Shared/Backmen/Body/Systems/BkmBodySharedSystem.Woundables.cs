@@ -1,31 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Backmen.Arachne;
+using Content.Shared.Backmen.Body.OrganRelations;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Gibbing.Components;
 using Content.Shared.Gibbing.Events;
-using Robust.Shared.Prototypes;
 namespace Content.Shared.Backmen.Body.Systems;
 
 public partial class BkmBodySharedSystem
 {
-    private static readonly Dictionary<ProtoId<OrganCategoryPrototype>, ProtoId<OrganCategoryPrototype>> InternalOrganHostCategory =
-      new()
-      {
-          { "Brain", "Head" },
-          { "Eyes", "Head" },
-          { "Ears", "Head" },
-          { "Tongue", "Head" },
-          { "Heart", "Chest" },
-          { "Lungs", "Chest" },
-          { "Stomach", "Chest" },
-          { "Liver", "Chest" },
-          { "Kidneys", "Chest" },
-          { "Appendix", "Chest" },
-      };
-
     /// <summary>
     /// Returns woundable surgery targets: nubody external organs.
     /// </summary>
@@ -161,7 +147,10 @@ public partial class BkmBodySharedSystem
     {
         organs = null;
 
-        if (!TryComp<OrganComponent>(hostPart, out var hostOrgan) || hostOrgan.Category is not { } hostCategory)
+        if (!TryComp<OrganComponent>(hostPart, out var hostOrgan)
+            || hostOrgan.Body != bodyId
+            || hostOrgan.Category is not { } hostCategory
+            || !SurgeryBodyPartMapping.IsExternalCategory(hostCategory))
             return false;
 
         if (!TryGetBodyPartOrgans(bodyId, organComponentType, out var all) || all == null)
@@ -170,9 +159,7 @@ public partial class BkmBodySharedSystem
         var filtered = new List<(EntityUid Id, OrganComponent Organ)>();
         foreach (var organ in all)
         {
-            if (organ.Organ.Category is not { } category
-                || !InternalOrganHostCategory.TryGetValue(category, out var expectedHost)
-                || expectedHost != hostCategory)
+            if (!IsDirectInternalChildOf(organ.Id, hostPart, organ.Organ))
                 continue;
 
             filtered.Add(organ);
@@ -256,18 +243,32 @@ public partial class BkmBodySharedSystem
         }
 
         if (bodyUid is not { } resolvedBody
-            || !TryComp<BodyComponent>(resolvedBody, out var body)
-            || external.Category is not { } externalCategory)
+            || !TryComp<BodyComponent>(resolvedBody, out var body))
             yield break;
 
         foreach (var organ in GetBodyOrgans(resolvedBody, body))
         {
-            if (organ.Component.Category is not { } category || SurgeryBodyPartMapping.IsExternalCategory(category))
+            if (!IsDirectInternalChildOf(organ.Id, woundableId, organ.Component))
                 continue;
 
-            if (InternalOrganHostCategory.TryGetValue(category, out var hostCategory) && hostCategory == externalCategory)
-                yield return organ;
+            yield return organ;
         }
+    }
+
+    /// <summary>
+    /// Whether an organ is a direct internal child of the given host in the runtime organ relation
+    /// graph. External/woundable children (Head, ArmLeft, HandLeft, ...) are never internal organs
+    /// of the host.
+    /// </summary>
+    private bool IsDirectInternalChildOf(EntityUid organId, EntityUid hostPart, OrganComponent organ)
+    {
+        if (!TryComp<ChildOrganComponent>(organId, out var child) || child.Parent != hostPart)
+            return false;
+
+        if (organ.Category is not { } category || SurgeryBodyPartMapping.IsExternalCategory(category))
+            return false;
+
+        return !HasComp<WoundableComponent>(organId);
     }
 
     /// <summary>
