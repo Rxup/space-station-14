@@ -455,6 +455,57 @@ public sealed class SurgeryMechanicsTest : GameTest
     }
 
     [Test]
+    public async Task CyberneticLimbAttach_AffixClearsGeneratedChildReattachFlag()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "JawsOfLifeLeftArm");
+
+        await Server.WaitPost(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+
+            Assert.That(bodySys.RemoveOrgan(hand), Is.True);
+            Assert.That(bodySys.RemoveOrgan(arm), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftArm"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            var surgerySys = entMan.System<SurgerySystem>();
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True,
+                "Cybernetic arm should be attached.");
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True,
+                "GenerateChildPart should create the cybernetic hand.");
+
+            Assert.That(entMan.HasComponent<OrganReattachedComponent>(arm), Is.False,
+                "The affixed arm should not keep OrganReattachedComponent.");
+            Assert.That(entMan.HasComponent<OrganReattachedComponent>(hand), Is.False,
+                "The generated hand should not keep OrganReattachedComponent after the arm is affixed.");
+
+            // SurgeryPartRemovedCondition accepts a present part only while it is flagged as
+            // reattached. With the flag cleared, Attach Left Hand must no longer be offered for a
+            // hand that is already there.
+            var attachHand = surgerySys.GetSingleton(new EntProtoId("SurgeryAttachLeftHand"))!.Value;
+            var validEv = new SurgeryValidEvent(setup.Patient, arm);
+            entMan.EventBus.RaiseLocalEvent(attachHand, ref validEv);
+            Assert.That(validEv.Cancelled, Is.True,
+                "SurgeryAttachLeftHand must be invalid when HandLeft is already attached.");
+        });
+    }
+
+    [Test]
     public async Task PainInflicterCheck_RequiresPainModifierOnBody()
     {
         var map = await Pair.CreateTestMap();

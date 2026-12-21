@@ -524,6 +524,16 @@ public abstract partial class SharedSurgerySystem
 
         RemComp<OrganReattachedComponent>(legacyPartId);
         RemComp<BodyPartReattachedComponent>(legacyPartId);
+
+        // A generated hand/foot is flagged as reattached when its parent arm/leg is attached, but it
+        // has no affix surgery of its own. Clear the flag together with the parent so the distal
+        // attach surgery does not stay valid for an already attached child.
+        if (TryComp<OrganComponent>(legacyPartId, out var legacyOrgan)
+            && legacyOrgan.Category is { } legacyCategory
+            && SurgeryBodyPartMapping.TryGetDependentCategory(legacyCategory, out var childCategory)
+            && _organBody.TryGetOrganByCategory(args.Body, childCategory, out var generatedChild))
+            RemComp<OrganReattachedComponent>(generatedChild.Owner);
+
         RefreshBodyAppearance(args.Body, legacyPartId);
         _wounds.RefreshBodyTargetingStatus(args.Body);
     }
