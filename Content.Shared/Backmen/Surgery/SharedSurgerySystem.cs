@@ -112,6 +112,9 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
         if (args.Cancelled || args.Handled || args.Target is not { } target)
         {
+            if (args.Cancelled)
+                RefreshUI(ent);
+
             Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (cancelled={args.Cancelled}, handled={args.Handled}).");
             return;
         }
