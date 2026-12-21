@@ -182,7 +182,9 @@ namespace Content.Server.Construction
                     return null;
 
                 // First steps are handled specially.
-                if (step == 1)
+                // start-backmen: surgery-guide
+                if (step == 1 && construction.Type != ConstructionType.NodeToNode)
+                // end-backmen: surgery-guide
                 {
                     foreach (var graphStep in edge.Steps)
                     {

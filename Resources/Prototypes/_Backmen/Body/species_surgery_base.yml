@@ -338,9 +338,16 @@
   - type: LayingDown
   - type: Targeting
   - type: SurgeryTarget
+  - type: Construction
+    graph: SurgeryGraph
+    node: Base
+    deconstructionTarget: null
+  - type: SurgeryGuideTarget
   - type: UserInterface
     interfaces:
       enum.StoreUiKey.Key:
         type: StoreBoundUserInterface
       enum.SurgeryUIKey.Key:
         type: SurgeryBui
+      enum.SurgeryGuideUiKey.Key:
+        type: SurgeryGuideBoundUserInterface

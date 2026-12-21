@@ -84,6 +84,13 @@ namespace Content.IntegrationTests.Tests.Construction
                     $"Unable to find path from \"{start}\" to \"{target}\" on graph \"{graph.ID}\"");
                 Assert.That(path, Has.Length.GreaterThanOrEqualTo(1),
                     $"Unable to find path from \"{start}\" to \"{target}\" on graph \"{graph.ID}\".");
+
+                // start-backmen: surgery-guide
+                // NodeToNode procedures act on the existing mob and have no entity prototypes per node.
+                if (proto.Type == ConstructionType.NodeToNode)
+                    return;
+                // end-backmen: surgery-guide
+
                 var next = path![0];
                 var nextId = next.Entity.GetId(null, null, new(entMan));
                 Assert.That(nextId, Is.Not.Null,
