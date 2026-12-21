@@ -30,7 +30,7 @@ public sealed class SurgeryGraphSliceTest : GameTest
     };
 
     [Test]
-    public async Task FirstSlice_AttachesGuideAndWoundsChest()
+    public async Task FirstSlice_GeneratesGuideAndWoundsChest()
     {
         var map = await Pair.CreateTestMap();
 
@@ -39,10 +39,10 @@ public sealed class SurgeryGraphSliceTest : GameTest
             var entMan = Server.EntMan;
             var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
 
-            Assert.That(entMan.GetComponent<SurgeryGuideTargetComponent>(human).Category, Is.EqualTo("Surgery"));
-            var construction = entMan.GetComponent<ConstructionComponent>(human);
-            Assert.That(construction.Graph, Is.EqualTo("SurgeryGraph"));
-            Assert.That(construction.Node, Is.EqualTo("Base"));
+            Assert.That(entMan.HasComponent<SurgeryGuideTargetComponent>(human), Is.False,
+                "The alternate offmed guide must not be exposed; surgery goes through SurgeryBui only.");
+            Assert.That(entMan.HasComponent<ConstructionComponent>(human), Is.False,
+                "A SurgeryGraph must not be attached to mobs while the Backmen panel is the only entry point.");
 
             var protoMan = Server.ProtoMan;
             Assert.That(protoMan.TryIndex<ConstructionPrototype>("SurgeryGuideOpenIncision", out var openIncision), Is.True);

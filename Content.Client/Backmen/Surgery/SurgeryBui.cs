@@ -8,6 +8,8 @@ using Content.Client.Stylesheets;
 using Content.Client.Xenonids.UI;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Traumas;
+using Content.Shared.Backmen.Surgery.Wounds;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
@@ -173,10 +175,13 @@ public sealed partial class SurgeryBui : BoundUserInterface
                 continue;
 
             var name = _entities.GetComponent<MetaDataComponent>(entity).EntityName;
+            WoundableSeverity? severity = _entities.TryGetComponent<WoundableComponent>(entity, out var woundable)
+                ? woundable.WoundableSeverity
+                : null;
 
             if (_entities.TryGetComponent(entity, out BodyPartComponent? part))
             {
-                entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name));
+                entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name, Severity: severity));
                 _mapSurgeries[net] = surgeries;
                 continue;
             }
@@ -189,7 +194,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
                 continue;
 
             var symmetry = targeting.GetBodyPartSymmetry(entity) ?? BodyPartSymmetry.None;
-            entries.Add(new BodyMapEntry(net, partType.Value, symmetry, name, organ.Category?.Id));
+            entries.Add(new BodyMapEntry(net, partType.Value, symmetry, name, organ.Category?.Id, severity));
             _mapSurgeries[net] = surgeries;
         }
 

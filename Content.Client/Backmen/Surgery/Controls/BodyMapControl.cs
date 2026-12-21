@@ -166,6 +166,20 @@ public sealed partial class BodyMapControl : Control
         switch (state)
         {
             case RegionState.Normal:
+                // A thin outline is easy to miss on the dark silhouette: fill damaged
+                // regions so the scanner clearly marks them before hover/selection.
+                if (node.Entry.Severity is { } severity && severity != WoundableSeverity.Healthy)
+                {
+                    var fillAlpha = severity switch
+                    {
+                        WoundableSeverity.Moderate => 0.32f,
+                        WoundableSeverity.Severe or WoundableSeverity.Critical => 0.42f,
+                        WoundableSeverity.Loss => 0.36f,
+                        _ => 0.24f,
+                    };
+                    DrawFilledPolygon(handle, points, fill.WithAlpha(fillAlpha));
+                }
+
                 DrawPolygonOutline(handle, points, outline.WithAlpha(0.55f), 1f);
                 break;
 
