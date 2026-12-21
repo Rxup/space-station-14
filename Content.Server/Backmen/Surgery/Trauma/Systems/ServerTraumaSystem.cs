@@ -52,7 +52,15 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (MobState.IsDead(bodyUid))
                 continue;
 
-            ApplyDamageToBone(uid, -bone.BoneRegenerationRate, bone);
+            // Regeneration rates are authored per second; accumulate frame time so
+            // sub-hundredth per-tick amounts do not vanish in FixedPoint2 truncation.
+            bone.RegenerationAccumulated += frameTime;
+            if (bone.RegenerationAccumulated < 1f)
+                continue;
+
+            var boneRegenerationTime = bone.RegenerationAccumulated;
+            bone.RegenerationAccumulated = 0f;
+            ApplyDamageToBone(uid, -(bone.BoneRegenerationRate * boneRegenerationTime), bone);
         }
 
         // Organ regeneration
@@ -85,7 +93,15 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (organ.IntegrityModifiers.Count == 0)
                 continue;
 
-            var regenerationAmount = organ.OrganRegenerationRate;
+            // Regeneration rates are authored per second; accumulate frame time so
+            // sub-hundredth per-tick amounts do not vanish in FixedPoint2 truncation.
+            organ.RegenerationAccumulated += frameTime;
+            if (organ.RegenerationAccumulated < 1f)
+                continue;
+
+            var organRegenerationTime = organ.RegenerationAccumulated;
+            organ.RegenerationAccumulated = 0f;
+            var regenerationAmount = organ.OrganRegenerationRate * organRegenerationTime;
             var modifiersToProcess = organ.IntegrityModifiers.ToList();
 
             foreach (var modifier in modifiersToProcess)
