@@ -15,6 +15,9 @@ health-analyzer-window-entity-damage-total-text = Общие поврежден�
 
 health-analyzer-window-damage-group-text = { $damageGroup }: { $amount }
 health-analyzer-window-damage-type-text = { $damageType }: { $amount }
+health-analyzer-window-bloodloss-title = Кровопотеря
+health-analyzer-window-bloodloss-percent-text = Потеря объёма крови: { $percent } %
+health-analyzer-window-bloodloss-consciousness-text = Потеря сознания: { $amount }
 
 health-analyzer-window-entity-unrevivable-text = [color=yellow]Обнаружено уникальное строение тела! Пациент не может быть реанимирован стандартными средствами![/color]
 health-analyzer-window-entity-bleeding-text = У пациента кровотечение!
@@ -32,10 +35,10 @@ health-analyzer-window-tab-body-pain-causes = Причины боли тела
 health-analyzer-window-nerve-system-pain-text = Боль нервной системы:
 health-analyzer-window-total-pain-from-causes-text = Общая боль от всех причин:
 health-analyzer-window-pain-status-none = [color=green]Нет[/color]
-health-analyzer-window-pain-status-low = [color=yellow]Низкая[/color]
-health-analyzer-window-pain-status-moderate = [color=orange]Умеренная[/color]
-health-analyzer-window-pain-status-critical = [color=red]Критическая[/color]
-health-analyzer-window-pain-status-fatal = [color=darkred]Смертельная[/color]
+health-analyzer-window-pain-status-pain = [color=yellow]Боль[/color]
+health-analyzer-window-pain-status-agony = [color=orange]Агония[/color]
+health-analyzer-window-pain-status-pain-shock = [color=red]Болевой шок[/color]
+health-analyzer-window-pain-status-extreme = [color=darkred]Запредельная боль[/color]
 health-analyzer-window-pain-cause-wound-pain = Физическая травма (Раны)
 health-analyzer-window-pain-cause-suffocation = Кислородное голодание
 health-analyzer-window-pain-cause-bloodloss = Кровопотеря

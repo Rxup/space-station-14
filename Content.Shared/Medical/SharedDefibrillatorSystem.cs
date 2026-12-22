@@ -233,8 +233,9 @@ public abstract partial class SharedDefibrillatorSystem : EntitySystem
                     if (TryComp<BloodstreamComponent>(target, out var bloodstream))
                     {
                         var bloodLevel = (FixedPoint2) _bloodstream.GetBloodLevel((target, bloodstream));
-                        var thresholdValue = bloodstream.LethalBloodlossThreshold * bloodstream.MaxVolumeModifier;
-                        if (bloodLevel >= thresholdValue)
+                        // GetBloodLevel is already a fraction of the reference volume
+                        // (0..MaxVolumeModifier), so compare it directly with the fractional threshold.
+                        if (bloodLevel >= bloodstream.LethalBloodlossThreshold)
                         {
                             _consciousness.RemoveConsciousnessModifier(entConsciousness, nerveSys.Value, "Bloodloss");
                         }

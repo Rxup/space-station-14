@@ -146,6 +146,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 serverDamage.Types.ToDictionary(x => x.Key, x => FixedPoint2.New(x.Value));
 
             DrawDiagnosticGroups(damageSortedGroups, damageSortedTypes);
+            if (serverDamage.BloodlossConsciousness > 0f)
+                DrawBloodlossDisplay(serverDamage.BloodlossConsciousness, state.BloodLevel);
         }
         else if (hasLocalEntity
                  && _entityManager.TryGetComponent<DamageableComponent>(target!.Value, out _))
@@ -314,11 +316,41 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         return mobState switch
         {
             MobState.Alive => Loc.GetString("health-analyzer-window-entity-alive-text"),
+            MobState.SoftCritical => Loc.GetString("health-analyzer-window-entity-in-pain-text"), // Backmen: soft crit
             MobState.Critical => Loc.GetString("health-analyzer-window-entity-critical-text"),
             MobState.Dead => Loc.GetString("health-analyzer-window-entity-dead-text"),
             _ => Loc.GetString("health-analyzer-window-entity-unknown-text"),
         };
     }
+
+    // start-backmen: analyzer-bloodloss
+    private void DrawBloodlossDisplay(float consciousnessLoss, float bloodLevel)
+    {
+        if (consciousnessLoss <= 0f)
+            return;
+
+        GroupsContainer.AddChild(new Label
+        {
+            Text = Loc.GetString("health-analyzer-window-bloodloss-title"),
+        });
+
+        if (!float.IsNaN(bloodLevel))
+        {
+            var percentLost = Math.Clamp((1f - bloodLevel) * 100f, 0f, 100f);
+            GroupsContainer.AddChild(new Label
+            {
+                Text = Loc.GetString("health-analyzer-window-bloodloss-percent-text",
+                    ("percent", $"{percentLost:F1}")),
+            });
+        }
+
+        GroupsContainer.AddChild(new Label
+        {
+            Text = Loc.GetString("health-analyzer-window-bloodloss-consciousness-text",
+                ("amount", $"{consciousnessLoss:F1}")),
+        });
+    }
+    // end-backmen: analyzer-bloodloss
 
     private void DrawDiagnosticGroups(
         Dictionary<ProtoId<DamageGroupPrototype>, FixedPoint2> groups,

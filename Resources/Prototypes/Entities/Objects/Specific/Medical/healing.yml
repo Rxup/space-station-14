@@ -228,7 +228,7 @@
     damage:
       types:
         Bloodloss: -0.5 #lowers bloodloss damage
-    modifyBloodLevel: 15 #restores about 5% blood per use on standard humanoids.
+    modifyBloodLevel: 50 #restores about 8% blood per use on standard humanoids (600u reference).
     healingBeginSound:
       path: "/Audio/Items/Medical/brutepack_begin.ogg"
       params:

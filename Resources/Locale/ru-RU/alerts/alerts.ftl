@@ -48,6 +48,9 @@ alerts-buckled-desc = Вы к чему-то [color=yellow]пристёгнуты
 alerts-crit-name = [color=red]Критическое состояние[/color]
 alerts-crit-desc = Вы серьёзно ранены и без сознания.
 
+alerts-pain-shock-name = [color=red]Болевой шок[/color]
+alerts-pain-shock-desc = У вас болевой шок: вы всё ещё в сознании и можете ползти, но не можете встать.
+
 alerts-dead-name = Смерть
 alerts-dead-desc = Вы мертвы. Учтите, что вас ещё можно воскресить!
 

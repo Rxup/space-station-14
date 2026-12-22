@@ -15,6 +15,9 @@ health-analyzer-window-entity-damage-total-text = Total Damage:
 
 health-analyzer-window-damage-group-text = {$damageGroup}: {$amount}
 health-analyzer-window-damage-type-text = {$damageType}: {$amount}
+health-analyzer-window-bloodloss-title = Blood Loss
+health-analyzer-window-bloodloss-percent-text = Blood volume lost: {$percent} %
+health-analyzer-window-bloodloss-consciousness-text = Consciousness loss: {$amount}
 
 health-analyzer-window-entity-unrevivable-text = [color=yellow]Unique body composition detected! Patient can not be resuscitated by normal means![/color]
 health-analyzer-window-entity-bleeding-text = [color=red]Patient has open wounds![/color]
@@ -31,10 +34,10 @@ health-analyzer-window-tab-body-pain-causes = Body Pain Causes
 health-analyzer-window-nerve-system-pain-text = Nerve System Pain:
 health-analyzer-window-total-pain-from-causes-text = Total Pain From Causes:
 health-analyzer-window-pain-status-none = [color=green]None[/color]
-health-analyzer-window-pain-status-low = [color=yellow]Low[/color]
-health-analyzer-window-pain-status-moderate = [color=orange]Moderate[/color]
-health-analyzer-window-pain-status-critical = [color=red]Critical[/color]
-health-analyzer-window-pain-status-fatal = [color=darkred]Fatal[/color]
+health-analyzer-window-pain-status-pain = [color=yellow]Pain[/color]
+health-analyzer-window-pain-status-agony = [color=orange]Agony[/color]
+health-analyzer-window-pain-status-pain-shock = [color=red]Pain Shock[/color]
+health-analyzer-window-pain-status-extreme = [color=darkred]Extreme Pain[/color]
 health-analyzer-window-pain-cause-wound-pain = Physical Trauma (Wounds)
 health-analyzer-window-pain-cause-suffocation = Oxygen Deprivation
 health-analyzer-window-pain-cause-bloodloss = Blood Loss

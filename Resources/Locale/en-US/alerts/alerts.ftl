@@ -48,6 +48,9 @@ alerts-buckled-desc = You've been [color=yellow]buckled[/color] to something. Cl
 alerts-crit-name = [color=red]Critical Condition[/color]
 alerts-crit-desc = You're severely injured and unconscious.
 
+alerts-pain-shock-name = [color=red]Pain Shock[/color]
+alerts-pain-shock-desc = You're in pain shock: still conscious and able to crawl, but unable to stand.
+
 alerts-dead-name = Dead
 alerts-dead-desc = You're dead, note that you can still be revived!
 

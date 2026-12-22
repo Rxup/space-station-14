@@ -198,6 +198,15 @@
   description: alerts-dead-desc
 
 - type: alert
+  id: HumanPainShock
+  category: Health
+  icons:
+  - sprite: /Textures/Interface/Alerts/human_critical.rsi
+    state: critical
+  name: alerts-pain-shock-name
+  description: alerts-pain-shock-desc
+
+- type: alert
   id: HumanHealth
   category: Health
   icons:
