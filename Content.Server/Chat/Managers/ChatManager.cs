@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Administration.Systems;
+using Content.Server.Backmen.Body.Systems;
 using Content.Server.Discord.DiscordLink;
 using Content.Server.Players.RateLimiting;
 using Content.Server.Preferences.Managers;
@@ -343,6 +344,9 @@ internal sealed partial class ChatManager : IChatManager
 
     public void ChatMessageToOne(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, INetChannel client, Color? colorOverride = null, bool recordReplay = false, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
     {
+        if (!CanHear(channel, client, source))
+            return;
+
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
         user?.AddEntity(netSource);
@@ -365,6 +369,9 @@ internal sealed partial class ChatManager : IChatManager
 
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
     {
+        if ((channel & (ChatChannel.Local | ChatChannel.Whisper | ChatChannel.Radio)) != 0)
+            clients = clients.Where(client => CanHear(channel, client, source)).ToList();
+
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
         user?.AddEntity(netSource);
@@ -435,6 +442,24 @@ internal sealed partial class ChatManager : IChatManager
         }
 
         return isOverLength;
+    }
+
+    /// <summary>
+    /// Whether a recipient can receive a message delivered through hearing. This catches
+    /// direct deliveries (radio headsets, announcements, prayer messages) that bypass
+    /// ChatSystem. Emotes intentionally stay visible without ears.
+    /// </summary>
+    private bool CanHear(ChatChannel channel, INetChannel client, EntityUid source)
+    {
+        if ((channel & (ChatChannel.Local | ChatChannel.Whisper | ChatChannel.Radio)) == 0)
+            return true;
+
+        if (!_player.TryGetSessionByChannel(client, out var session)
+            || session.AttachedEntity is not { } listener
+            || listener == source)
+            return true;
+
+        return _entityManager.System<EarsSystem>().CanHear(listener);
     }
 
     #endregion

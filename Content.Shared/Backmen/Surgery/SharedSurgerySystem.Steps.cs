@@ -1156,6 +1156,15 @@ public abstract partial class SharedSurgerySystem
             return;
         }
 
+        if (ent.Comp.TraumaType == TraumaType.OrganDamage)
+        {
+            // Wound trauma entities can be gone after surface healing while an organ is still damaged.
+            if (_trauma.HasWoundableTrauma(args.Part, TraumaType.OrganDamage)
+                || _body.GetOrgansForWoundable(args.Part).Any(organ => organ.Component.OrganIntegrity < organ.Component.IntegrityCap))
+                args.Cancelled = true;
+            return;
+        }
+
         if (_trauma.HasWoundableTrauma(args.Part, ent.Comp.TraumaType))
             args.Cancelled = true;
     }

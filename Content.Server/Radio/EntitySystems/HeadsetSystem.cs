@@ -1,3 +1,4 @@
+using Content.Server.Backmen.Body.Systems;
 using Content.Server.Backmen.Language;
 using Content.Server.Corvax.TTS;
 using Content.Shared.Chat;
@@ -15,6 +16,7 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
     [Dependency] private INetManager _netMan = default!;
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private LanguageSystem _language = default!; // backmen
+    [Dependency] private EarsSystem _ears = default!;
 
     public override void Initialize()
     {
@@ -120,6 +122,9 @@ public sealed partial class HeadsetSystem : SharedHeadsetSystem
 
         if (TryComp(parent, out ActorComponent? actor))
         {
+            if (parent != args.MessageSource && !_ears.CanHear(parent))
+                return;
+
             // start-backmen: language
             var msg = args.ChatMsg;
             if (args is { Language: not null, LanguageObfuscatedChatMsg: not null }

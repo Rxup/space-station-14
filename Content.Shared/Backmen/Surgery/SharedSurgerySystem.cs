@@ -379,9 +379,12 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
         // inverted = not cancelled (no trauma present), not inverted = cancelled (trauma present)
         args.Cancelled = !ent.Comp.Inverted;
-        // BoneDamage trauma entities are cleaned up with wounds; bone integrity may still be damaged.
+        // BoneDamage and OrganDamage trauma entities are cleaned up with wounds; bone/organ
+        // integrity may still be damaged after the associated trauma has gone away.
         var traumaPresent = _trauma.HasWoundableTrauma(args.Part, ent.Comp.TraumaType)
-            || ent.Comp.TraumaType == TraumaType.BoneDamage && _trauma.HasWoundableBoneDamage(args.Part);
+            || ent.Comp.TraumaType == TraumaType.BoneDamage && _trauma.HasWoundableBoneDamage(args.Part)
+            || ent.Comp.TraumaType == TraumaType.OrganDamage
+               && _body.GetOrgansForWoundable(args.Part).Any(organ => organ.Component.OrganIntegrity < organ.Component.IntegrityCap);
         if (traumaPresent)
             args.Cancelled = ent.Comp.Inverted;
         // if trauma is present and inverted - cancelled; if trauma is NOT present and inverted - not cancelled

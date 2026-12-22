@@ -79,6 +79,10 @@
   id: StatusEffectMuted
 
 - type: entity
+  parent: [ MutedStatusEffectBase, MobStatusEffectDebuff ]
+  id: StatusEffectNoTongue
+
+- type: entity
   parent: MutedStatusEffectBase
   id: StatusEffectMimeMuted
   components:

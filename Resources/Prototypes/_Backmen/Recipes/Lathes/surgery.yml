@@ -86,6 +86,20 @@
     Biomass: 10
 
 - type: latheRecipe
+  id: SynthEars
+  result: BioSynthEars
+  completetime: 15
+  materials:
+    Biomass: 5
+
+- type: latheRecipe
+  id: SynthTongue
+  result: BioSynthTongue
+  completetime: 15
+  materials:
+    Biomass: 5
+
+- type: latheRecipe
   id: SynthLeftArm
   result: BioSynthLeftArm
   completetime: 30

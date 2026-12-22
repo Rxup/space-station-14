@@ -648,6 +648,18 @@
 
 - type: entity
   parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertEars
+  name: Add ears
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertTongue
+  name: Add tongue
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: SurgeryStepInsertOrgan
   id: SurgeryStepInsertHeart
   name: Add heart
   categories: [ HideSpawnMenu ]
