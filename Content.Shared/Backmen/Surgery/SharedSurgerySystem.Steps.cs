@@ -1344,6 +1344,8 @@ public abstract partial class SharedSurgerySystem
         {
             BreakOnMove = true,
             CancelDuplicate = true,
+            // Cancel a lingering auto-repeated step, but still start this step.
+            BlockDuplicate = false,
             DuplicateCondition = DuplicateConditions.SameEvent,
             NeedHand = true,
             BreakOnHandChange = true,

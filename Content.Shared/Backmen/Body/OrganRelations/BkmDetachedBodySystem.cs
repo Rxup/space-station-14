@@ -197,6 +197,12 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
         if (args.Container.ID != BodyComponent.ContainerID)
             return;
 
+        // A destroyed bundle reaches organ-trauma processing before it can eject its brain.
+        // Protect brains as soon as they enter a detached bundle, so a large hit cannot
+        // destroy the preserved brain before GibDetachedBundle has a chance to save it.
+        if (_net.IsServer && HasComp<BrainComponent>(args.Entity))
+            EnsureComp<BkmDetachedBrainProtectionComponent>(args.Entity);
+
         if (!_net.IsServer || ent.Comp.RootOrgan != null)
             return;
 

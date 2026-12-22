@@ -30,6 +30,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Medical.Surgery.Conditions;
 using Content.Shared.Standing;
 using Content.Shared.Storage;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.UnitTesting.Pool;
@@ -69,6 +70,8 @@ public sealed class SurgeryMechanicsTest : GameTest
             // asphyxiate during longer operation chains and drop their tools.
             entMan.RemoveComponent<RespiratorComponent>(setup.Surgeon);
             entMan.RemoveComponent<RespiratorComponent>(setup.Patient);
+            // The same vacuum also causes cold burns, which keep the burn-tending step alive.
+            entMan.RemoveComponent<TemperatureDamageComponent>(setup.Patient);
             entMan.EnsureComponent<SanitizedComponent>(setup.Surgeon);
 
             Assert.That(

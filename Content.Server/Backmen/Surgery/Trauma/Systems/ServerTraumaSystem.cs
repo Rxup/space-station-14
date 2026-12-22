@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Shared.Backmen.Body;
+using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -307,8 +308,11 @@ public sealed class ServerTraumaSystem : TraumaSystem
 
     private EntityUid? PickOrganForTrauma(EntityUid woundable)
     {
+        // Detached-bundle brains get protection before a large hit rolls trauma, so keep them
+        // out of the organ-trauma pool until the bundle can eject them intact.
         var organs = Body.GetOrgansForWoundable(woundable)
-            .Where(organ => organ.Component.OrganSeverity != OrganSeverity.Destroyed)
+            .Where(organ => organ.Component.OrganSeverity != OrganSeverity.Destroyed
+                && !HasComp<BkmDetachedBrainProtectionComponent>(organ.Id))
             .ToList();
         if (organs.Count == 0)
             return null;

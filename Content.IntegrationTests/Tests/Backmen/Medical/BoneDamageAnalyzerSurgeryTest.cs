@@ -10,8 +10,10 @@ using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
+using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -205,6 +207,9 @@ public sealed class BoneDamageAnalyzerSurgeryTest : GameTest
             var entMan = Server.EntMan;
             var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
             var bodySys = entMan.System<BkmBodySharedSystem>();
+            // Isolate the wound system's CanHealAfter gate from unrelated species regen and ambient cold.
+            entMan.RemoveComponent<PassiveDamageComponent>(human);
+            entMan.RemoveComponent<TemperatureDamageComponent>(human);
             Assert.That(
                 bodySys.TryGetWoundableTargetByType(human, BodyPartType.Chest, null, out chest),
                 Is.True);
