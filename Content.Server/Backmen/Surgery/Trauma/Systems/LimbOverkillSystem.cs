@@ -30,7 +30,7 @@ namespace Content.Server.Backmen.Surgery.Trauma.Systems;
 /// <see cref="WoundSystem"/> already owns <see cref="WoundableComponent"/> + <see cref="WoundsChangedEvent"/>.
 /// </para>
 /// </remarks>
-public sealed class LimbOverkillSystem : EntitySystem
+public sealed partial class LimbOverkillSystem : EntitySystem
 {
     /// <summary>
     /// A single hit must deal at least this multiple of the limb's integrity cap to tear it off.
@@ -38,9 +38,9 @@ public sealed class LimbOverkillSystem : EntitySystem
     /// </summary>
     public const float OverkillIntegrityMultiplier = 1.3f;
 
-    [Dependency] private readonly WoundSystem _wounds = default!;
-    [Dependency] private readonly BkmBodySharedSystem _body = default!;
-    [Dependency] private readonly SharedContainerSystem _containers = default!;
+    [Dependency] private WoundSystem _wounds = default!;
+    [Dependency] private BkmBodySharedSystem _body = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
 
     /// <summary>
     /// Limbs currently being severed, to guarantee a re-entrant event cannot amputate twice.
