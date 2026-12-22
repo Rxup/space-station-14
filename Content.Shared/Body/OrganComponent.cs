@@ -22,6 +22,6 @@ public sealed partial class OrganComponent : Component, ISurgeryToolComponent
     /// <summary>
     /// What kind of organ is this, if any
     /// </summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public ProtoId<OrganCategoryPrototype>? Category;
 }

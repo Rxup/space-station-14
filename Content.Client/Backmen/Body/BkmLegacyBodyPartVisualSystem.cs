@@ -169,8 +169,7 @@ public sealed partial class BkmLegacyBodyPartVisualSystem : EntitySystem
 
     private bool TryResolveProfile(Entity<BodyPartComponent> ent, ApplyOrganProfileDataEvent args, out OrganProfileData profile)
     {
-        // OrganComponent.Category is not networked, so on the client this only matches where the
-        // prototype or base event provides the profile.
+        // Category is networked, so runtime-attached legacy limbs can match their body profile.
         if (TryComp<OrganComponent>(ent, out var organ)
             && organ.Category is { } category
             && args.Profiles is { } byCategory

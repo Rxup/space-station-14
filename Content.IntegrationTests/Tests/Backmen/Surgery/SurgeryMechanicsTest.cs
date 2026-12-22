@@ -511,6 +511,83 @@ public sealed class SurgeryMechanicsTest : GameTest
     }
 
     [Test]
+    public async Task PizzaArm_AttachesAndCompletesSurgery()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "PizzaLeftArm");
+
+        await Server.WaitPost(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+            Assert.That(bodySys.RemoveOrgan(hand), Is.True);
+            Assert.That(bodySys.RemoveOrgan(arm), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftArm"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True,
+                "Pizza arm should be attached.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(arm).EntityPrototype?.ID,
+                Is.EqualTo("PizzaLeftArm"));
+            Assert.That(entMan.HasComponent<OrganComponent>(arm), Is.True,
+                "Attached pizza arm must have an organ component.");
+            Assert.That(entMan.HasComponent<OrganReattachedComponent>(arm), Is.False,
+                "Affix step should clear the reattached flag on the pizza arm.");
+        });
+    }
+
+    [Test]
+    public async Task CyberneticLeg_AttachesAndCompletesSurgery()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "SpeedLeftLeg");
+
+        await Server.WaitPost(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Foot, BodyPartSymmetry.Left, out var foot), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Leg, BodyPartSymmetry.Left, out var leg), Is.True);
+            Assert.That(bodySys.RemoveOrgan(foot), Is.True);
+            Assert.That(bodySys.RemoveOrgan(leg), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryAttachLeftLeg"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Leg, BodyPartSymmetry.Left, out var leg), Is.True,
+                "Cybernetic leg should be attached.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(leg).EntityPrototype?.ID,
+                Is.EqualTo("SpeedLeftLeg"));
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Foot, BodyPartSymmetry.Left, out var foot), Is.True,
+                "GenerateChildPart should create the cybernetic foot.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(foot).EntityPrototype?.ID,
+                Is.EqualTo("LeftFootCybernetic"));
+            Assert.That(entMan.HasComponent<OrganReattachedComponent>(leg), Is.False,
+                "Affix step should clear the reattached flag on the cybernetic leg.");
+        });
+    }
+
+    [Test]
     public async Task MissingLeftHand_IsReattachableOnHumanoid()
     {
         var map = await Pair.CreateTestMap();
