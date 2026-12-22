@@ -45,12 +45,12 @@
     sprite: _Shitmed/Mobs/Aliens/Carps/carp_parts.rsi
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganCarp ]
-  id: OrganCarpTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganCarp ]
+  id: OrganCarpChest
   name: carp torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     state: torso
 
@@ -71,7 +71,7 @@
   - type: Body
   - type: InitialBody
     organs:
-      Torso: OrganCarpTorso
+      Chest: OrganCarpChest
       Head: OrganCarpHead
       Lungs: OrganSpaceAnimalLungs
       Heart: OrganSpaceAnimalHeart
@@ -138,12 +138,12 @@
     sprite: Mobs/Species/Human/parts.rsi
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganMobNpc ]
-  id: OrganMobNpcTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganMobNpc ]
+  id: OrganMobNpcChest
   name: npc torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     state: torso_m
 
@@ -255,7 +255,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganMobNpcTorso
+      Chest: OrganMobNpcChest
       LegLeft: OrganMobNpcLegLeft
       LegRight: OrganMobNpcLegRight
       FootLeft: OrganMobNpcFootLeft
@@ -273,7 +273,7 @@
   - type: Body
   - type: InitialBody
     organs:
-      Torso: OrganMobNpcTorso
+      Chest: OrganMobNpcChest
       Head: OrganMobNpcHead
       ArmLeft: OrganMobNpcArmLeft
       ArmRight: OrganMobNpcArmRight
@@ -303,12 +303,12 @@
     sprite: Backmen/Mobs/Species/Golem/cult.rsi
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganGolemCult ]
-  id: OrganGolemCultTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganGolemCult ]
+  id: OrganGolemCultChest
   name: golem torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     state: cultgolem_chest
   - type: Woundable
@@ -430,7 +430,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganGolemCultTorso
+      Chest: OrganGolemCultChest
       Head: OrganGolemCultHead
       ArmLeft: OrganGolemCultArmLeft
       ArmRight: OrganGolemCultArmRight
@@ -453,8 +453,8 @@
     sprite: _Shitmed/Mobs/Species/IPC/parts.rsi
 
 - type: entity
-  parent: [ OrganHumanTorso, OrganIPC ]
-  id: OrganIPCTorso
+  parent: [ OrganHumanChest, OrganIPC ]
+  id: OrganIPCChest
   components:
   - type: Woundable
     damageContainer: Silicon
@@ -562,7 +562,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganIPCTorso
+      Chest: OrganIPCChest
       Head: OrganIPCHead
       ArmLeft: OrganIPCArmLeft
       ArmRight: OrganIPCArmRight
@@ -587,12 +587,12 @@
     damageModifierSet: Metallic
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganDrone ]
-  id: OrganDroneTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganDrone ]
+  id: OrganDroneChest
   name: drone torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     sprite: Mobs/Species/Terminator/parts.rsi
     state: chest_m
@@ -634,7 +634,7 @@
   - type: Body
   - type: InitialBody
     organs:
-      Torso: OrganDroneTorso
+      Chest: OrganDroneChest
       HandLeft: OrganDroneHandLeft
       HandRight: OrganDroneHandRight
 
@@ -650,12 +650,12 @@
     sprite: Mobs/Animals/monkey.rsi
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganMouseOps ]
-  id: OrganMouseOpsTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganMouseOps ]
+  id: OrganMouseOpsChest
   name: mouse ops torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     state: torso_m
 
@@ -731,7 +731,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganMouseOpsTorso
+      Chest: OrganMouseOpsChest
       ArmLeft: OrganMouseOpsArmLeft
       HandLeft: OrganMouseOpsHandLeft
       LegLeft: OrganMouseOpsLegLeft
@@ -756,12 +756,12 @@
     sprite: Mobs/Species/Reptilian/parts.rsi
 
 - type: entity
-  parent: [ OrganBase, OrganSurgeryTorso, OrganXenoTGMC ]
-  id: OrganXenoTGMCTorso
+  parent: [ OrganBase, OrganSurgeryChest, OrganXenoTGMC ]
+  id: OrganXenoTGMCChest
   name: xeno torso
   components:
   - type: Organ
-    category: Torso
+    category: Chest
   - type: Sprite
     state: torso_m
 
@@ -878,7 +878,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganXenoTGMCTorso
+      Chest: OrganXenoTGMCChest
       Head: OrganXenoTGMCHead
       ArmLeft: OrganXenoTGMCArmLeft
       ArmRight: OrganXenoTGMCArmRight
@@ -906,7 +906,7 @@
     requiredLegs: 2
   - type: InitialBody
     organs:
-      Torso: OrganHumanTorso
+      Chest: OrganHumanChest
       Head: OrganHumanHead
       ArmLeft: OrganHumanArmLeft
       ArmRight: OrganHumanArmRight

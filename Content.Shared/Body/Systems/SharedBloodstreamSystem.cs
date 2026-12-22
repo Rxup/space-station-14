@@ -244,9 +244,9 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
                 : 1f;
             missingBlood = Math.Clamp(missingBlood, 0f, 1f);
 
-            // Gentle near 90%, reaches full penalty only near lethal blood level.
+            // Gentle near 90%, reaches full penalty at the lethal blood level.
             var scaledMissing = missingBlood * missingBlood;
-            var consciousnessBuffer = consciousness.Cap - consciousness.Threshold;
+            var consciousnessBuffer = consciousness.Cap;
             consciousnessDamage = -consciousnessBuffer * scaledMissing;
         }
         // end-backmen: consciousness-bloodloss

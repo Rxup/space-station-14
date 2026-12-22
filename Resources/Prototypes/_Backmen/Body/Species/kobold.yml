@@ -43,7 +43,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganKoboldTorso
+      Chest: OrganKoboldChest
       Head: OrganKoboldHead
       ArmLeft: OrganKoboldArmLeft
       ArmRight: OrganKoboldArmRight
@@ -177,8 +177,8 @@
       group: Kobold
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganKoboldExternal ]
-  id: OrganKoboldTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganKoboldExternal ]
+  id: OrganKoboldChest
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganKoboldExternal ]

@@ -1,5 +1,6 @@
 rebell-surgery-body-map = КАРТА ТЕЛА
 rebell-surgery-bioscan = БИОСКАН
+rebell-surgery-damaged-organs = ПОВРЕЖДЕННЫЕ ОРГАНЫ
 rebell-surgery-select-part = Выберите часть тела
 rebell-surgery-procedures = ОПЕРАЦИИ
 rebell-surgery-protocol = ПРОТОКОЛ

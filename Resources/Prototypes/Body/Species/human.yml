@@ -73,7 +73,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganHumanTorso
+      Chest: OrganHumanChest # backmen: chest-organ
       Head: OrganHumanHead
       ArmLeft: OrganHumanArmLeft
       ArmRight: OrganHumanArmRight
@@ -159,8 +159,10 @@
       group: Human
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganHumanExternal ]
-  id: OrganHumanTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganHumanExternal ]
+  id: OrganHumanChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganHumanExternal ]

@@ -45,7 +45,9 @@ markings-category-Overlay = Наложение
 
 # Categories
 
-markings-organ-Torso = Туловище
+# start-backmen: chest-organ
+markings-organ-Chest = Грудь
+# end-backmen: chest-organ
 markings-organ-Head = Голова
 markings-organ-ArmLeft = Левая рука
 markings-organ-ArmRight = Правая рука

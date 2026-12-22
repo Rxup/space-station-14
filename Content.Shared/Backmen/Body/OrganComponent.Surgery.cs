@@ -33,6 +33,12 @@ public sealed partial class OrganComponent
     [DataField, AutoNetworkedField, ViewVariables(VVAccess.ReadWrite)]
     public FixedPoint2 OrganRegenerationRate = 0;
 
+    /// <summary>
+    /// Server-side time accumulator for per-second organ regeneration.
+    /// </summary>
+    [ViewVariables]
+    public float RegenerationAccumulated;
+
     [DataField, AlwaysPushInheritance]
     public string SlotId = "";
 

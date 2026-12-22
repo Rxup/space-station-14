@@ -193768,7 +193768,7 @@ entities:
       canCollide: False
     - type: InsideEntityStorage
       storage: 159
-- proto: OrganArachnidTorso
+- proto: OrganArachnidChest
   entities:
   - uid: 28266
     components:
@@ -193957,7 +193957,7 @@ entities:
     - type: Transform
       parent: 2
       pos: 65.5,-50.5
-- proto: OrganSkeletonPersonTorso
+- proto: OrganSkeletonPersonChest
   entities:
   - uid: 28289
     components:

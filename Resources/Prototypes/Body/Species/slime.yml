@@ -69,7 +69,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganSlimePersonTorso
+      Chest: OrganSlimePersonChest # backmen: chest-organ
       Head: OrganSlimePersonHead
       ArmLeft: OrganSlimePersonArmLeft
       ArmRight: OrganSlimePersonArmRight
@@ -231,8 +231,10 @@
       group: Slime
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganSlimePersonExternal ]
-  id: OrganSlimePersonTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganSlimePersonExternal ]
+  id: OrganSlimePersonChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHead, OrganSlimePersonExternal ]

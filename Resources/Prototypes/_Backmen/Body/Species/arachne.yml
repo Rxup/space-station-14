@@ -94,7 +94,7 @@
       visible: false
   - type: InitialBody
     organs:
-      Torso: OrganHumanTorso
+      Chest: OrganHumanChest
       Head: OrganHumanHead
       ArmLeft: OrganArachneClassicArmLeft
       ArmRight: OrganArachneClassicArmRight
@@ -121,7 +121,7 @@
       Liver: OrganHumanLiver
       Kidneys: OrganHumanKidneys
     relationships:
-      Torso:
+      Chest:
       - Head
       - ArmLeft
       - ArmRight

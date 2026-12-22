@@ -1,0 +1,64 @@
+# Minimal first slice of the Backmen SurgeryGraph.
+# Only guide-compatible actions from Content.Shared.Backmen.Surgery.Graph are used.
+
+- type: constructionGraph
+  id: SurgeryGraph
+  start: Base
+  graph:
+  - node: Base
+    edges:
+    - to: OpenIncision
+      steps:
+      - tool: Incising
+        doAfter: 1
+      completed:
+      # Short type name resolves to Content.Shared.Backmen.Surgery.Graph.AddWound.
+      - !type:AddWound
+        wound: Slash
+        damages:
+          types:
+            Slash: 10
+        part: Chest
+
+  - node: OpenIncision
+    edges:
+    - to: ClampedBleeders
+      steps:
+      - tool: Clamping
+        doAfter: 1
+      completed:
+      - !type:AddWound
+        wound: Blunt
+        damages:
+          types:
+            Blunt: 5
+        part: Chest
+    - to: Base
+      steps:
+      - tool: Cauterizing
+        doAfter: 1
+
+  - node: ClampedBleeders
+    edges:
+    - to: Base
+      steps:
+      - tool: Cauterizing
+        doAfter: 1
+    - to: RetractedIncision
+      steps:
+      - tool: Retracting
+        doAfter: 1
+      completed:
+      - !type:AddWound
+        wound: Blunt
+        damages:
+          types:
+            Blunt: 5
+        part: Chest
+
+  - node: RetractedIncision
+    edges:
+    - to: Base
+      steps:
+      - tool: Cauterizing
+        doAfter: 1

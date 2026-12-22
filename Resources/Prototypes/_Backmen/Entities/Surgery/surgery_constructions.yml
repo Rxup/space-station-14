@@ -1,0 +1,35 @@
+# Hidden guide entries for the SurgeryGraph UI.
+# Category must match SurgeryGuideTargetComponent.Category (defaults to "Surgery").
+
+- type: construction
+  id: SurgeryGuideOpenIncision
+  graph: SurgeryGraph
+  startNode: Base
+  targetNode: OpenIncision
+  category: Surgery
+  objectType: NodeToNode
+  hide: true
+  name: construction-surgery-guide-open-incision
+  description: construction-surgery-guide-open-incision-desc
+
+- type: construction
+  id: SurgeryGuideClampBleeders
+  graph: SurgeryGraph
+  startNode: Base
+  targetNode: ClampedBleeders
+  category: Surgery
+  objectType: NodeToNode
+  hide: true
+  name: construction-surgery-guide-clamp-bleeders
+  description: construction-surgery-guide-clamp-bleeders-desc
+
+- type: construction
+  id: SurgeryGuideRetractIncision
+  graph: SurgeryGraph
+  startNode: Base
+  targetNode: RetractedIncision
+  category: Surgery
+  objectType: NodeToNode
+  hide: true
+  name: construction-surgery-guide-retract-incision
+  description: construction-surgery-guide-retract-incision-desc

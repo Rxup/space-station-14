@@ -110,18 +110,37 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         if (!_timing.IsFirstTimePredicted)
             return;
 
-        if (args.Cancelled
-            || args.Handled
-            || args.Target is not { } target
-            || !IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User, out var surgery, out var part, out var step)
-            || !PreviousStepsComplete(ent, part, surgery, args.Step)
-            || !CanPerformStep(args.User, ent, part, step, false))
+        if (args.Cancelled || args.Handled || args.Target is not { } target)
         {
-            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery.");
+            if (args.Cancelled)
+                RefreshUI(ent);
+
+            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (cancelled={args.Cancelled}, handled={args.Handled}).");
             return;
         }
 
-        args.Repeat = (HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery));
+        var surgeryValid = IsSurgeryValid(ent, target, args.Surgery, args.Step, args.User,
+            out var surgery, out var part, out var step);
+        var previousStepsComplete = surgeryValid && PreviousStepsComplete(ent, part, surgery, args.Step);
+        var canPerformStep = previousStepsComplete && CanPerformStep(args.User, ent, part, step, false);
+        if (!surgeryValid || !previousStepsComplete || !canPerformStep)
+        {
+            var previousStepDetails = "";
+            if (surgeryValid && !previousStepsComplete)
+            {
+                var currentStep = args.Step;
+                var failedPreviousSteps = surgery.Comp.Steps
+                    .TakeWhile(surgeryStep => surgeryStep != currentStep)
+                    .Where(surgeryStep => !IsStepComplete(ent, part, surgeryStep, surgery));
+                previousStepDetails = $", failedPreviousSteps=[{string.Join(", ", failedPreviousSteps)}]";
+            }
+
+            Log.Warning($"{ToPrettyString(args.User)} tried to start invalid surgery (surgeryValid={surgeryValid}, previousStepsComplete={previousStepsComplete}, canPerformStep={canPerformStep}{previousStepDetails}).");
+            return;
+        }
+
+        RememberSurgeryTarget(ent.Owner, surgery.Owner, part);
+
         var ev = new SurgeryStepEvent(args.User, ent, part, GetTools(args.User), surgery);
         RaiseLocalEvent(step, ref ev);
 
@@ -137,6 +156,9 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             RaiseLocalEvent(step, ref damageEv);
         }
 
+        // Evaluate repeatability after the step has applied its effect; otherwise the final
+        // repair click schedules a redundant repeat that can block the next step.
+        args.Repeat = HasComp<SurgeryRepeatableStepComponent>(step) && !IsStepComplete(ent, part, args.Step, surgery);
         RefreshUI(ent);
     }
 
@@ -215,15 +237,30 @@ public abstract partial class SharedSurgerySystem : EntitySystem
     {
         var valid = false;
 
-        if (TryComp<BodyPartComponent>(args.Part, out var part))
+        // Nubody organ identity is authoritative. Reattached limbs may still carry a legacy
+        // BodyPartComponent with stale PartType/Symmetry that must not override Organ.Category.
+        if (TryComp<OrganComponent>(args.Part, out var organ))
         {
+            if (organ.Body != args.Body)
+            {
+                args.Cancelled = true;
+                return;
+            }
+
+            valid = _targeting.MatchesBodyPartType(args.Part, ent.Comp.Part, ent.Comp.Symmetry);
+        }
+        else if (TryComp<BodyPartComponent>(args.Part, out var part))
+        {
+            // Legacy bodies/items without an OrganComponent.
+            if (part.Body != args.Body)
+            {
+                args.Cancelled = true;
+                return;
+            }
+
             var typeMatch = part.PartType == ent.Comp.Part;
             var symmetryMatch = ent.Comp.Symmetry == null || part.Symmetry == ent.Comp.Symmetry;
             valid = typeMatch && symmetryMatch;
-        }
-        else if (TryComp<OrganComponent>(args.Part, out var organ) && organ.Body == args.Body)
-        {
-            valid = _targeting.MatchesBodyPartType(args.Part, ent.Comp.Part, ent.Comp.Symmetry);
         }
         else
         {
@@ -261,7 +298,7 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnPartRemovedConditionValid(Entity<SurgeryPartRemovedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!_body.BodyExpectsReattachPart(args.Body, ent.Comp.Part, ent.Comp.Symmetry))
+        if (!_body.BodyExpectsReattachPart(args.Body, ent.Comp.Part, ent.Comp.Symmetry, ent.Comp.Connection))
         {
             args.Cancelled = true;
             return;
@@ -403,7 +440,26 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         if (_timing.IsFirstTimePredicted)
         {
             RaiseLocalEvent(stepEnt, ref ev);
-            RaiseLocalEvent(surgeryEntId, ref ev);
+
+            // Surgery-level conditions describe whether the operation may be started.
+            // Once the first step is complete (e.g. the incision is open), later steps
+            // must still be able to finish after the condition changes, such as the last
+            // wound being repaired before the final sealing step. They must nevertheless
+            // stay on a target part on which the first step was actually completed.
+            var firstStep = surgeryComp.Steps.FirstOrDefault() == stepId;
+            var targetTracked = TryComp<SurgeryTargetComponent>(body, out var target) &&
+                                target.SurgeryTargetParts.TryGetValue(surgeryEntId, out var surgeryTargets) &&
+                                surgeryTargets.Contains(targetPart);
+
+            if (firstStep
+                || !targetTracked && PreviousStepsComplete(body, targetPart, (surgeryEntId, surgeryComp), stepId))
+            {
+                RaiseLocalEvent(surgeryEntId, ref ev);
+            }
+            else if (!targetTracked)
+            {
+                ev.Cancelled = true;
+            }
         }
 
         if (ev.Cancelled)
@@ -415,11 +471,26 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         return true;
     }
 
+    private void RememberSurgeryTarget(EntityUid body, EntityUid surgery, EntityUid part)
+    {
+        if (!TryComp<SurgeryTargetComponent>(body, out var target))
+            return;
+
+        if (!target.SurgeryTargetParts.TryGetValue(surgery, out var targets))
+        {
+            targets = new HashSet<EntityUid>();
+            target.SurgeryTargetParts[surgery] = targets;
+        }
+
+        targets.Add(part);
+    }
+
     protected bool IsValidSurgeryTarget(EntityUid targetPart)
     {
-        return HasComp<BodyPartComponent>(targetPart)
-            || HasComp<OrganComponent>(targetPart)
-            || HasComp<BodyComponent>(targetPart);
+        // All live surgery target paths resolve external organ entities (or legacy BodyPart items);
+        // the body itself is never a surgery target.
+        return HasComp<OrganComponent>(targetPart)
+            || HasComp<BodyPartComponent>(targetPart);
     }
 
     public EntityUid? GetSingleton(EntProtoId surgeryOrStep)

@@ -72,7 +72,9 @@ mood-effect-GotSavedLife = Мою жизнь спасли! Моя вера в л
 mood-effect-NukeopsFocused = Я должен взорвать станцию любой ценой, даже ценой своей жизни.
 mood-effect-SurgeryNoLeg = Я не чувствую своей ноги!
 mood-effect-SurgeryNoHand = Я не чувствую своей руки!
-mood-effect-SurgeryNoTorso = Я не чувствую своего тела!
+# start-backmen: chest-organ
+mood-effect-SurgeryNoChest = Я не чувствую своего тела!
+# end-backmen: chest-organ
 mood-effect-SurgeryPain = В моём теле проводят операцию, я чувствую сильнейшую боль!
 mood-effect-SpaceDrugsBenefit = Я так... Расслаблен...
 mood-effect-SpaceDrugsWithdrawal = Я снова хочу расплыться в удовольствии и окунуться в Космический Мираж!

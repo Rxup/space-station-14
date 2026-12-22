@@ -101,9 +101,9 @@ public sealed class GraftArachneRejuvenateTest : GameTest
         Assert.That(bodySys.BodyHasArachneOrgan(body), Is.True, $"{phase}: body should have arachne graft organs.");
 
         Assert.That(
-            organBody.TryGetOrganByCategory((body, bodyComp), "Torso", out _),
+            organBody.TryGetOrganByCategory((body, bodyComp), "Chest", out _),
             Is.True,
-            $"{phase}: torso must remain.");
+            $"{phase}: chest must remain.");
 
         Assert.That(
             organBody.TryGetOrganByCategory((body, bodyComp), "ArachneAbdomen", out _),
@@ -199,7 +199,7 @@ public sealed class GraftArachneRejuvenateTest : GameTest
             var organBody = Server.EntMan.System<BodySystem>();
 
             var human = Server.EntMan.SpawnEntity("MobHuman", map.MapCoords);
-            // Flat external organs (Torso/Head) but no VisualBodyComponent — unlike layered humanoids.
+            // Flat external organs (Chest/Head) but no VisualBodyComponent — unlike layered humanoids.
             var npc = Server.EntMan.SpawnEntity("MobCarp", map.MapCoords);
 
             Assert.That(bodySys.BodySupportsArachneGraft(human), Is.True);
@@ -208,7 +208,7 @@ public sealed class GraftArachneRejuvenateTest : GameTest
             Assert.That(Server.EntMan.TryGetComponent(npc, out BodyComponent? npcBody), Is.True);
             var legCountBefore = npcBody!.LegEntities.Count;
             Assert.That(
-                organBody.TryGetOrganByCategory((npc, npcBody), "Torso", out var torsoBefore),
+                organBody.TryGetOrganByCategory((npc, npcBody), "Chest", out var chestBefore),
                 Is.True);
 
             GraftArachne(Server.EntMan, npc);
@@ -216,9 +216,9 @@ public sealed class GraftArachneRejuvenateTest : GameTest
             Assert.That(bodySys.BodyHasArachneOrgan(npc), Is.False);
             Assert.That(npcBody.LegEntities.Count, Is.EqualTo(legCountBefore));
             Assert.That(
-                organBody.TryGetOrganByCategory((npc, npcBody), "Torso", out var torsoAfter),
+                organBody.TryGetOrganByCategory((npc, npcBody), "Chest", out var chestAfter),
                 Is.True);
-            Assert.That(torsoAfter, Is.EqualTo(torsoBefore));
+            Assert.That(chestAfter, Is.EqualTo(chestBefore));
             Assert.That(
                 organBody.TryGetOrganByCategory((npc, npcBody), "ArachneAbdomen", out _),
                 Is.False);

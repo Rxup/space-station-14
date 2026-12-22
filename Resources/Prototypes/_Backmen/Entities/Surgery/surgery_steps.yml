@@ -492,6 +492,8 @@
     - type: Cautery
     remove:
     - type: IncisionOpen
+    preserveIncisionOpenWhenRetracted: true
+    tendWoundSealMarker: true
     duration: 2
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi
@@ -517,6 +519,7 @@
     - type: Stitches
     remove:
     - type: IncisionOpen
+    preserveIncisionOpenWhenRetracted: true
     duration: 8
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/stitches.rsi

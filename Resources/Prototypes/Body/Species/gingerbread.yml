@@ -23,7 +23,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganGingerbreadTorso
+      Chest: OrganGingerbreadChest # backmen: chest-organ
       Head: OrganGingerbreadHead
       ArmLeft: OrganGingerbreadArmLeft
       ArmRight: OrganGingerbreadArmRight
@@ -118,8 +118,10 @@
       group: None
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganGingerbreadExternal ]
-  id: OrganGingerbreadTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChest, OrganGingerbreadExternal ]
+  id: OrganGingerbreadChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHead, OrganGingerbreadExternal ]

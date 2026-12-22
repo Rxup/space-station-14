@@ -21,6 +21,7 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
     [Dependency] private EntityQuery<HandsComponent> _handsQuery = default!;
 
     private DoAfter[] _doAfters = Array.Empty<DoAfter>();
+    private readonly List<EntityUid> _activeDoAfterUsers = new(); // backmen: doafter-snapshot
 
     public override void Update(float frameTime)
     {
@@ -28,9 +29,21 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
 
         var time = GameTiming.CurTime;
 
+        // start-backmen: doafter-snapshot
+        // Snapshot the users before running do-after events: a completed do-after can start
+        // another do-after (e.g. auto-standing when a patient wakes up), which modifies the
+        // ActiveDoAfterComponent query we are currently iterating.
+        _activeDoAfterUsers.Clear();
         var enumerator = EntityQueryEnumerator<ActiveDoAfterComponent, DoAfterComponent>();
-        while (enumerator.MoveNext(out var uid, out var active, out var comp))
+        while (enumerator.MoveNext(out var uid, out _, out _))
+            _activeDoAfterUsers.Add(uid);
+
+        foreach (var uid in _activeDoAfterUsers)
         {
+            if (!TryComp<ActiveDoAfterComponent>(uid, out var active)
+                || !TryComp<DoAfterComponent>(uid, out var comp))
+                continue;
+            // end-backmen: doafter-snapshot
 
             try
             {
@@ -81,6 +94,9 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
             }
 
         }
+        // start-backmen: doafter-snapshot
+        _activeDoAfterUsers.Clear();
+        // end-backmen: doafter-snapshot
     }
 
     protected void Update(

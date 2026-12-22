@@ -24,8 +24,8 @@
     sprite: Backmen/Mobs/Species/Harpy/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganHarpyExternal ]
-  id: OrganHarpyTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganHarpyExternal ]
+  id: OrganHarpyChest
   name: harpy torso
   components:
   - type: VisualOrganMarkings

@@ -51,7 +51,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganFelinidTorso
+      Chest: OrganFelinidChest
       Head: OrganFelinidHead
       ArmLeft: OrganFelinidArmLeft
       ArmRight: OrganFelinidArmRight

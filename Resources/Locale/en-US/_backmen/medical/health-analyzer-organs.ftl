@@ -1,6 +1,9 @@
 # start-backmen: organ-damage-alerts
-health-analyzer-window-organ-destroyed = [color=red]Damaged: {$organ}[/color]
+health-analyzer-window-organ-destroyed = [color=red]Destroyed: {$organ}[/color]
 health-analyzer-window-organ-damage-present = Organ damage is present in the body!
+health-analyzer-bioscan-title = BIOSCAN
+health-analyzer-window-organ-damaged-status = [color=orange]{ $organ } — { $percent }%[/color]
+health-analyzer-window-organ-destroyed-status = [color=red]{ $organ } — { $percent }% — DESTROYED[/color]
 
 organs-category-lungs = lungs
 organs-category-heart = heart

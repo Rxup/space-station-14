@@ -16,6 +16,9 @@ surgery-error-self-surgery = Вы не можете оперировать са�
 surgery-error-cannot-operate = Вы не можете проводить операции!
 surgery-error-cannot-be-operated-on = На них нельзя проводить операции!
 surgery-error-missing-attachable-part = Вам нужна нужная отделённая часть тела в руках!
+# start-backmen: destroyed-organ
+surgery-error-destroyed-organ = Уничтоженный орган нельзя пришить!
+# end-backmen: destroyed-organ
 surgery-ui-part-missing = { $part } (отсутствует)
 surgery-ui-part-missing-arachne-abdomen = паучье брюшко (отсутствует)
 surgery-ui-part-missing-arachne-front = паучья головогрудь (отсутствует)

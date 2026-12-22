@@ -55,7 +55,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganDemonTorso
+      Chest: OrganDemonChest
       Head: OrganDemonHead
       ArmLeft: OrganDemonArmLeft
       ArmRight: OrganDemonArmRight
@@ -185,8 +185,8 @@
     sprite: _ADT/Mobs/Demon/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganDemonExternal ]
-  id: OrganDemonTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganDemonExternal ]
+  id: OrganDemonChest
   components:
   - type: Sprite
     state: torso_m

@@ -62,7 +62,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganVulpkaninTorso
+      Chest: OrganVulpkaninChest # backmen: chest-organ
       Head: OrganVulpkaninHead
       ArmLeft: OrganVulpkaninArmLeft
       ArmRight: OrganVulpkaninArmRight
@@ -262,8 +262,10 @@
     sprite: Mobs/Species/Vulpkanin/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganVulpkaninExternal ]
-  id: OrganVulpkaninTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganVulpkaninExternal ]
+  id: OrganVulpkaninChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHead, OrganVulpkaninExternal ]

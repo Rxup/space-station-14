@@ -98,4 +98,7 @@ public enum ConstructionType
 {
     Structure,
     Item,
+    // start-backmen: surgery-guide
+    NodeToNode,
+    // end-backmen: surgery-guide
 }

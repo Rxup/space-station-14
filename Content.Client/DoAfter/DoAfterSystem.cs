@@ -99,7 +99,11 @@ public sealed partial class DoAfterSystem : SharedDoAfterSystem
             @event = candidateEvent;
             doAfter = candidate;
             var elapsed = time - doAfter.StartTime;
-            progress = (float) Math.Min(1, elapsed.TotalSeconds / doAfter.Args.Delay.TotalSeconds);
+            // start-backmen: doafter-progress-clamp
+            progress = doAfter.Args.Delay <= TimeSpan.Zero
+                ? 1f
+                : Math.Clamp((float) (elapsed / doAfter.Args.Delay), 0f, 1f);
+            // end-backmen: doafter-progress-clamp
 
             return true;
         }

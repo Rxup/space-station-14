@@ -43,7 +43,7 @@
     speciesId: arachnid
   - type: InitialBody
     organs:
-      Torso: OrganArachnidTorso
+      Chest: OrganArachnidChest # backmen: chest-organ
       Head: OrganArachnidHead
       ArmLeft: OrganArachnidArmLeft
       ArmRight: OrganArachnidArmRight
@@ -188,8 +188,10 @@
     sprite: Mobs/Species/Arachnid/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganArachnidExternal ]
-  id: OrganArachnidTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChest, OrganArachnidExternal ]
+  id: OrganArachnidChest
+  # end-backmen: chest-organ
   components:
   - type: VisualOrganMarkings
     markingData:

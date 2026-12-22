@@ -11,3 +11,31 @@
   toolName: tool-quality-advanced-prying-tool-name
   spawn: FireAxe
   icon: { sprite: Objects/Weapons/Melee/fireaxe.rsi, state: icon }
+
+- type: tool
+  id: Incising
+  name: tool-quality-incising-name
+  toolName: tool-quality-incising-tool-name
+  spawn: Scalpel
+  icon: { sprite: _Shitmed/Objects/Specific/Medical/Surgery/scalpel.rsi, state: scalpel }
+
+- type: tool
+  id: Clamping
+  name: tool-quality-clamping-name
+  toolName: tool-quality-clamping-tool-name
+  spawn: Hemostat
+  icon: { sprite: _Shitmed/Objects/Specific/Medical/Surgery/hemostat.rsi, state: hemostat }
+
+- type: tool
+  id: Retracting
+  name: tool-quality-retracting-name
+  toolName: tool-quality-retracting-tool-name
+  spawn: Retractor
+  icon: { sprite: _Shitmed/Objects/Specific/Medical/Surgery/retractor.rsi, state: retractor }
+
+- type: tool
+  id: Cauterizing
+  name: tool-quality-cauterizing-name
+  toolName: tool-quality-cauterizing-tool-name
+  spawn: Cautery
+  icon: { sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi, state: cautery }

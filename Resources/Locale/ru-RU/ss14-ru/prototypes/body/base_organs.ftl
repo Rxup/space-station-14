@@ -30,5 +30,7 @@ ent-OrganSpriteHumanInternal = { "" }
     .desc = { "" }
 ent-OrganBaseHeadSexed = { "" }
     .desc = { "" }
-ent-OrganBaseTorsoSexed = { "" }
+# start-backmen: chest-organ
+ent-OrganBaseChestSexed = { "" }
     .desc = { "" }
+# end-backmen: chest-organ

@@ -170,9 +170,17 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         // Alerts
 
+        // start-backmen: organ-damage-alerts
+        // This compact analyzer only renders destroyed-organ lines; do not show an empty
+        // alerts section for a merely damaged organ (the main analyzer shows those).
+        var hasDestroyedOrganAlert = state.OrganAlerts?.Any(alert => alert.Severity == OrganSeverity.Destroyed) == true;
+        // end-backmen: organ-damage-alerts
+
         var showAlerts = state.Unrevivable == true
             || state.Bleeding == true
-            || state.OrganAlerts is { Count: > 0 }
+            // start-backmen: organ-damage-alerts
+            || hasDestroyedOrganAlert
+            // end-backmen: organ-damage-alerts
             || state.BoneAlerts is { Count: > 0 }; // backmen: bone-damage-alerts
 
         AlertsDivider.Visible = showAlerts;

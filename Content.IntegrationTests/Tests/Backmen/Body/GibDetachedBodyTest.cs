@@ -65,7 +65,7 @@ public sealed class GibDetachedBodyTest : GameTest
     }
 
     [Test]
-    public async Task DestroyTorso_KeepsOrganInsideDetachedBundle()
+    public async Task DestroyChest_KeepsOrganInsideDetachedBundle()
     {
         var map = await Pair.CreateTestMap();
         NetEntity netPatient = default;
@@ -77,11 +77,11 @@ public sealed class GibDetachedBodyTest : GameTest
             var bodySys = Server.EntMan.System<BkmBodySystem>();
             var woundSys = Server.EntMan.System<WoundSystem>();
 
-            Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var torso));
+            Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest));
             Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Arm, BodyPartSymmetry.Left, out _));
-            var torsoWoundable = Server.EntMan.GetComponent<WoundableComponent>(torso);
+            var chestWoundable = Server.EntMan.GetComponent<WoundableComponent>(chest);
 
-            woundSys.DestroyWoundable(patient, torso, torsoWoundable);
+            woundSys.DestroyWoundable(patient, chest, chestWoundable);
         });
 
         await Server.WaitRunTicks(90);
@@ -89,9 +89,9 @@ public sealed class GibDetachedBodyTest : GameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(Server.EntMan.EntityExists(Server.EntMan.GetEntity(netPatient)), Is.False,
-                "An organless mob shell must be removed after violent torso gib.");
+                "An organless mob shell must be removed after violent chest gib.");
 
-            EntityUid torso = default;
+            EntityUid chest = default;
             EntityUid? bundle = null;
             EntityUid? leftArm = default;
             var query = Server.EntMan.EntityQueryEnumerator<BkmDetachedBodyComponent, BodyComponent>();
@@ -102,10 +102,10 @@ public sealed class GibDetachedBodyTest : GameTest
                     if (!Server.EntMan.TryGetComponent(organ, out OrganComponent? organComp) || organComp.Category is not { } category)
                         continue;
 
-                    if (category == "Torso")
+                    if (category == "Chest")
                     {
                         bundle = uid;
-                        torso = organ;
+                        chest = organ;
                     }
 
                     if (category == "ArmLeft")
@@ -113,8 +113,8 @@ public sealed class GibDetachedBodyTest : GameTest
                 }
             }
 
-            Assert.That(bundle, Is.Not.Null, "Torso destroy should create a detached bundle containing the torso organ.");
-            Assert.That(Server.EntMan.EntityExists(torso), Is.True, "Torso organ must survive inside the detached bundle.");
+            Assert.That(bundle, Is.Not.Null, "Chest destroy should create a detached bundle containing the chest organ.");
+            Assert.That(Server.EntMan.EntityExists(chest), Is.True, "Chest organ must survive inside the detached bundle.");
             Assert.That(leftArm, Is.Not.Null);
             Assert.That(Server.EntMan.EntityExists(leftArm.Value), Is.True, "Left arm should detach into its own bundle.");
 
@@ -125,10 +125,10 @@ public sealed class GibDetachedBodyTest : GameTest
             {
                 bundleCount++;
 
-                if (bundleBody.Organs?.Contains(torso) == true)
+                if (bundleBody.Organs?.Contains(chest) == true)
                 {
                     Assert.That(bundleBody.Organs?.Contains(leftArm.Value), Is.False,
-                        "Torso gib must not sweep external limbs into the chest bundle.");
+                        "Chest gib must not sweep external limbs into the chest bundle.");
                     continue;
                 }
 
@@ -139,7 +139,7 @@ public sealed class GibDetachedBodyTest : GameTest
             Assert.That(armBundle, Is.Not.Null, "Left arm should end up in a separate detached bundle.");
 
             Assert.That(bundleCount, Is.GreaterThan(1),
-                "Destroying the torso should scatter external parts into separate bundles.");
+                "Destroying the chest should scatter external parts into separate bundles.");
         });
     }
 

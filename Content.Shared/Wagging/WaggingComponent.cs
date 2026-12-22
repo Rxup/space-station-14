@@ -21,7 +21,7 @@ public sealed partial class WaggingComponent : Component
     public HumanoidVisualLayers Layer = HumanoidVisualLayers.Tail;
 
     [DataField]
-    public ProtoId<OrganCategoryPrototype> Organ = "Torso";
+    public ProtoId<OrganCategoryPrototype> Organ = "Chest"; // backmen: chest-organ
 
     /// <summary>
     /// Suffix to add to get the animated marking.

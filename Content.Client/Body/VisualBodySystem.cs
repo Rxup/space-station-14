@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client.Backmen.Body; // backmen: legacy-bodypart-visual
 using Content.Client.DisplacementMap;
 using Content.Shared.Body;
 using Content.Shared.CCVar;
@@ -27,6 +28,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
         SubscribeLocalEvent<VisualOrganComponent, OrganGotInsertedEvent>(OnOrganGotInserted);
         SubscribeLocalEvent<VisualOrganComponent, OrganGotRemovedEvent>(OnOrganGotRemoved);
         SubscribeLocalEvent<VisualOrganComponent, AfterAutoHandleStateEvent>(OnOrganState);
+        SubscribeLocalEvent<OrganComponent, AfterAutoHandleStateEvent>(OnOrganComponentState); // backmen: legacy-bodypart-visual
 
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotInsertedEvent>(OnMarkingsGotInserted);
         SubscribeLocalEvent<VisualOrganMarkingsComponent, OrganGotRemovedEvent>(OnMarkingsGotRemoved);
@@ -67,10 +69,28 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             return;
 
         ApplyVisual(ent, body);
+        // start-backmen: legacy-bodypart-visual
+        EntityManager.System<BkmLegacyBodyPartVisualSystem>().RefreshLegacyParts(body);
+        // end-backmen: legacy-bodypart-visual
     }
+
+    // start-backmen: legacy-bodypart-visual
+    private void OnOrganComponentState(Entity<OrganComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (ent.Comp.Body is not { } body || !TryComp<VisualOrganComponent>(ent, out var visual))
+            return;
+
+        ApplyVisual((ent.Owner, visual), body);
+    }
+    // end-backmen: legacy-bodypart-visual
 
     private void ApplyVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {
+        // start-backmen: legacy-bodypart-visual
+        if (!HasComp<SpriteComponent>(target))
+            return;
+        // end-backmen: legacy-bodypart-visual
+
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, true))
             return;
 
@@ -79,6 +99,11 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
 
     private void RemoveVisual(Entity<VisualOrganComponent> ent, EntityUid target)
     {
+        // start-backmen: legacy-bodypart-visual
+        if (!HasComp<SpriteComponent>(target))
+            return;
+        // end-backmen: legacy-bodypart-visual
+
         if (!_sprite.LayerMapTryGet(target, ent.Comp.Layer, out var index, true))
             return;
 

@@ -29,6 +29,10 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
         InitializeInitial();
     }
 
+    // start-backmen: legacy-bodypart-visual
+    public static Enum GetVisualOrganLayer(VisualOrganComponent visualOrgan) => visualOrgan.Layer;
+    // end-backmen: legacy-bodypart-visual
+
     private List<Marking> ResolveMarkings(List<Marking> markings, Color? skinColor, Color? eyeColor, Dictionary<Enum, MarkingsAppearance> appearances)
     {
         var ret = new List<Marking>();

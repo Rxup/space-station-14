@@ -26,11 +26,14 @@ public sealed partial class ToolComponent : Component
 /// Attempt event called *before* any do afters to see if the tool usage should succeed or not.
 /// Raised on both the tool and then target.
 /// </summary>
-public sealed class ToolUseAttemptEvent(EntityUid user, float fuel) : CancellableEntityEventArgs
+// start-backmen: surgery-guide
+public sealed class ToolUseAttemptEvent(EntityUid user, float fuel, EntityUid? target = null) : CancellableEntityEventArgs
 {
     public EntityUid User { get; } = user;
     public float Fuel = fuel;
+    public EntityUid? Target { get; } = target;
 }
+// end-backmen: surgery-guide
 
 /// <summary>
 /// Event raised on the user of a tool to see if they can actually use it.

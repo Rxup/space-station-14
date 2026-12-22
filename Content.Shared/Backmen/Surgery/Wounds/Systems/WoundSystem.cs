@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Damage;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
@@ -94,6 +95,20 @@ public abstract partial class WoundSystem : EntitySystem
     private void OnWoundableTerminating(Entity<WoundableComponent> ent, ref EntityTerminatingEvent args)
     {
         SanitizeWoundableReferences(ent.Owner, ent.Comp);
+
+        // Nubody external organs are linked through OrganRelations rather than containment.
+        // Surviving children must not keep a reference to the terminating parent: it would be
+        // serialized as a dangling EntityUid in WoundableComponent state.
+        foreach (var childUid in ent.Comp.ChildWoundables.ToArray())
+        {
+            if (TerminatingOrDeleted(childUid) || !WoundableQuery.TryComp(childUid, out var childWoundable))
+                continue;
+
+            if (childWoundable.ParentWoundable == ent.Owner)
+                DetachWoundableFromMissingParent(childUid, childWoundable);
+        }
+
+        ent.Comp.ChildWoundables.Clear();
 
         if (ent.Comp.ParentWoundable is not { } parentUid
             || !WoundableQuery.TryComp(parentUid, out var parentWoundable))
@@ -431,6 +446,11 @@ public abstract partial class WoundSystem : EntitySystem
         WoundableComponent parentWoundable,
         WoundableComponent childWoundable)
     {
+        // Legacy container insertion and nubody organ relations can both report the same link.
+        if (childWoundable.ParentWoundable == parentEntity
+            && parentWoundable.ChildWoundables.Contains(childEntity))
+            return;
+
         parentWoundable.ChildWoundables.Add(childEntity);
         childWoundable.ParentWoundable = parentEntity;
         childWoundable.RootWoundable = parentWoundable.RootWoundable;
@@ -463,6 +483,10 @@ public abstract partial class WoundSystem : EntitySystem
         WoundableComponent parentWoundable,
         WoundableComponent childWoundable)
     {
+        if (childWoundable.ParentWoundable != parentEntity
+            && !parentWoundable.ChildWoundables.Contains(childEntity))
+            return;
+
         var removedFromParent = parentWoundable.ChildWoundables.Remove(childEntity);
 
         if (TerminatingOrDeleted(childEntity) || TerminatingOrDeleted(parentEntity))
@@ -518,7 +542,7 @@ public abstract partial class WoundSystem : EntitySystem
             {
                 Trauma.TrySetOrganDamageModifier(
                     organ.Id,
-                    organ.Component.OrganIntegrity * 100,
+                    organ.Component.IntegrityCap * 100,
                     woundable,
                     WoundableDestroyalIdentifier,
                     organ.Component);
@@ -526,6 +550,11 @@ public abstract partial class WoundSystem : EntitySystem
 
             if (TerminatingOrDeleted(organ.Id))
                 continue;
+
+            // Organs torn out of a destroyed woundable are ruined, not reusable donors.
+            // Preserved brains stay recoverable for revival.
+            if (!HasComp<BrainComponent>(organ.Id))
+                EnsureComp<DestroyedOrganComponent>(organ.Id);
 
             // TODO: SFX for organs getting not destroyed, but thrown out
             Body.RemoveOrgan(organ.Id, organ.Component);
@@ -535,17 +564,22 @@ public abstract partial class WoundSystem : EntitySystem
         }
     }
 
-    protected void DestroyWoundableChildren(EntityUid woundableEntity, WoundableComponent? woundableComp = null)
+    protected void DestroyWoundableChildren(EntityUid woundableEntity, WoundableComponent? woundableComp = null,
+        bool markChildrenDestroyed = false)
     {
         if (!WoundableQuery.Resolve(woundableEntity, ref woundableComp, false))
             return;
 
-        foreach (var (child, childWoundable) in GetAllWoundableChildren(woundableEntity, woundableComp))
+        // Detaching a child removes it from ChildWoundables (via organ relations), so iterate a snapshot.
+        foreach (var (child, childWoundable) in GetAllWoundableChildren(woundableEntity, woundableComp).ToList())
         {
             if (child == woundableEntity || TerminatingOrDeleted(child))
                 continue;
 
             var parent = childWoundable.ParentWoundable ?? woundableEntity;
+
+            if (markChildrenDestroyed && !HasComp<BrainComponent>(child))
+                EnsureComp<DestroyedOrganComponent>(child);
 
             if (childWoundable.WoundableSeverity is WoundableSeverity.Critical)
             {

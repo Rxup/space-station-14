@@ -133704,7 +133704,7 @@ entities:
     - type: Physics
       canCollide: False
     - type: InsideEntityStorage
-- proto: OrganSkeletonPersonTorso
+- proto: OrganSkeletonPersonChest # backmen: chest-organ
   entities:
   - uid: 4368
     components:

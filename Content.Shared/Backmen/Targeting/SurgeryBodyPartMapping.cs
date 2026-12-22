@@ -12,7 +12,7 @@ public static class SurgeryBodyPartMapping
     public static readonly ProtoId<OrganCategoryPrototype>[] ExternalCategories =
     [
         "Head",
-        "Torso",
+        "Chest",
         "ArmLeft",
         "ArmRight",
         "HandLeft",
@@ -280,7 +280,7 @@ public static class SurgeryBodyPartMapping
             (BodyPartType.Hand, BodyPartSymmetry.Right) => "ArmRight",
             (BodyPartType.Foot, BodyPartSymmetry.Left) => "LegLeft",
             (BodyPartType.Foot, BodyPartSymmetry.Right) => "LegRight",
-            _ => "Torso",
+            _ => "Chest",
         };
 
         return true;

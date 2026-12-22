@@ -293,6 +293,12 @@
     sprite: Clothing/OuterClothing/Misc/hospitalgown.rsi
   - type: Clothing
     sprite: Clothing/OuterClothing/Misc/hospitalgown.rsi
+  # start-backmen: surgery-guide
+  - type: Tag
+    tags:
+    - OperatableClothing
+    - WhitelistChameleon
+  # end-backmen: surgery-guide
 
 - type: entity
   parent: ClothingOuterBase

@@ -17,6 +17,7 @@ using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
 using System.Linq;
 using Content.Shared.Backmen.Mood;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Surgery.Body;
 using Content.Shared.Backmen.Surgery.Body.Subsystems;
@@ -122,8 +123,22 @@ public abstract partial class SharedSurgerySystem
 
         if (ent.Comp.Remove != null && _net.IsServer)
         {
+            if (ent.Comp.TendWoundSealMarker
+                && ent.Comp.PreserveIncisionOpenWhenRetracted
+                && HasComp<SkinRetractedComponent>(args.Part))
+                EnsureComp<TendWoundSealPerformedComponent>(args.Part);
+
             foreach (var reg in ent.Comp.Remove.Values)
             {
+                // A minor procedure such as Tend Wounds must not close a fully
+                // retracted surgical field that another operation still needs.
+                if (ent.Comp.PreserveIncisionOpenWhenRetracted
+                    && reg.Component.GetType() == typeof(IncisionOpenComponent)
+                    && HasComp<SkinRetractedComponent>(args.Part)
+                    && (!ent.Comp.TendWoundSealMarker
+                        || HasComp<TendWoundSealPerformedComponent>(args.Part)))
+                    continue;
+
                 RemComp(args.Part, reg.Component.GetType());
             }
         }
@@ -197,6 +212,13 @@ public abstract partial class SharedSurgerySystem
         {
             foreach (var reg in ent.Comp.Remove.Values)
             {
+                if (ent.Comp.PreserveIncisionOpenWhenRetracted
+                    && reg.Component.GetType() == typeof(IncisionOpenComponent)
+                    && HasComp<SkinRetractedComponent>(args.Part)
+                    && (!ent.Comp.TendWoundSealMarker
+                        || HasComp<TendWoundSealPerformedComponent>(args.Part)))
+                    continue;
+
                 if (HasComp(args.Part, reg.Component.GetType()))
                 {
                     args.Cancelled = true;
@@ -308,6 +330,9 @@ public abstract partial class SharedSurgerySystem
 
     private void OnTendWoundsStep(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepEvent args)
     {
+        if (_net.IsServer)
+            RemComp<TendWoundSealPerformedComponent>(args.Part);
+
         if (_wounds.GetWoundableSeverityPoint(
                 args.Part,
                 damageGroup: ent.Comp.MainGroup,
@@ -359,7 +384,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnCavityStep(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepEvent args)
     {
-        if (!TryGetTorsoCavityEntity(args.Part, out var cavityEntity)
+        if (!TryGetChestCavityEntity(args.Part, out var cavityEntity)
             || !_itemSlotsSystem.TryGetSlot(cavityEntity, SurgeryStepCavityEffectComponent.SlotId, out var slot))
             return;
 
@@ -378,7 +403,7 @@ public abstract partial class SharedSurgerySystem
 
     private void OnCavityCheck(Entity<SurgeryStepCavityEffectComponent> ent, ref SurgeryStepCompleteCheckEvent args)
     {
-        if (!TryGetTorsoCavityEntity(args.Part, out var cavityEntity)
+        if (!TryGetChestCavityEntity(args.Part, out var cavityEntity)
             || !_itemSlotsSystem.TryGetSlot(cavityEntity, SurgeryStepCavityEffectComponent.SlotId, out var slot))
         {
             args.Cancelled = true;
@@ -391,9 +416,9 @@ public abstract partial class SharedSurgerySystem
             args.Cancelled = true;
     }
 
-    private bool TryGetTorsoCavityEntity(EntityUid part, out EntityUid cavityEntity)
+    private bool TryGetChestCavityEntity(EntityUid part, out EntityUid cavityEntity)
     {
-        if (TryComp<OrganComponent>(part, out var organ) && organ.Category == "Torso")
+        if (TryComp<OrganComponent>(part, out var organ) && organ.Category == "Chest")
         {
             cavityEntity = part;
             return true;
@@ -437,6 +462,9 @@ public abstract partial class SharedSurgerySystem
                 bundleEnt = host;
             }
 
+            if (IsDestroyedOrgan(attachOrgan))
+                continue;
+
             if (TryComp<OrganComponent>(attachOrgan, out var organ)
                 && organ.Body != args.Body
                 && _targeting.MatchesBodyPartType(attachOrgan, removedComp.Part, removedComp.Symmetry)
@@ -463,6 +491,7 @@ public abstract partial class SharedSurgerySystem
             }
 
             if (TryComp(tool, out BodyPartComponent? partComp)
+                && !IsDestroyedOrgan(tool)
                 && partComp.PartType == removedComp.Part
                 && (removedComp.Symmetry == null || partComp.Symmetry == removedComp.Symmetry)
                 && !(_body.BodyHasArachneOrgan(args.Body)
@@ -482,7 +511,9 @@ public abstract partial class SharedSurgerySystem
     {
         foreach (var child in _organRelation.AllChildren(rootOrgan))
         {
-            if (!TryComp<OrganComponent>(child, out var organ) || organ.Body != bundleEnt)
+            if (!TryComp<OrganComponent>(child, out var organ)
+                || organ.Body != bundleEnt
+                || IsDestroyedOrgan(child))
                 continue;
 
             _body.InsertOrganIntoBody(patient, child);
@@ -524,6 +555,16 @@ public abstract partial class SharedSurgerySystem
 
         RemComp<OrganReattachedComponent>(legacyPartId);
         RemComp<BodyPartReattachedComponent>(legacyPartId);
+
+        // A generated hand/foot is flagged as reattached when its parent arm/leg is attached, but it
+        // has no affix surgery of its own. Clear the flag together with the parent so the distal
+        // attach surgery does not stay valid for an already attached child.
+        if (TryComp<OrganComponent>(legacyPartId, out var legacyOrgan)
+            && legacyOrgan.Category is { } legacyCategory
+            && SurgeryBodyPartMapping.TryGetDependentCategory(legacyCategory, out var childCategory)
+            && _organBody.TryGetOrganByCategory(args.Body, childCategory, out var generatedChild))
+            RemComp<OrganReattachedComponent>(generatedChild.Owner);
+
         RefreshBodyAppearance(args.Body, legacyPartId);
         _wounds.RefreshBodyTargetingStatus(args.Body);
     }
@@ -643,6 +684,9 @@ public abstract partial class SharedSurgerySystem
             var attachOrgan = tool;
             EntityUid? bundleEnt = null;
 
+            if (IsDestroyedOrgan(attachOrgan))
+                continue;
+
             if (!TryComp<OrganComponent>(attachOrgan, out var organComp) || organComp.Body == body)
                 continue;
 
@@ -705,6 +749,12 @@ public abstract partial class SharedSurgerySystem
     {
         if (TryComp<OrganComponent>(args.Part, out var organ) && organ.Body == args.Body)
         {
+            // Chest is the root of the nubody tree: amputating it would also
+            // destroy every child woundable. Part conditions normally reject
+            // this, but keep the destructive step itself guarded as well.
+            if (_targeting.GetBodyPartType(args.Part) == BodyPartType.Chest)
+                return;
+
             AmputateNubodyExternalOrgan(args.Body, args.User, args.Part);
             return;
         }
@@ -858,6 +908,9 @@ public abstract partial class SharedSurgerySystem
         {
             if (!HasComp(tool, firstOrgan.Component.GetType())
                 || !TryComp<OrganComponent>(tool, out var insertedOrgan))
+                continue;
+
+            if (IsDestroyedOrgan(tool))
                 continue;
 
             if (insertedOrgan.Body == args.Body)
@@ -1037,9 +1090,12 @@ public abstract partial class SharedSurgerySystem
         switch (ent.Comp.TraumaType)
         {
             case TraumaType.OrganDamage:
-                foreach (var organ in _body.GetBodyOrgans(args.Body))
+                // Only repair organs hosted by the operated external part; an operation on
+                // Chest must not spend its healing on the brain or other unrelated organs.
+                foreach (var organ in _body.GetOrgansForWoundable(args.Part))
                 {
-                    foreach (var modifier in organ.Component.IntegrityModifiers)
+                    // TryRemoveOrganDamageModifier removes the key from the dictionary.
+                    foreach (var modifier in organ.Component.IntegrityModifiers.ToArray())
                     {
                         var delta = healAmount - modifier.Value;
                         if (delta > 0)
@@ -1201,21 +1257,36 @@ public abstract partial class SharedSurgerySystem
             !CanReachSurgeryTarget(user, body) ||
             !IsSurgeryValid(body, targetPart, args.Surgery, args.Step, user, out var surgery, out var part, out var step))
         {
+            Log.Debug($"Surgery step chosen rejected before checks: user={user}, body={args.Entity}, part={args.Part}, step={args.Step}");
             return;
         }
 
         if (!PreviousStepsComplete(body, part, surgery, args.Step) ||
             IsStepComplete(body, part, args.Step, surgery))
+        {
+            Log.Debug($"Surgery step chosen rejected by previous/complete: previous={PreviousStepsComplete(body, part, surgery, args.Step)}, complete={IsStepComplete(body, part, args.Step, surgery)}, step={args.Step}");
             return;
+        }
 
-        if (!CanPerformStep(user, body, part, step, true, out _, out _, out var validTools))
+        if (!CanPerformStep(user, body, part, step, true, out var rejectedPopup, out var rejectedReason, out var validTools))
+        {
+            Log.Debug($"Surgery step chosen rejected by tool check: reason={rejectedReason}, popup={rejectedPopup}, step={args.Step}");
             return;
+        }
 
         if (HasComp<SurgeryAddPartStepComponent>(step)
             && !TryValidateAttachablePartInHands(user, body, surgery, out var attachPopup))
         {
             if (attachPopup != null)
                 _popup.PopupEntity(attachPopup, user, user);
+            return;
+        }
+
+        if (HasComp<SurgeryAddOrganStepComponent>(step)
+            && !TryValidateAttachableOrganInHands(user, body, surgery, out var attachOrganPopup))
+        {
+            if (attachOrganPopup != null)
+                _popup.PopupEntity(attachOrganPopup, user, user);
             return;
         }
 
@@ -1290,11 +1361,16 @@ public abstract partial class SharedSurgerySystem
 
             _popup.PopupEntity(locResult, user);
         }
+        else
+        {
+            Log.Debug($"Surgery step DoAfter was not started: user={user}, body={body}, part={part}, step={args.Step}, duration={duration}");
+        }
     }
 
     private bool TryValidateAttachablePartInHands(EntityUid user, EntityUid body, Entity<SurgeryComponent> surgery, out string? popup)
     {
         popup = null;
+        var hasDestroyedCandidate = false;
 
         if (TryComp(surgery, out SurgeryOrganGraftAttachComponent? graftComp))
         {
@@ -1303,16 +1379,25 @@ public abstract partial class SharedSurgerySystem
                 if (!TryComp<OrganComponent>(tool, out var organ) || organ.Body == body)
                     continue;
 
-                if (graftComp.RequiredCategory is { } requiredCategory && organ.Category == requiredCategory)
-                    return true;
-
-                if (graftComp.SpiderLegSide is { } side
+                var matches = graftComp.RequiredCategory is { } requiredCategory && organ.Category == requiredCategory
+                    || graftComp.SpiderLegSide is { } side
                     && organ.Category is { } legCategory
-                    && IsSpiderLegGraftCategory(legCategory, side))
-                    return true;
+                    && IsSpiderLegGraftCategory(legCategory, side);
+                if (!matches)
+                    continue;
+
+                if (IsDestroyedOrgan(tool))
+                {
+                    hasDestroyedCandidate = true;
+                    continue;
+                }
+
+                return true;
             }
 
-            popup = Loc.GetString("surgery-error-missing-attachable-part");
+            popup = Loc.GetString(hasDestroyedCandidate
+                ? "surgery-error-destroyed-organ"
+                : "surgery-error-missing-attachable-part");
             return false;
         }
 
@@ -1326,16 +1411,75 @@ public abstract partial class SharedSurgerySystem
                 && _targeting.MatchesBodyPartType(tool, removedComp.Part, removedComp.Symmetry)
                 && !(organ.Category is { } organCategory
                     && SurgeryBodyPartMapping.IsSpiderLegCategory(organCategory)))
+            {
+                if (IsDestroyedOrgan(tool))
+                {
+                    hasDestroyedCandidate = true;
+                    continue;
+                }
+
                 return true;
+            }
 
             if (TryComp<BodyPartComponent>(tool, out var partComp)
                 && partComp.PartType == removedComp.Part
                 && (removedComp.Symmetry == null || partComp.Symmetry == removedComp.Symmetry))
+            {
+                if (IsDestroyedOrgan(tool))
+                {
+                    hasDestroyedCandidate = true;
+                    continue;
+                }
+
                 return true;
+            }
         }
 
-        popup = Loc.GetString("surgery-error-missing-attachable-part");
+        popup = Loc.GetString(hasDestroyedCandidate
+            ? "surgery-error-destroyed-organ"
+            : "surgery-error-missing-attachable-part");
         return false;
+    }
+
+    private bool TryValidateAttachableOrganInHands(EntityUid user, EntityUid body, Entity<SurgeryComponent> surgery,
+        out string? popup)
+    {
+        popup = null;
+
+        if (!TryComp<SurgeryOrganConditionComponent>(surgery, out var organComp)
+            || organComp.Organ is not { Count: > 0 })
+            return true;
+
+        var firstOrgan = organComp.Organ.Values.First();
+        var hasDestroyedCandidate = false;
+
+        foreach (var tool in GetTools(user))
+        {
+            if (!HasComp(tool, firstOrgan.Component.GetType())
+                || !TryComp<OrganComponent>(tool, out var organ)
+                || organ.Body == body)
+                continue;
+
+            if (IsDestroyedOrgan(tool))
+            {
+                hasDestroyedCandidate = true;
+                continue;
+            }
+
+            return true;
+        }
+
+        popup = Loc.GetString(hasDestroyedCandidate
+            ? "surgery-error-destroyed-organ"
+            : "surgery-error-missing-attachable-part");
+        return false;
+    }
+
+    private bool IsDestroyedOrgan(EntityUid organ)
+    {
+        return HasComp<DestroyedOrganComponent>(organ)
+            || TryComp<OrganComponent>(organ, out var organComp)
+            && organComp.OrganSeverity == OrganSeverity.Destroyed;
     }
 
     private static bool IsSpiderLegGraftCategory(ProtoId<OrganCategoryPrototype> category, BodyPartSymmetry side)
@@ -1389,6 +1533,9 @@ public abstract partial class SharedSurgerySystem
         EntityUid tool,
         SurgeryPartRemovedConditionComponent removedComp)
     {
+        if (IsDestroyedOrgan(tool))
+            return false;
+
         if (!SurgeryBodyPartMapping.TryGetCategory(removedComp.Part, removedComp.Symmetry, out var category))
             return false;
 
@@ -1630,9 +1777,9 @@ public abstract partial class SharedSurgerySystem
             && TryComp<OrganComponent>(partId, out var organ)
             && organ.Category is { } category
             && !profiles.ContainsKey(category)
-            && profiles.TryGetValue("Torso", out var torsoProfile))
+            && profiles.TryGetValue("Chest", out var chestProfile))
         {
-            profiles[category] = torsoProfile;
+            profiles[category] = chestProfile;
         }
 
         _visualBody.ApplyProfiles(body, profiles);

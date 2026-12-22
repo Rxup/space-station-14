@@ -1,5 +1,5 @@
 - type: organCategory
-  id: Torso
+  id: Chest # backmen: chest-organ
 
 - type: organCategory
   id: Head

@@ -119,7 +119,7 @@
             state: socks-moth
   - type: InitialBody
     organs:
-      Torso: OrganMothTorso
+      Chest: OrganMothChest # backmen: chest-organ
       Head: OrganMothHead
       ArmLeft: OrganMothArmLeft
       ArmRight: OrganMothArmRight
@@ -254,8 +254,10 @@
     sprite: Mobs/Species/Moth/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganMothExternal ]
-  id: OrganMothTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganMothExternal ]
+  id: OrganMothChest
+  # end-backmen: chest-organ
   components:
   - type: VisualOrganMarkings
     markingData:

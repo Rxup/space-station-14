@@ -27,7 +27,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganDwarfTorso
+      Chest: OrganDwarfChest # backmen: chest-organ
       Head: OrganDwarfHead
       ArmLeft: OrganDwarfArmLeft
       ArmRight: OrganDwarfArmRight
@@ -101,8 +101,10 @@
       group: Dwarf
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganDwarfExternal ]
-  id: OrganDwarfTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganDwarfExternal ]
+  id: OrganDwarfChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganDwarfExternal ]

@@ -238,6 +238,8 @@ public partial class BkmBodySharedSystem
 
         foreach (var organ in GetBodyOrgans(ent, ent.Comp))
         {
+            RemComp<DestroyedOrganComponent>(organ.Id);
+
             foreach (var modifier in organ.Component.IntegrityModifiers.ToList())
             {
                 _trauma.TryRemoveOrganDamageModifier(organ.Id, modifier.Key.Item2, modifier.Key.Item1);
@@ -474,7 +476,7 @@ public partial class BkmBodySharedSystem
     }
 
     /// <summary>
-    /// Drops worn items and deletes an organless mob shell after gib or violent torso scatter.
+    /// Drops worn items and deletes an organless mob shell after gib or violent chest scatter.
     /// </summary>
     public void CleanupGibbedBodyShell(EntityUid bodyId)
     {

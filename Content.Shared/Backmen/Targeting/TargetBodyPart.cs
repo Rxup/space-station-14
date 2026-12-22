@@ -12,7 +12,7 @@ public enum TargetBodyPart : ushort
 {
     Head = 1,
     Chest = 1 << 1,
-    // 1 << 2 was Groin — removed; nubody uses Torso/Chest only.
+    // 1 << 2 was Groin — removed; nubody uses Chest/Chest only.
     LeftArm = 1 << 3,
     LeftHand = 1 << 4,
     RightArm = 1 << 5,

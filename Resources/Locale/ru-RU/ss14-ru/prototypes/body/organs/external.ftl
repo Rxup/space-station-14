@@ -8,7 +8,9 @@ ent-OrganArachnidHandRight = правая кисть арахнида
 ent-OrganArachnidHead = голова арахнида
 ent-OrganArachnidLegLeft = левая нога арахнида
 ent-OrganArachnidLegRight = правая нога арахнида
-ent-OrganArachnidTorso = грудь арахнида
+# start-backmen: chest-organ
+ent-OrganArachnidChest = грудь арахнида
+# end-backmen: chest-organ
 ent-OrganArachneClassicLegLeft = левая паучья нога
 ent-OrganArachneClassicLegRight = правая паучья нога
 ent-OrganBaseArmLeft = { ent-BaseLeftArm }
@@ -20,9 +22,13 @@ ent-OrganBaseHandRight = { ent-BaseRightHand }
 ent-OrganBaseHead = { ent-BaseHead }
 ent-OrganBaseLegLeft = { ent-BaseLeftLeg }
 ent-OrganBaseLegRight = { ent-BaseRightLeg }
-ent-OrganBaseTorso = { ent-BaseTorso }
+# start-backmen: chest-organ
+ent-OrganBaseChest = { ent-BaseChest }
+# end-backmen: chest-organ
 ent-OrganCarpHead = голова карпа
-ent-OrganCarpTorso = туловище карпа
+# start-backmen: chest-organ
+ent-OrganCarpChest = грудь карпа
+# end-backmen: chest-organ
 ent-OrganDionaArmLeft = левая рука дионы
 ent-OrganDionaArmRight = правая рука дионы
 ent-OrganDionaFootLeft = левая стопа дионы
@@ -32,7 +38,9 @@ ent-OrganDionaHandRight = правая кисть дионы
 ent-OrganDionaHead = голова дионы
 ent-OrganDionaLegLeft = левая нога дионы
 ent-OrganDionaLegRight = правая нога дионы
-ent-OrganDionaTorso = грудь дионы
+# start-backmen: chest-organ
+ent-OrganDionaChest = грудь дионы
+# end-backmen: chest-organ
 ent-OrganGingerbreadArmLeft = левая рука пряничного человечка
 ent-OrganGingerbreadArmRight = правая рука пряничного человечка
 ent-OrganGingerbreadFootLeft = левая стопа пряничного человечка
@@ -42,7 +50,9 @@ ent-OrganGingerbreadHandRight = правая кисть пряничного ч�
 ent-OrganGingerbreadHead = голова пряничного человечка
 ent-OrganGingerbreadLegLeft = левая нога пряничного человечка
 ent-OrganGingerbreadLegRight = правая нога пряничного человечка
-ent-OrganGingerbreadTorso = грудь пряничного человечка
+# start-backmen: chest-organ
+ent-OrganGingerbreadChest = грудь пряничного человечка
+# end-backmen: chest-organ
 ent-OrganHumanArmLeft = левая рука человека
 ent-OrganHumanArmRight = правая рука человека
 ent-OrganHumanFootLeft = левая стопа человека
@@ -52,7 +62,9 @@ ent-OrganHumanHandRight = правая кисть человека
 ent-OrganHumanHead = голова человека
 ent-OrganHumanLegLeft = левая нога человека
 ent-OrganHumanLegRight = правая нога человека
-ent-OrganHumanTorso = грудь человека
+# start-backmen: chest-organ
+ent-OrganHumanChest = грудь человека
+# end-backmen: chest-organ
 ent-OrganIPCArmLeft = левая рука IPC
 ent-OrganIPCArmRight = правая рука IPC
 ent-OrganIPCFootLeft = левая стопа IPC
@@ -62,7 +74,9 @@ ent-OrganIPCHandRight = правая кисть IPC
 ent-OrganIPCHead = голова IPC
 ent-OrganIPCLegLeft = левая нога IPC
 ent-OrganIPCLegRight = правая нога IPC
-ent-OrganIPCTorso = туловище IPC
+# start-backmen: chest-organ
+ent-OrganIPCChest = грудь IPC
+# end-backmen: chest-organ
 ent-OrganMothArmLeft = левая рука ниана
 ent-OrganMothArmRight = правая рука ниана
 ent-OrganMothFootLeft = левая стопа ниана
@@ -72,7 +86,9 @@ ent-OrganMothHandRight = правая кисть ниана
 ent-OrganMothHead = голова ниана
 ent-OrganMothLegLeft = левая нога ниана
 ent-OrganMothLegRight = правая нога ниана
-ent-OrganMothTorso = грудь ниана
+# start-backmen: chest-organ
+ent-OrganMothChest = грудь ниана
+# end-backmen: chest-organ
 ent-OrganReptilianArmLeft = левая рука ящера
 ent-OrganReptilianArmRight = правая рука ящера
 ent-OrganReptilianFootLeft = левая стопа ящера
@@ -82,7 +98,9 @@ ent-OrganReptilianHandRight = правая кисть ящера
 ent-OrganReptilianHead = голова ящера
 ent-OrganReptilianLegLeft = левая нога ящера
 ent-OrganReptilianLegRight = правая нога ящера
-ent-OrganReptilianTorso = грудь ящера
+# start-backmen: chest-organ
+ent-OrganReptilianChest = грудь ящера
+# end-backmen: chest-organ
 ent-OrganSkeletonPersonArmLeft = левая рука скелета
 ent-OrganSkeletonPersonArmRight = правая рука скелета
 ent-OrganSkeletonPersonFootLeft = левая стопа скелета
@@ -92,7 +110,9 @@ ent-OrganSkeletonPersonHandRight = правая кисть скелета
 ent-OrganSkeletonPersonHead = череп
 ent-OrganSkeletonPersonLegLeft = левая нога скелета
 ent-OrganSkeletonPersonLegRight = правая нога скелета
-ent-OrganSkeletonPersonTorso = грудь скелета
+# start-backmen: chest-organ
+ent-OrganSkeletonPersonChest = грудь скелета
+# end-backmen: chest-organ
 ent-OrganSlimePersonArmLeft = левая рука слаймолюда
 ent-OrganSlimePersonArmRight = правая рука слаймолюда
 ent-OrganSlimePersonFootLeft = левая стопа слаймолюда
@@ -102,7 +122,9 @@ ent-OrganSlimePersonHandRight = правая кисть слаймолюда
 ent-OrganSlimePersonHead = череп слаймолюда
 ent-OrganSlimePersonLegLeft = левая нога слаймолюда
 ent-OrganSlimePersonLegRight = правая нога слаймолюда
-ent-OrganSlimePersonTorso = грудь слаймолюда
+# start-backmen: chest-organ
+ent-OrganSlimePersonChest = грудь слаймолюда
+# end-backmen: chest-organ
 ent-OrganVoxArmLeft = левая рука вокса
 ent-OrganVoxArmRight = правая рука вокса
 ent-OrganVoxFootLeft = левая стопа вокса
@@ -112,7 +134,9 @@ ent-OrganVoxHandRight = правая кисть вокса
 ent-OrganVoxHead = голова вокса
 ent-OrganVoxLegLeft = левая нога вокса
 ent-OrganVoxLegRight = правая нога вокса
-ent-OrganVoxTorso = грудь вокса
+# start-backmen: chest-organ
+ent-OrganVoxChest = грудь вокса
+# end-backmen: chest-organ
 ent-OrganVulpkaninArmLeft = левая рука вульпканина
 ent-OrganVulpkaninArmRight = правая рука вульпканина
 ent-OrganVulpkaninFootLeft = левая стопа вульпканина
@@ -122,4 +146,6 @@ ent-OrganVulpkaninHandRight = правая кисть вульпканина
 ent-OrganVulpkaninHead = голова вульпканина
 ent-OrganVulpkaninLegLeft = левая нога вульпканина
 ent-OrganVulpkaninLegRight = правая нога вульпканина
-ent-OrganVulpkaninTorso = грудь вульпканина
+# start-backmen: chest-organ
+ent-OrganVulpkaninChest = грудь вульпканина
+# end-backmen: chest-organ

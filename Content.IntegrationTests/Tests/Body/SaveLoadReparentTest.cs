@@ -32,7 +32,7 @@ public sealed class SaveLoadReparentTest : GameTest
     containers:
       body_organs: !type:AllSelector
         children:
-        - id: OrganHumanTorso
+        - id: OrganHumanChest # backmen: chest-organ
         - id: OrganHumanHead
         - id: OrganHumanLegLeft
         - id: OrganHumanLegRight
@@ -113,7 +113,7 @@ public sealed class SaveLoadReparentTest : GameTest
             });
         }
 
-        Assert.That(bodyOrgans.TryGetOrganByCategory((human, body), "Torso", out _), Is.True);
+        Assert.That(bodyOrgans.TryGetOrganByCategory((human, body), "Chest", out _), Is.True); // backmen: chest-organ
         Assert.That(bodyOrgans.TryGetOrganByCategory((human, body), "Head", out _), Is.True);
         Assert.That(bodyOrgans.TryGetOrganByCategory((human, body), "Lungs", out _), Is.True);
     }

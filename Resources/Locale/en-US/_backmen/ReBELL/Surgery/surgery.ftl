@@ -1,5 +1,6 @@
 rebell-surgery-body-map = BODY MAP
 rebell-surgery-bioscan = BIOSCAN
+rebell-surgery-damaged-organs = DAMAGED ORGANS
 rebell-surgery-select-part = Select a body part
 rebell-surgery-procedures = PROCEDURES
 rebell-surgery-protocol = PROTOCOL

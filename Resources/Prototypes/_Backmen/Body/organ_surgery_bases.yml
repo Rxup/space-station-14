@@ -54,7 +54,7 @@
 
 - type: entity
   parent: [OrganSurgeryCapable, OrganRelationParent]
-  id: OrganSurgeryTorso
+  id: OrganSurgeryChest
   abstract: true
   components:
   - type: Woundable

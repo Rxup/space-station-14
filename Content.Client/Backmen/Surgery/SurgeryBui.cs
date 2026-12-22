@@ -1,10 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Client.Backmen.Surgery.Controls;
+using Content.Client.Message;
 using Content.Client.Stylesheets;
 using Content.Client.Xenonids.UI;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Surgery.Traumas;
+using Content.Shared.Backmen.Surgery.Steps;
+using Content.Shared.Backmen.Surgery.Wounds;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
@@ -94,7 +100,6 @@ public sealed partial class SurgeryBui : BoundUserInterface
 
         var oldPart = _part;
         var oldNet = _selectedNet;
-        var oldSurgeries = _selectedSurgeries;
         var oldSurgery = _surgery;
 
         Clear();
@@ -106,7 +111,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
         _isBody = false;
         _mapSurgeries.Clear();
 
-        if (oldPart != null && oldNet is { } net && oldSurgeries != null && _entities.TryGetEntity(net, out _))
+        if (oldPart != null && oldNet is { } net && _entities.TryGetEntity(net, out _))
         {
             _restoreSelection = true;
             _restoreSurgery = oldSurgery?.Proto;
@@ -123,10 +128,18 @@ public sealed partial class SurgeryBui : BoundUserInterface
         if (!_window.IsOpen)
             _window.OpenCentered();
 
-        if (_restoreSelection && oldNet is { } oldNetValue && oldSurgeries != null)
+        if (_restoreSelection && oldNet is { } oldNetValue)
         {
             _restoreSelection = false;
-            OnPartPressed(oldNetValue, oldSurgeries, clearHistory: false);
+
+            // The refreshed state may have dropped operations that are no longer valid
+            // (for example Tend Wounds after the last damaged tissue was repaired).
+            // Never restore the pre-refresh surgery list here, or completed operations
+            // stay visible until the part is selected again.
+            var refreshedSurgeries = state.Choices.TryGetValue(oldNetValue, out var surgeries)
+                ? surgeries
+                : new List<EntProtoId>();
+            OnPartPressed(oldNetValue, refreshedSurgeries, clearHistory: false);
             return;
         }
 
@@ -170,10 +183,13 @@ public sealed partial class SurgeryBui : BoundUserInterface
                 continue;
 
             var name = _entities.GetComponent<MetaDataComponent>(entity).EntityName;
+            WoundableSeverity? severity = _entities.TryGetComponent<WoundableComponent>(entity, out var woundable)
+                ? woundable.WoundableSeverity
+                : null;
 
             if (_entities.TryGetComponent(entity, out BodyPartComponent? part))
             {
-                entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name));
+                entries.Add(new BodyMapEntry(net, part.PartType, part.Symmetry, name, Severity: severity));
                 _mapSurgeries[net] = surgeries;
                 continue;
             }
@@ -186,7 +202,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
                 continue;
 
             var symmetry = targeting.GetBodyPartSymmetry(entity) ?? BodyPartSymmetry.None;
-            entries.Add(new BodyMapEntry(net, partType.Value, symmetry, name, organ.Category?.Id));
+            entries.Add(new BodyMapEntry(net, partType.Value, symmetry, name, organ.Category?.Id, severity));
             _mapSurgeries[net] = surgeries;
         }
 
@@ -223,6 +239,29 @@ public sealed partial class SurgeryBui : BoundUserInterface
 
         foreach (var missing in state.MissingParts)
             AddBioScanButton(missing.Label, null, missing.AnchorPart, missing.Surgeries);
+
+        if (state.DamagedOrgans.Count == 0)
+            return;
+
+        _window.BioScan.AddChild(new Label
+        {
+            Text = Loc.GetString("rebell-surgery-damaged-organs"),
+            StyleClasses = { "LabelSubText" },
+        });
+
+        foreach (var organ in state.DamagedOrgans
+                     .OrderByDescending(organ => organ.Severity)
+                     .ThenBy(organ => organ.Category.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            var organName = Loc.GetString($"organs-category-{organ.Category.Id.ToLowerInvariant()}");
+            var percent = (int) Math.Round(organ.IntegrityPercent);
+            var locId = organ.Severity == OrganSeverity.Destroyed
+                ? "health-analyzer-window-organ-destroyed-status"
+                : "health-analyzer-window-organ-damaged-status";
+            var label = new RichTextLabel();
+            label.SetMarkup(Loc.GetString(locId, ("organ", organName), ("percent", percent)));
+            _window.BioScan.AddChild(label);
+        }
     }
 
     private void AddBioScanButton(string label, Texture? icon, NetEntity net, List<EntProtoId> surgeries)
@@ -409,7 +448,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
             VerticalExpand = true,
         };
 
-        var button = new Button
+        var button = new SurgeryProgressButton
         {
             HorizontalExpand = true,
             MinHeight = 50,
@@ -454,7 +493,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
         content.AddChild(texts);
         button.AddChild(content);
 
-        button.OnPressed += _ => SendMessage(new SurgeryStepChosenBuiMsg(netPart, surgeryId, stepId, _isBody));
+        button.OnPressed += _ => OnStepPressed(button, step, stepId, netPart, surgeryId);
 
         var row = new BoxContainer
         {
@@ -468,6 +507,37 @@ public sealed partial class SurgeryBui : BoundUserInterface
 
         _window.Protocol.AddChild(row);
         _stepRows.Add(new StepRow(step, node, button, title, subtitle));
+    }
+
+    private void OnStepPressed(
+        SurgeryProgressButton button,
+        EntityUid step,
+        EntProtoId stepId,
+        NetEntity netPart,
+        EntProtoId surgeryId)
+    {
+        if (button.IsProgressing)
+            return;
+
+        if (_part is { } part
+            && _player.LocalEntity is { } player
+            && _system.CanPerformStep(player, Owner, part, step, false, out _, out _, out var validTools)
+            && _entities.TryGetComponent(step, out SurgeryStepComponent? stepComp))
+        {
+            var speed = 1f;
+            if (validTools != null)
+            {
+                foreach (var toolSpeed in validTools.Values)
+                    speed *= toolSpeed;
+            }
+
+            if (_entities.TryGetComponent(player, out SurgerySpeedModifierComponent? speedModifier))
+                speed *= speedModifier.SpeedModifier;
+
+            button.StartProgress(stepComp.Duration / MathF.Max(0.01f, speed));
+        }
+
+        SendMessage(new SurgeryStepChosenBuiMsg(netPart, surgeryId, stepId, _isBody));
     }
 
     private void BuildProgressSegments(int count)
@@ -712,7 +782,7 @@ public sealed partial class SurgeryBui : BoundUserInterface
 
     private sealed record ProcedureRow(EntProtoId Id, ProcedureCard Card);
 
-    private sealed record StepRow(EntityUid Step, ProtocolStepNode Node, Button Button, Label Title, Label Subtitle);
+    private sealed record StepRow(EntityUid Step, ProtocolStepNode Node, SurgeryProgressButton Button, Label Title, Label Subtitle);
 
     private enum StepStatus
     {

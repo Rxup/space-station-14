@@ -33,7 +33,7 @@ public sealed class TargetBodyPartMappingTest : GameTest
             Assert.Multiple(() =>
             {
                 Assert.That(TargetBodyPartMapping.TryGetCategory(TargetBodyPart.Chest, out var chestCat), Is.True);
-                Assert.That(chestCat, Is.EqualTo("Torso"));
+                Assert.That(chestCat, Is.EqualTo("Chest"));
                 Assert.That(TargetBodyPartMapping.IsComposite(TargetBodyPart.FullArms), Is.True);
                 Assert.That(TargetBodyPartMapping.IsComposite(TargetBodyPart.Head), Is.False);
 
@@ -67,7 +67,7 @@ public sealed class TargetBodyPartMappingTest : GameTest
             Assert.That(head.Comp.Category, Is.EqualTo("Head"));
 
             Assert.That(targetingSys.TryGetOrganForTarget(mob, TargetBodyPart.Chest, out var chest), Is.True);
-            Assert.That(chest.Comp.Category, Is.EqualTo("Torso"));
+            Assert.That(chest.Comp.Category, Is.EqualTo("Chest"));
 
             Assert.That(bodySys.TryGetOrganByCategory(mob, "LegLeft", out var leg), Is.True);
             Assert.That(targetingSys.GetTargetBodyPart(leg), Is.EqualTo(TargetBodyPart.LeftLeg));

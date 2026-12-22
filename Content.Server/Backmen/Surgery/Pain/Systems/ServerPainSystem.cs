@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Consciousness;
+using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Pain.Components;
@@ -194,33 +195,46 @@ public sealed partial class ServerPainSystem : PainSystem
                 }
             }
 
-            foreach (var (key, value) in nerveSys.PainSoundsToPlay)
+            foreach (var key in nerveSys.PainSoundsToPlay.Keys.ToArray())
             {
-                if (Timing.CurTime < value.Item2)
+                if (!nerveSys.PainSoundsToPlay.TryGetValue(key, out var value)
+                    || Timing.CurTime < value.Item2)
                     continue;
 
                 PlayPainSound(body.Value, uid, key, value.Item1, nerveSys);
                 nerveSys.PainSoundsToPlay.Remove(key);
             }
 
-            foreach (var (key, value) in nerveSys.Modifiers)
+            foreach (var key in nerveSys.Modifiers.Keys.ToArray())
             {
-                if (Timing.CurTime > value.Time)
-                    TryRemovePainModifier(uid, key.Item1, key.Item2, nerveSys);
+                if (!nerveSys.Modifiers.TryGetValue(key, out var value)
+                    || value.Time is not { } expires
+                    || Timing.CurTime <= expires)
+                    continue;
+
+                TryRemovePainModifier(uid, key.Item1, key.Item2, nerveSys);
             }
 
-            foreach (var (key, value) in nerveSys.Multipliers)
+            foreach (var key in nerveSys.Multipliers.Keys.ToArray())
             {
-                if (Timing.CurTime > value.Time)
-                    TryRemovePainMultiplier(uid, key, nerveSys);
+                if (!nerveSys.Multipliers.TryGetValue(key, out var value)
+                    || value.Time is not { } expires
+                    || Timing.CurTime <= expires)
+                    continue;
+
+                TryRemovePainMultiplier(uid, key, nerveSys);
             }
 
-            foreach (var (ent, nerve) in nerveSys.Nerves)
+            foreach (var (ent, nerve) in nerveSys.Nerves.ToArray())
             {
-                foreach (var (key, value) in nerve.PainFeelingModifiers)
+                foreach (var key in nerve.PainFeelingModifiers.Keys.ToArray())
                 {
-                    if (Timing.CurTime > value.Time)
-                        TryRemovePainFeelsModifier(key.Item1, key.Item2, ent, nerve);
+                    if (!nerve.PainFeelingModifiers.TryGetValue(key, out var value)
+                        || value.Time is not { } expires
+                        || Timing.CurTime <= expires)
+                        continue;
+
+                    TryRemovePainFeelsModifier(key.Item1, key.Item2, ent, nerve);
                 }
             }
         }
@@ -257,6 +271,29 @@ public sealed partial class ServerPainSystem : PainSystem
         ClearPainModifiersForWoundable(brainUid.Value, nerve.Owner, nerveSys);
         ApplyPhantomPainOnSeverance(brainUid.Value, nerve, nerveSys);
         UpdateNerveSystemNerves(brainUid.Value, body, nerveSys);
+
+        // Removing the brain also removes the nerve system it owns. Drop the stale link and
+        // consciousness modifiers keyed to it so a replacement brain starts clean.
+        if (nerve.Owner == brainUid.Value.Owner
+            && TryComp<ConsciousnessComponent>(body, out var consciousness)
+            && consciousness.NerveSystem?.Owner == brainUid.Value.Owner)
+        {
+            foreach (var key in consciousness.Modifiers.Keys
+                         .Where(key => key.Item1 == brainUid.Value.Owner)
+                         .ToArray())
+            {
+                _consciousness.RemoveConsciousnessModifier((body, consciousness), key.Item1, key.Item2);
+            }
+
+            foreach (var key in consciousness.Multipliers.Keys
+                         .Where(key => key.Item1 == brainUid.Value.Owner)
+                         .ToArray())
+            {
+                _consciousness.RemoveConsciousnessMultiplier((body, consciousness), key.Item1, key.Item2);
+            }
+
+            consciousness.NerveSystem = null;
+        }
     }
 
     private void ClearPainModifiersForWoundable(
@@ -390,6 +427,14 @@ public sealed partial class ServerPainSystem : PainSystem
             return;
 
         UpdateNerveSystemNerves(nerveSystemUid, body, nerveSys);
+
+        // A newly inserted brain must pick up pain from wounds that already exist on the body.
+        foreach (var woundable in _body.GetWoundableTargets(body).ToArray())
+        {
+            RefreshWoundablePain(woundable);
+        }
+
+        UpdateNerveSystemPain(nerveSystemUid, nerveSys);
     }
 
     private void UpdateNerveSystemNerves(EntityUid uid, EntityUid body, NerveSystemComponent component)

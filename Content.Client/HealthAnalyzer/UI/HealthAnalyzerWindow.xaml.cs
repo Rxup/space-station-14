@@ -160,6 +160,9 @@ namespace Content.Client.HealthAnalyzer.UI
             BodyMap.SetEntries(bodyMapEntries, selectedOrgan);
             BodyMap.Visible = scanActive && bodyMapEntries.Count > 0;
             NoDataTex.Visible = !BodyMap.Visible;
+            // start-backmen: analyzer-damaged-organs
+            UpdateDamagedOrgans(msg);
+            // end-backmen: analyzer-damaged-organs
 
             var name = new FormattedMessage();
             name.PushColor(Color.White);
@@ -470,6 +473,35 @@ namespace Content.Client.HealthAnalyzer.UI
                 _ => Loc.GetString("health-analyzer-window-entity-unknown-text"),
             };
         }
+
+        // start-backmen: analyzer-damaged-organs
+        private void UpdateDamagedOrgans(HealthAnalyzerScannedUserMessage msg)
+        {
+            BioScan.RemoveAllChildren();
+
+            var damagedOrgans = msg.OrganAlerts?
+                .Where(organ => organ.IsInternal && organ.Severity != OrganSeverity.Normal)
+                .OrderByDescending(organ => organ.Severity)
+                .ThenBy(organ => organ.Category.Id, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            BioScanContainer.Visible = damagedOrgans is { Count: > 0 };
+            if (damagedOrgans is not { Count: > 0 })
+                return;
+
+            foreach (var organ in damagedOrgans)
+            {
+                var organName = Loc.GetString($"organs-category-{organ.Category.Id.ToLowerInvariant()}");
+                var percent = (int) Math.Round(organ.IntegrityPercent);
+                var locId = organ.Severity == OrganSeverity.Destroyed
+                    ? "health-analyzer-window-organ-destroyed-status"
+                    : "health-analyzer-window-organ-damaged-status";
+                var label = new RichTextLabel();
+                label.SetMarkup(Loc.GetString(locId, ("organ", organName), ("percent", percent)));
+                BioScan.AddChild(label);
+            }
+        }
+        // end-backmen: analyzer-damaged-organs
 
 
         // start-backmen: analyzer-body-organs

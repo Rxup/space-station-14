@@ -10,6 +10,7 @@ using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Standing;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -57,6 +58,33 @@ public sealed class PainCritTest : GameTest
 
             Assert.That(Server.EntMan.TryGetComponent(human, out StandingStateComponent? standing), Is.True);
             Assert.That(standing!.Standing, Is.False, "Pain crit should keep the mob down.");
+        });
+    }
+
+    [Test]
+    public async Task ForcePainCrit_AllowsCrawlingMovement()
+    {
+        var map = await Pair.CreateTestMap();
+        var painSys = Server.EntMan.System<ServerPainSystem>();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
+            painSys.ForcePainCrit(consciousness.NerveSystem!.Value, TimeSpan.FromSeconds(30));
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.GetComponent<MobStateComponent>(human).CurrentState,
+                Is.EqualTo(MobState.SoftCritical));
+            Assert.That(entMan.GetComponent<StandingStateComponent>(human).Standing, Is.False);
+            Assert.That(entMan.GetComponent<InputMoverComponent>(human).CanMove, Is.True,
+                "A patient in pain-shock SoftCritical must still be able to crawl.");
         });
     }
 

@@ -11,7 +11,7 @@ public static class TargetBodyPartMapping
     private static readonly Dictionary<TargetBodyPart, ProtoId<OrganCategoryPrototype>> PartToCategory = new()
     {
         { TargetBodyPart.Head, "Head" },
-        { TargetBodyPart.Chest, "Torso" },
+        { TargetBodyPart.Chest, "Chest" },
         { TargetBodyPart.LeftArm, "ArmLeft" },
         { TargetBodyPart.RightArm, "ArmRight" },
         { TargetBodyPart.LeftHand, "HandLeft" },
@@ -25,7 +25,7 @@ public static class TargetBodyPartMapping
     private static readonly Dictionary<ProtoId<OrganCategoryPrototype>, TargetBodyPart> CategoryToPart = new()
     {
         { "Head", TargetBodyPart.Head },
-        { "Torso", TargetBodyPart.Chest },
+        { "Chest", TargetBodyPart.Chest },
         { "ArmLeft", TargetBodyPart.LeftArm },
         { "ArmRight", TargetBodyPart.RightArm },
         { "HandLeft", TargetBodyPart.LeftHand },

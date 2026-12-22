@@ -19,8 +19,11 @@ using System.Linq;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Steps;
+using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Server.Backmen.Nutrition;
 using Content.Server.Backmen.Surgery.Pain.Systems;
+using Content.Shared.Backmen.Medical;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Nutrition;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
@@ -108,7 +111,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
             }
 
             if (!TryComp<SurgeryPartRemovedConditionComponent>(surgeryEnt, out var removedComp)
-                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry)
+                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry, removedComp.Connection)
                 || _body.TryGetWoundableTargetByType(body, removedComp.Part, removedComp.Symmetry, out _))
                 continue;
 
@@ -141,8 +144,27 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
         AddArachneMissingPartRows(body, missingParts);
 
+        var damagedOrgans = new List<HealthAnalyzerOrganAlert>();
+        foreach (var (_, organ) in _body.GetBodyOrgans(body))
+        {
+            if (organ.Category is not { } category
+                || SurgeryBodyPartMapping.IsExternalCategory(category)
+                || organ.OrganSeverity == OrganSeverity.Normal && organ.OrganIntegrity >= organ.IntegrityCap)
+                continue;
+
+            damagedOrgans.Add(new HealthAnalyzerOrganAlert
+            {
+                Category = category,
+                Severity = organ.OrganSeverity,
+                IntegrityPercent = organ.IntegrityCap > 0
+                    ? (float) (organ.OrganIntegrity / organ.IntegrityCap * 100)
+                    : 0f,
+                IsInternal = true,
+            });
+        }
+
         Log.Debug($"Setting UI state with {surgeries}, {body} and {SurgeryUIKey.Key}");
-        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList()));
+        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList(), damagedOrgans));
         /*
             Reason we do this is because when applying a BUI State, it rolls back the state on the entity temporarily,
             which just so happens to occur right as we're checking for step completion, so we end up with the UI
@@ -325,7 +347,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private bool IsBothHumanLegsMissing(EntityUid body) => IsBothHumanLegsMissing(body, _organBody);
 
-    private bool TryGetTorsoAnchor(EntityUid body, out EntityUid anchor) =>
+    private bool TryGetChestAnchor(EntityUid body, out EntityUid anchor) =>
         _body.TryGetWoundableTargetByType(body, BodyPartType.Chest, null, out anchor);
 
     private bool IsSurgeryValidOnAnchor(EntityUid body, EntityUid surgeryEnt, EntityUid anchor)
@@ -342,7 +364,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         string label,
         EntProtoId surgeryId)
     {
-        if (!TryGetTorsoAnchor(body, out var anchor)
+        if (!TryGetChestAnchor(body, out var anchor)
             || GetSingleton(surgeryId) is not { } surgeryEnt
             || !IsSurgeryValidOnAnchor(body, surgeryEnt, anchor))
             return;
@@ -441,6 +463,8 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private void OnRelieveStarvingPainStep(Entity<SurgeryRelieveStarvingPainEffectComponent> ent, ref SurgeryStepEvent args)
     {
+        RemComp<TendWoundSealPerformedComponent>(args.Part);
+
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys)
             || !_pain.TryGetPainModifier(nerveSys.Value, args.Part, "Starving", out var modifier))
             return;

@@ -15,6 +15,14 @@
   parent: BaseItem
   components:
   - type: Organ
+    # start-backmen: organ-severity
+    # Nubody organs kept the default 15 integrity, but lost the human thresholds
+    # shared with the old BaseHumanOrgan prototypes.
+    integrityThresholds:
+      Normal: 15
+      Damaged: 6
+      Destroyed: 0
+    # end-backmen: organ-severity
 
 - type: entity
   id: OrganBaseOrganic
@@ -37,13 +45,15 @@
     - Meat
 
 - type: entity
-  parent: [OrganBase, OrganSurgeryTorso]
-  id: OrganBaseTorso
+  # start-backmen: chest-organ
+  parent: [OrganBase, OrganSurgeryChest]
+  id: OrganBaseChest
+  # end-backmen: chest-organ
   name: torso
   abstract: true
   components:
   - type: Organ
-    category: Torso
+    category: Chest # backmen: chest-organ
   - type: Sprite
     state: torso
   - type: VisualOrgan
@@ -490,7 +500,7 @@
       Female: head_f
 
 - type: entity
-  id: OrganBaseTorsoSexed
+  id: OrganBaseChestSexed # backmen: chest-organ
   abstract: true
   components:
   - type: Sprite

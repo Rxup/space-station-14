@@ -1,4 +1,4 @@
-﻿using Content.Shared.FixedPoint;
+using Content.Shared.FixedPoint;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 
@@ -26,6 +26,12 @@ public sealed partial class BoneComponent : Component
 
     [DataField, AutoNetworkedField, ViewVariables]
     public FixedPoint2 BoneRegenerationRate = 0.1f;
+
+    /// <summary>
+    /// Server-side time accumulator for per-second bone regeneration.
+    /// </summary>
+    [ViewVariables]
+    public float RegenerationAccumulated;
 
     [AutoNetworkedField, ViewVariables]
     public BoneSeverity BoneSeverity = BoneSeverity.Normal;

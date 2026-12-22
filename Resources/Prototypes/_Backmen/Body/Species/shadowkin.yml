@@ -45,7 +45,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganShadowkinTorso
+      Chest: OrganShadowkinChest
       Head: OrganShadowkinHead
       ArmLeft: OrganShadowkinArmLeft
       ArmRight: OrganShadowkinArmRight
@@ -225,8 +225,8 @@
     sprite: Backmen/Mobs/Species/Shadowkin/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganShadowkinExternal ]
-  id: OrganShadowkinTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganShadowkinExternal ]
+  id: OrganShadowkinChest
   components:
   - type: VisualOrganMarkings
     markingData:
