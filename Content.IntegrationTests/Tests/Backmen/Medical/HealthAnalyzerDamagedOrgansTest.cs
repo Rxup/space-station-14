@@ -47,7 +47,8 @@ public sealed class HealthAnalyzerDamagedOrgansTest : GameTest
 
             var heartAlert = state.OrganAlerts!.Single(alert => alert.Category == "Heart");
             Assert.That(heartAlert.Severity, Is.Not.EqualTo(OrganSeverity.Normal));
-            Assert.That(heartAlert.IntegrityPercent, Is.EqualTo(66f).Within(0.1f));
+            var expectedIntegrityPercent = (float) (organ.IntegrityCap - FixedPoint2.New(5)) / (float) organ.IntegrityCap * 100f;
+            Assert.That(heartAlert.IntegrityPercent, Is.EqualTo(expectedIntegrityPercent).Within(0.1f));
         });
     }
 }

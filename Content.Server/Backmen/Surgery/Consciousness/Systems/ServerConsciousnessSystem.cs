@@ -12,6 +12,7 @@ using Content.Shared.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Surgery.Wounds;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body.Part;
 using Content.Shared.Body;
@@ -60,6 +61,8 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     private static readonly ProtoId<DamageTypePrototype> AsphyxiationDamageType = "Asphyxiation";
     private static readonly ProtoId<DamageTypePrototype> BloodlossDamageType = "Bloodloss";
 
+    private const string WoundShockIdentifier = "WoundShock";
+
     public override void Initialize()
     {
         base.Initialize();
@@ -67,6 +70,7 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         SubscribeLocalEvent<ConsciousnessComponent, ComponentInit>(OnConsciousnessInit);
         SubscribeLocalEvent<ConsciousnessComponent, MapInitEvent>(OnConsciousnessMapInit);
         SubscribeLocalEvent<ConsciousnessComponent, DamageDealtEvent>(OnConsciousnessDamageDealt);
+        SubscribeLocalEvent<WoundComponent, WoundChangedEvent>(OnWoundChanged);
 
         SubscribeLocalEvent<ConsciousnessComponent, InteractHandEvent>(OnConsciousnessInteract);
         SubscribeLocalEvent<ConsciousnessComponent, CprDoAfterEvent>(OnCprDoAfter);
@@ -85,6 +89,61 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         SubscribeLocalEvent<ConsciousnessComponent, EntityZombifiedEvent>(OnZombified);
 
         Subs.CVar(_cfg, CCVars.CprTraumaChance, value => _cprTraumaChance = value, true);
+    }
+
+    private void OnWoundChanged(Entity<WoundComponent> wound, ref WoundChangedEvent args)
+    {
+        if (args.Delta == FixedPoint2.Zero)
+            return;
+
+        if (!Body.TryGetWoundableBodyPartInfo(args.Component.HoldingWoundable, out var body, out _, out _))
+            return;
+
+        UpdateWoundShock(body);
+    }
+
+    /// <summary>
+    /// Keeps the somatic wound-shock modifier in sync with the body's current non-scar wound burden.
+    /// </summary>
+    private void UpdateWoundShock(EntityUid body)
+    {
+        if (!TryComp<ConsciousnessComponent>(body, out var consciousness))
+            return;
+
+        var severity = FixedPoint2.Zero;
+        foreach (var wound in Wound.GetBodyWounds(body))
+        {
+            if (!wound.Comp.IsScar)
+                severity += wound.Comp.WoundSeverityPoint;
+        }
+
+        var shock = severity * consciousness.WoundShockMultiplier;
+        TryGetConsciousnessModifier((body, consciousness), body, out var existing, WoundShockIdentifier);
+        if (shock <= FixedPoint2.Zero)
+        {
+            if (existing != null)
+                RemoveConsciousnessModifier((body, consciousness), body, WoundShockIdentifier);
+            return;
+        }
+
+        var change = -shock;
+        if (existing is { } current && current.Change == change)
+            return;
+
+        if (!SetConsciousnessModifier(
+                (body, consciousness),
+                body,
+                change,
+                identifier: WoundShockIdentifier,
+                type: ConsciousnessModType.Generic))
+        {
+            AddConsciousnessModifier(
+                (body, consciousness),
+                body,
+                change,
+                identifier: WoundShockIdentifier,
+                type: ConsciousnessModType.Generic);
+        }
     }
 
     private void OnZombified(Entity<ConsciousnessComponent> ent, ref EntityZombifiedEvent args)
@@ -871,6 +930,10 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             if (consciousness.ForceDead || Timing.CurTime < consciousness.NextConsciousnessUpdate)
                 continue;
             consciousness.NextConsciousnessUpdate = Timing.CurTime + consciousness.ConsciousnessUpdateTime;
+
+            // Safety resync for wound removals that do not raise WoundChangedEvent (container cleanup,
+            // surgery, detachment). Normal damage/healing updates are event-driven.
+            UpdateWoundShock(ent);
 
             foreach (var modifier in
                      consciousness.Modifiers

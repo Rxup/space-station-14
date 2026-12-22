@@ -89,8 +89,8 @@
       coefficients:
         Blunt: 0.6
         Slash: 0.6
-        Piercing: 0.2
-        ArmorPiercing: 0.4
+        Piercing: 0.40
+        ArmorPiercing: 0.55
         Heat: 0.6
   - type: ExplosionResistance
     damageCoefficient: 0.60

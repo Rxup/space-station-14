@@ -15,6 +15,30 @@ namespace Content.Server.Backmen.Surgery.Trauma.Systems;
 
 public sealed class ServerTraumaSystem : TraumaSystem
 {
+    /// <summary>
+    /// Internal organs absorb only part of a penetrating wound's severity. Previously the full
+    /// wound delta was written to a 15 HP organ, so any qualifying trauma roll destroyed it instantly.
+    /// </summary>
+    private const float OrganDamageSeverityScale = 0.5f;
+
+    /// <summary>
+    /// Relative likelihood of selecting an organ once an OrganDamage roll succeeds.
+    /// Falls back to 1 for species-specific organs not listed here.
+    /// </summary>
+    private static readonly Dictionary<string, float> OrganHitWeights = new()
+    {
+        ["Brain"] = 0.40f,
+        ["Eyes"] = 0.20f,
+        ["Ears"] = 0.25f,
+        ["Tongue"] = 0.15f,
+        ["Heart"] = 0.20f,
+        ["Lungs"] = 0.20f,
+        ["Liver"] = 0.20f,
+        ["Stomach"] = 0.15f,
+        ["Kidneys"] = 0.15f,
+        ["Appendix"] = 0.10f,
+    };
+
     public override void Initialize()
     {
         base.Initialize();
@@ -167,6 +191,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
 
         foreach (var trauma in traumas)
         {
+            var appliedSeverity = trauma == TraumaType.OrganDamage
+                ? severity * FixedPoint2.New(OrganDamageSeverityScale)
+                : severity;
+
             EntityUid? targetChosen = null;
             switch (trauma)
             {
@@ -175,14 +203,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
                     break;
 
                 case TraumaType.OrganDamage:
-                    var organs = Body.GetOrgansForWoundable(target).ToList();
-                    Random.Shuffle(organs);
-
-                    var chosenOrgan = organs.FirstOrNull();
-                    if (chosenOrgan != null)
-                    {
-                        targetChosen = chosenOrgan.Value.Id;
-                    }
+                    targetChosen = PickOrganForTrauma(target);
 
                     break;
                 case TraumaType.Dismemberment:
@@ -197,7 +218,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if (targetChosen == null)
                 continue;
 
-            var beforeTraumaInduced = new BeforeTraumaInducedEvent(severity, targetChosen.Value, trauma);
+            var beforeTraumaInduced = new BeforeTraumaInducedEvent(appliedSeverity, targetChosen.Value, trauma);
             RaiseLocalEvent(target, ref beforeTraumaInduced);
 
             if (beforeTraumaInduced.Cancelled)
@@ -211,10 +232,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
                     break;
 
                 case TraumaType.OrganDamage:
-                    var traumaEnt = AddTrauma(targetChosen.Value, target, inflicter, TraumaType.OrganDamage, severity);
-                    if (!TryChangeOrganDamageModifier(targetChosen.Value, severity, traumaEnt, "WoundableDamage"))
+                    var traumaEnt = AddTrauma(targetChosen.Value, target, inflicter, TraumaType.OrganDamage, appliedSeverity);
+                    if (!TryChangeOrganDamageModifier(targetChosen.Value, appliedSeverity, traumaEnt, "WoundableDamage"))
                     {
-                        TryAddOrganDamageModifier(targetChosen.Value, severity, traumaEnt, "WoundableDamage");
+                        TryAddOrganDamageModifier(targetChosen.Value, appliedSeverity, traumaEnt, "WoundableDamage");
                     }
 
                     break;
@@ -271,7 +292,7 @@ public sealed class ServerTraumaSystem : TraumaSystem
                     break;
             }
 
-            Log.Debug($"A new trauma (Raw Severity: {severity}) was created on target: {target}. Type: {trauma}.");
+            Log.Debug($"A new trauma (Raw Severity: {severity}, Applied: {appliedSeverity}) was created on target: {target}. Type: {trauma}.");
         }
 
         // TODO: veins, would have been very lovely to integrate this into vascular system
@@ -282,6 +303,37 @@ public sealed class ServerTraumaSystem : TraumaSystem
         //        ? $"A new trauma (Raw Severity: {severity}) was created on target: {target} of type Vein damage"
         //        : $"Tried to create a trauma on target: {target}, but no trauma was applied. Type: Vein damage.");
         //}
+    }
+
+    private EntityUid? PickOrganForTrauma(EntityUid woundable)
+    {
+        var organs = Body.GetOrgansForWoundable(woundable)
+            .Where(organ => organ.Component.OrganSeverity != OrganSeverity.Destroyed)
+            .ToList();
+        if (organs.Count == 0)
+            return null;
+
+        var totalWeight = 0f;
+        Span<float> weights = stackalloc float[organs.Count];
+        for (var i = 0; i < organs.Count; i++)
+        {
+            var category = organs[i].Component.Category;
+            var weight = category != null && OrganHitWeights.TryGetValue(category.Value.Id, out var configured)
+                ? configured
+                : 1f;
+            weights[i] = weight;
+            totalWeight += weight;
+        }
+
+        var roll = Random.NextFloat() * totalWeight;
+        for (var i = 0; i < organs.Count; i++)
+        {
+            roll -= weights[i];
+            if (roll <= 0f)
+                return organs[i].Id;
+        }
+
+        return organs[^1].Id;
     }
 
     #endregion

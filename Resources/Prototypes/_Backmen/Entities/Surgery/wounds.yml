@@ -30,11 +30,12 @@
     - VeinsDamage
     - NerveDamage
     allowArmourDeduction:
+    - OrganDamage
     - VeinsDamage
     - NerveDamage
     traumasChances:
       Dismemberment: -0.17
-      OrganDamage: 0.21
+      OrganDamage: 0.16
       BoneDamage: 0.34
       VeinsDamage: 0
       NerveDamage: 0
@@ -68,9 +69,10 @@
     - NerveDamage
     allowArmourDeduction:
     - Dismemberment
+    - OrganDamage
     traumasChances:
       Dismemberment: -0.17
-      OrganDamage: 0.21
+      OrganDamage: 0.16
       BoneDamage: 0.21
       VeinsDamage: -0.4 # goes through rather easy.
       NerveDamage: -0.4

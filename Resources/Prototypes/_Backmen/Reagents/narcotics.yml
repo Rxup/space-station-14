@@ -30,6 +30,7 @@
           reagent: StimulantsSuper
           min: 16
         amount: 0.4 # haha
+        time: 10
       - !type:GenericStatusEffect
           key: Stutter
           component: StutteringAccent
@@ -91,6 +92,7 @@
           min: 20
         amount: 0.2
         randomise: false # SKYROCKETS your pain feels
+        time: 10
       - !type:Emote
         conditions:
         - !type:ReagentCondition
@@ -122,8 +124,13 @@
           types:
             Poison: 1.25
       - !type:SuppressPain
-        amount: 100
-        time: 60
+        conditions:
+        - !type:ReagentCondition
+          reagent: Morphine
+          min: 10
+        amount: 25
+        time: 8
+        maximumSuppression: 50
       - !type:GenericStatusEffect
         conditions:
         - !type:ReagentCondition

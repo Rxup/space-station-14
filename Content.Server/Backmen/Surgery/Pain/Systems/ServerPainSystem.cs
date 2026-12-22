@@ -552,6 +552,7 @@ public sealed partial class ServerPainSystem : PainSystem
         var newPain = FixedPoint2.Max(
             FixedPoint2.Zero,
             FixedPoint2.Clamp(woundPain, 0, nerveSys.SoftPainCap) + otherPain + suppressant);
+        newPain *= FixedPoint2.New(_universalPainMultiplier);
 
         // throw away the scream, so they instantly do not overlap pain sounds
         nerveSys.NextPainScream = Timing.CurTime + _random.Next(nerveSys.PainScreamsIntervalMin, nerveSys.PainScreamsIntervalMax);
@@ -565,17 +566,18 @@ public sealed partial class ServerPainSystem : PainSystem
         // fromTick <= CreationTick, which PVS asserts against. Unclassified dirty forces a full state.
         Dirty(uid, nerveSys);
 
+        var effectivePain = IsPainImmune(organ.Body.Value) ? FixedPoint2.Zero : nerveSys.Pain;
         if (!_consciousness.SetConsciousnessModifier(
                 organ.Body.Value,
                 uid,
-                -nerveSys.Pain,
+                -effectivePain,
                 identifier: PainModifierIdentifier,
                 type: ConsciousnessModType.Pain))
         {
             _consciousness.AddConsciousnessModifier(
                 organ.Body.Value,
                 uid,
-                -nerveSys.Pain,
+                -effectivePain,
                 identifier: PainModifierIdentifier,
                 type: ConsciousnessModType.Pain);
         }
@@ -592,6 +594,10 @@ public sealed partial class ServerPainSystem : PainSystem
         foreach (var (reflex, threshold) in nerveSys.PainThresholds.OrderByDescending(kv => kv.Value))
         {
             if (painInput < threshold)
+                continue;
+
+            if (reflex is PainReflexType.PainShock or PainReflexType.PainShockAndAgony
+                && Timing.CurTime < nerveSys.PainShockCooldownEnd)
                 continue;
 
             nearestReflex = reflex;
@@ -652,6 +658,7 @@ public sealed partial class ServerPainSystem : PainSystem
                 break;
             case PainReflexType.PainShock:
                 CleanupPainSounds(nerveSys);
+                nerveSys.Comp.PainShockCooldownEnd = Timing.CurTime + nerveSys.Comp.PainShockCooldown;
 
                 var screamSpecifier = nerveSys.Comp.PainShockScreams[sex];
                 PlayPainSound(body, nerveSys, screamSpecifier, AudioParams.Default.WithVolume(8f), nerveSys);
@@ -687,6 +694,7 @@ public sealed partial class ServerPainSystem : PainSystem
                 break;
             case PainReflexType.PainShockAndAgony:
                 CleanupPainSounds(nerveSys);
+                nerveSys.Comp.PainShockCooldownEnd = Timing.CurTime + nerveSys.Comp.PainShockCooldown;
 
                 var agonySpecifier = nerveSys.Comp.ExtremePainSounds[sex]; // hell yeah
                 PlayPainSound(body, nerveSys, agonySpecifier, AudioParams.Default.WithVolume(12f));

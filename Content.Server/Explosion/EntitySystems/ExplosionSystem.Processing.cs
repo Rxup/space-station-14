@@ -497,14 +497,21 @@ public sealed partial class ExplosionSystem
                     var prioritisedParts = bodyParts.Take(prioritisedCount).ToList();
                     var remainingParts = bodyParts.Skip(prioritisedCount).ToList();
 
+                    // Keep priority weighting, but conserve the total damage. Giving each priority
+                    // part D/3 and every other part D/N dealt D * (2 - 3/N) overall (1.7D for a
+                    // ten-part human), which made fragmentation/explosions far more lethal than
+                    // their configured damage. Priority parts now get twice the per-part share
+                    // of the remaining parts, and the weights sum to one.
+                    var weightSum = bodyParts.Count + prioritisedParts.Count;
+
                     foreach (var part in prioritisedParts)
                     {
-                        _damageableSystem.TryChangeDamage(part, damage / prioritisedParts.Count, ignoreResistances: true, ignoreGlobalModifiers: true);
+                        _damageableSystem.TryChangeDamage(part, damage * (2f / weightSum), ignoreResistances: true, ignoreGlobalModifiers: true);
                     }
 
                     foreach (var part in remainingParts)
                     {
-                        _damageableSystem.TryChangeDamage(part, damage / bodyParts.Count, ignoreResistances: true, ignoreGlobalModifiers: true);
+                        _damageableSystem.TryChangeDamage(part, damage / weightSum, ignoreResistances: true, ignoreGlobalModifiers: true);
                     }
                 }
                 else

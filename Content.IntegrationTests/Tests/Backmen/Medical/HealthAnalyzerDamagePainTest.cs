@@ -82,7 +82,9 @@ public sealed class HealthAnalyzerDamagePainTest : GameTest
         {
             var human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
             var damageSys = Server.EntMan.System<DamageableSystem>();
-            var piercing = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(50) } };
+            // Keep the head below WoundableSeverity.Loss so this test checks the per-wound pain
+            // cap instead of the head being destroyed by a thousand points of piercing damage.
+            var piercing = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(10) } };
 
             for (var i = 0; i < 20; i++)
                 damageSys.ChangeDamage(human, piercing, targetPart: TargetBodyPart.Head);

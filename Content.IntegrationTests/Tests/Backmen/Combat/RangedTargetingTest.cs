@@ -150,13 +150,13 @@ public sealed class RangedTargetingTest : GameTest
             var targeting = Server.EntMan.System<TargetingSystem>();
 
             Assert.That(targeting.TryGetCombatTargetOddsSpread("Default", TargetBodyPart.Chest, out var defaultSpread), Is.True);
-            Assert.That(defaultSpread[TargetBodyPart.Chest], Is.EqualTo(0.17f).Within(0.01f));
+            Assert.That(defaultSpread[TargetBodyPart.Chest], Is.EqualTo(0.62f).Within(0.01f));
 
             Assert.That(targeting.TryGetCombatTargetOddsSpread("Security", TargetBodyPart.Chest, out var securitySpread), Is.True);
-            Assert.That(securitySpread[TargetBodyPart.Chest], Is.EqualTo(0.37f).Within(0.01f));
+            Assert.That(securitySpread[TargetBodyPart.Chest], Is.EqualTo(0.75f).Within(0.01f));
 
             Assert.That(targeting.TryGetCombatTargetOddsSpread("Elite", TargetBodyPart.Chest, out var eliteSpread), Is.True);
-            Assert.That(eliteSpread[TargetBodyPart.Chest], Is.EqualTo(0.65f).Within(0.01f));
+            Assert.That(eliteSpread[TargetBodyPart.Chest], Is.EqualTo(0.85f).Within(0.01f));
 
             Assert.That(targeting.TryGetCombatTargetOddsSpread("Admin", TargetBodyPart.Chest, out var adminSpread), Is.True);
             Assert.That(adminSpread[TargetBodyPart.Chest], Is.EqualTo(1f).Within(1e-4f));

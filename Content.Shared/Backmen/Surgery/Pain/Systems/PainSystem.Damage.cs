@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.FixedPoint;
@@ -98,12 +98,18 @@ public partial class PainSystem
         if (nerveSys.Multipliers.Count == 0)
             return modifiedPain;
 
-        var toMultiply =
+        var matchingMultipliers =
             nerveSys.Multipliers
-                .Where(markiplier => markiplier.Value.PainType == painType)
-                .Aggregate(FixedPoint2.Zero, (current, markiplier) => current + markiplier.Value.Change);
+                .Where(multiplier => multiplier.Value.PainType == painType)
+                .ToArray();
 
-        return modifiedPain * toMultiply / nerveSys.Multipliers.Count; // o(*^＠^*)o
+        if (matchingMultipliers.Length == 0)
+            return modifiedPain;
+
+        var toMultiply = matchingMultipliers
+            .Aggregate(FixedPoint2.Zero, (current, multiplier) => current + multiplier.Value.Change);
+
+        return modifiedPain * toMultiply / matchingMultipliers.Length; // o(*^＠^*)o
     }
 
     /// <summary>
