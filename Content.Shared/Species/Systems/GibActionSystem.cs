@@ -44,8 +44,15 @@ public sealed partial class GibActionSystem : EntitySystem
             }
         }
 
-        // If they aren't given the action, remove it.
-        _actionsSystem.RemoveAction(uid, comp.ActionEntity);
+        // If they aren't given the action, remove it. Clearing ActionEntity is important:
+        // MobState transitions can happen several times during a single damage/revive pass,
+        // and calling RemoveAction again with the already-orphaned action logs an error.
+        if (comp.ActionEntity is not null)
+        {
+            _actionsSystem.RemoveAction(uid, comp.ActionEntity);
+            comp.ActionEntity = null;
+            Dirty(uid, comp);
+        }
     }
 
     private void OnGibAction(EntityUid uid, GibActionComponent comp, GibActionEvent args)
