@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -262,6 +263,8 @@ public sealed class ServerTraumaSystem : TraumaSystem
                             TraumaType.Dismemberment,
                             severity);
 
+                        if (!HasComp<BrainComponent>(target))
+                            EnsureComp<DestroyedOrganComponent>(target);
                         Wound.AmputateWoundable(targetChosen.Value, target, target);
                     }
 

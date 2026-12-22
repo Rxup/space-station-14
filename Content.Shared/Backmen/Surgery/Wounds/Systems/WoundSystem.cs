@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Damage;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
@@ -550,6 +551,11 @@ public abstract partial class WoundSystem : EntitySystem
             if (TerminatingOrDeleted(organ.Id))
                 continue;
 
+            // Organs torn out of a destroyed woundable are ruined, not reusable donors.
+            // Preserved brains stay recoverable for revival.
+            if (!HasComp<BrainComponent>(organ.Id))
+                EnsureComp<DestroyedOrganComponent>(organ.Id);
+
             // TODO: SFX for organs getting not destroyed, but thrown out
             Body.RemoveOrgan(organ.Id, organ.Component);
 
@@ -558,7 +564,8 @@ public abstract partial class WoundSystem : EntitySystem
         }
     }
 
-    protected void DestroyWoundableChildren(EntityUid woundableEntity, WoundableComponent? woundableComp = null)
+    protected void DestroyWoundableChildren(EntityUid woundableEntity, WoundableComponent? woundableComp = null,
+        bool markChildrenDestroyed = false)
     {
         if (!WoundableQuery.Resolve(woundableEntity, ref woundableComp, false))
             return;
@@ -570,6 +577,9 @@ public abstract partial class WoundSystem : EntitySystem
                 continue;
 
             var parent = childWoundable.ParentWoundable ?? woundableEntity;
+
+            if (markChildrenDestroyed && !HasComp<BrainComponent>(child))
+                EnsureComp<DestroyedOrganComponent>(child);
 
             if (childWoundable.WoundableSeverity is WoundableSeverity.Critical)
             {

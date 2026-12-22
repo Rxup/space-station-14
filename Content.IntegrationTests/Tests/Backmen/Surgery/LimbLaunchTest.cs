@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
@@ -142,6 +143,8 @@ public sealed class LimbLaunchTest : GameTest
                 "Destroyed arm should live inside a BkmDetachedBody bundle.");
             Assert.That(entMan.GetComponent<BkmDetachedBodyComponent>(bundle).RootOrgan, Is.EqualTo(setup.Arm),
                 "The detached bundle should be rooted at the destroyed arm.");
+            Assert.That(entMan.HasComponent<DestroyedOrganComponent>(setup.Arm), Is.True,
+                "A limb destroyed by traumatic wound loss must be marked as destroyed.");
 
             Assert.That(entMan.TryGetComponent<PhysicsComponent>(bundle, out var bundlePhysics), Is.True,
                 "Detached bundle should have physics so it can be launched.");

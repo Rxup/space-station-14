@@ -50,13 +50,22 @@ public sealed partial class GenerateChildPartSystem : EntitySystem
         // surgery reattachment path. Do not spawn a duplicate in that case.
         foreach (var child in _organRelation.AllChildren(ent.Owner))
         {
-            if (TryComp<OrganComponent>(child, out var childOrgan) && childOrgan.Category == childCategory)
-            {
-                ent.Comp.ChildPart = child;
-                ent.Comp.Active = true;
-                Dirty(ent, ent.Comp);
-                return;
-            }
+            if (TerminatingOrDeleted(child)
+                || !TryComp<OrganComponent>(child, out var childOrgan)
+                || childOrgan.Category != childCategory
+                || EntityManager.System<DestroyedOrganSystem>().IsDestroyed(child))
+                continue;
+
+            // The old child may live in its own detached bundle (limb amputation pops the
+            // hand/foot separately). Attach it before adopting it into ChildPart; otherwise
+            // the component points to an organ that was never put back on the patient.
+            if (childOrgan.Body != args.Body && !_body.InsertOrganIntoBody(args.Body, child))
+                continue;
+
+            ent.Comp.ChildPart = child;
+            ent.Comp.Active = true;
+            Dirty(ent, ent.Comp);
+            return;
         }
 
         var childUid = Spawn(ent.Comp.Id, MapCoordinates.Nullspace);

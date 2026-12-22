@@ -238,6 +238,8 @@ public partial class BkmBodySharedSystem
 
         foreach (var organ in GetBodyOrgans(ent, ent.Comp))
         {
+            RemComp<DestroyedOrganComponent>(organ.Id);
+
             foreach (var modifier in organ.Component.IntegrityModifiers.ToList())
             {
                 _trauma.TryRemoveOrganDamageModifier(organ.Id, modifier.Key.Item2, modifier.Key.Item1);

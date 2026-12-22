@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Body;
 using Robust.Shared.Audio;
@@ -180,6 +181,21 @@ public sealed partial class DetachableOrganSystem : EntitySystem
             && detachedOrgan.Category == "Chest")
         {
             ScatterRemainingChestExternals(args.Target, ent.Owner);
+        }
+
+        if ((violent || HasComp<DestroyedOrganComponent>(ent.Owner))
+            && TryComp<BodyComponent>(body, out var bundleBody)
+            && bundleBody.Organs != null)
+        {
+            // A part torn off by trauma cannot be repaired by simply sewing it back.
+            // Children that travelled into a destroyed limb's bundle are ruined too.
+            foreach (var bundleOrgan in bundleBody.Organs.ContainedEntities)
+            {
+                if (!HasComp<BrainComponent>(bundleOrgan))
+                    EnsureComp<DestroyedOrganComponent>(bundleOrgan);
+            }
+
+            EntityManager.System<BkmDetachedBodySystem>().RefreshMetadata(body);
         }
 
         if (violent)

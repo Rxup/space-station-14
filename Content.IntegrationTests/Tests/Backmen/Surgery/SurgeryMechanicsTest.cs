@@ -7,7 +7,9 @@ using Content.Server.Body.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Surgery.Body.Subsystems;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Conditions;
 using Content.Shared.Backmen.Surgery.Steps.Parts;
@@ -445,7 +447,10 @@ public sealed class SurgeryMechanicsTest : GameTest
             Assert.That(bodySys.TryGetWoundableTargetByType(
                 setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
             Assert.That(bodySys.TryGetWoundableTargetByType(
-                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True,
+                $"Generated hand missing after arm reattach. " +
+                $"GenerateChildPart={entMan.GetComponent<GenerateChildPartComponent>(arm).ChildPart}, " +
+                $"active={entMan.GetComponent<GenerateChildPartComponent>(arm).Active}");
             Assert.That(entMan.GetComponent<MetaDataComponent>(hand).EntityPrototype?.ID,
                 Is.EqualTo("LeftHandCybernetic"));
             Assert.That(entMan.HasComponent<OrganComponent>(hand), Is.True);
@@ -540,6 +545,54 @@ public sealed class SurgeryMechanicsTest : GameTest
             entMan.EventBus.RaiseLocalEvent(attachHands, ref aggregateEv);
             Assert.That(aggregateEv.Cancelled, Is.True,
                 "The aggregate both-hands operation must stay filtered for humanoids with HandLeft/HandRight.");
+        });
+    }
+
+    [Test]
+    public async Task DestroyedDetachedArm_CannotBeReattached()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        EntityUid arm = default;
+
+        await RunSurgery(setup, OpenIncision);
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out arm), Is.True);
+            Assert.That(bodySys.RemoveOrgan(arm), Is.True);
+            entMan.EnsureComponent<DestroyedOrganComponent>(arm);
+            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(setup.Surgeon, arm), Is.True);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var msg = new SurgeryStepChosenBuiMsg(
+                Server.EntMan.GetNetEntity(setup.Chest),
+                new EntProtoId("SurgeryAttachLeftArm"),
+                new EntProtoId("SurgeryStepInsertFeature"),
+                false)
+            {
+                Entity = Server.EntMan.GetNetEntity(setup.Patient),
+                Actor = setup.Surgeon,
+                UiKey = SurgeryUIKey.Key,
+            };
+            Server.EntMan.EventBus.RaiseLocalEvent(setup.Patient, msg);
+        });
+
+        await Pair.RunTicksSync(300);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.HasComponent<DestroyedOrganComponent>(arm), Is.True);
+            Assert.That(entMan.System<BkmBodySharedSystem>().TryGetWoundableTargetByType(
+                    setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out _),
+                Is.False,
+                "A destroyed arm must not be reattached even when its insert-feature step is chosen.");
         });
     }
 

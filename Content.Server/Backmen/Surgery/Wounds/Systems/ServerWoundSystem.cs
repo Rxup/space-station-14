@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Server.Backmen.Body;
 using Content.Server.Backmen.Surgery.Pain.Systems; // backmen: phantom-pain-fix
 using Content.Shared.Backmen.CCVar;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds;
@@ -476,6 +477,10 @@ public sealed partial class ServerWoundSystem : WoundSystem
             return;
         }
 
+        // This woundable reached full loss from damage; the detached remainder is
+        // ruined tissue, not a surgically amputated part suitable for reattachment.
+        EnsureComp<DestroyedOrganComponent>(woundableEntity);
+
         // if wounds amount somehow changes it triggers an enumeration error. owch
         woundableComp.AllowWounds = false;
         woundableComp.WoundableSeverity = WoundableSeverity.Loss;
@@ -493,7 +498,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
         if (IsWoundableRoot(woundableEntity, woundableComp))
         {
             DropWoundableOrgans(woundableEntity, woundableComp);
-            DestroyWoundableChildren(woundableEntity, woundableComp);
+            DestroyWoundableChildren(woundableEntity, woundableComp, markChildrenDestroyed: true);
 
             if (TryComp<OrganComponent>(woundableEntity, out var rootOrgan))
                 TryViolentlyRemoveOrgan(woundableEntity, rootOrgan);
@@ -524,7 +529,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
             }
 
             DropWoundableOrgans(woundableEntity, woundableComp);
-            DestroyWoundableChildren(woundableEntity, woundableComp);
+            DestroyWoundableChildren(woundableEntity, woundableComp, markChildrenDestroyed: true);
 
             foreach (var wound in GetWoundableWounds(woundableEntity, woundableComp))
             {
