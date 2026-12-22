@@ -492,6 +492,7 @@
     - type: Cautery
     remove:
     - type: IncisionOpen
+    preserveIncisionOpenWhenRetracted: true
     duration: 2
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi

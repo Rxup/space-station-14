@@ -133,6 +133,13 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
             standingStateComponent.Standing)
             return;
 
+        // Entering a non-alive state disables AutoStand to keep the patient down.
+        // Restore it once the patient is healed back to Alive; otherwise the
+        // KnockedDown component stays forever with AutoStand=false and the single
+        // LayingDown key bind cannot start a stand-up attempt.
+        if (TryComp<KnockedDownComponent>(ent, out var knockedDown))
+            _stun.SetAutoStand((ent, knockedDown), true);
+
         if (HasComp<ActiveNPCComponent>(ent))
         {
             TryStandUp(ent, ent, standingStateComponent);

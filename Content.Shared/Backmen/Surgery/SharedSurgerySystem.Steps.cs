@@ -124,6 +124,13 @@ public abstract partial class SharedSurgerySystem
         {
             foreach (var reg in ent.Comp.Remove.Values)
             {
+                // A minor procedure such as Tend Wounds must not close a fully
+                // retracted surgical field that another operation still needs.
+                if (ent.Comp.PreserveIncisionOpenWhenRetracted
+                    && reg.Component.GetType() == typeof(IncisionOpenComponent)
+                    && HasComp<SkinRetractedComponent>(args.Part))
+                    continue;
+
                 RemComp(args.Part, reg.Component.GetType());
             }
         }
@@ -197,6 +204,11 @@ public abstract partial class SharedSurgerySystem
         {
             foreach (var reg in ent.Comp.Remove.Values)
             {
+                if (ent.Comp.PreserveIncisionOpenWhenRetracted
+                    && reg.Component.GetType() == typeof(IncisionOpenComponent)
+                    && HasComp<SkinRetractedComponent>(args.Part))
+                    continue;
+
                 if (HasComp(args.Part, reg.Component.GetType()))
                 {
                     args.Cancelled = true;

@@ -637,4 +637,36 @@ public sealed class SurgeryMechanicsTest : GameTest
                 "Arachne graft surgery damage must not fall back to the chest.");
         });
     }
+
+    [Test]
+    public async Task TendWoundsOnRetractedChest_PreservesOpenIncision()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "OmnimedTool");
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            entMan.System<DamageableSystem>().ChangeDamage(
+                setup.Patient,
+                new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(4) } },
+                targetPart: TargetBodyPart.Chest);
+        });
+
+        await RunSurgery(setup, OpenIncision);
+        await RunSurgery(setup, new EntProtoId("SurgeryTendWoundsBrute"));
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Chest), Is.True,
+                "Tend Wounds must not close a fully retracted incision.");
+            Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Chest), Is.True);
+
+            var surgerySys = Server.EntMan.System<SurgerySystem>();
+            var openIncision = surgerySys.GetSingleton(OpenIncision)!.Value;
+            Assert.That(surgerySys.IsSurgeryStepsComplete(setup.Patient, setup.Chest, openIncision), Is.True,
+                "An open retracted chest must still satisfy the Open Incision requirement for attaching limbs.");
+        });
+    }
 }

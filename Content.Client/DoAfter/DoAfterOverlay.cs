@@ -147,7 +147,9 @@ public sealed class DoAfterOverlay : Overlay
                 if (doAfter.CancelledTime != null)
                 {
                     var elapsed = doAfter.CancelledTime.Value - doAfter.StartTime;
-                    elapsedRatio = (float)Math.Min(1, elapsed.TotalSeconds / doAfter.Args.Delay.TotalSeconds);
+                    // start-backmen: doafter-progress-clamp
+                    elapsedRatio = GetSafeProgress(elapsed, doAfter.Args.Delay);
+                    // end-backmen: doafter-progress-clamp
                     var cancelElapsed = (time - doAfter.CancelledTime.Value).TotalSeconds;
                     var flash = Math.Floor(cancelElapsed / FlashTime) % 2 == 0;
                     color = GetProgressColor(0, flash ? alpha : 0);
@@ -155,7 +157,9 @@ public sealed class DoAfterOverlay : Overlay
                 else
                 {
                     var elapsed = time - doAfter.StartTime;
-                    elapsedRatio = (float)Math.Min(1, elapsed.TotalSeconds / doAfter.Args.Delay.TotalSeconds);
+                    // start-backmen: doafter-progress-clamp
+                    elapsedRatio = GetSafeProgress(elapsed, doAfter.Args.Delay);
+                    // end-backmen: doafter-progress-clamp
                     color = GetProgressColor(elapsedRatio, alpha);
                 }
 
@@ -175,4 +179,18 @@ public sealed class DoAfterOverlay : Overlay
     {
         return _progressColor.GetProgressColor(progress).WithAlpha(alpha);
     }
+
+    // start-backmen: doafter-progress-clamp
+    private static float GetSafeProgress(TimeSpan elapsed, TimeSpan delay)
+    {
+        if (delay <= TimeSpan.Zero)
+            return 1f;
+
+        // Time can briefly precede StartTime for predicted DoAfters, and a
+        // cancelled DoAfter may have CancelledTime before StartTime.
+        // An unclamped negative ratio makes Box2's Left exceed its Right,
+        // which trips an assertion and kills the client.
+        return Math.Clamp((float) (elapsed / delay), 0f, 1f);
+    }
+    // end-backmen: doafter-progress-clamp
 }
