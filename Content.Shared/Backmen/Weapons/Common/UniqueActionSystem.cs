@@ -3,6 +3,7 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Verbs;
 using Robust.Shared.Input.Binding;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
@@ -14,6 +15,7 @@ public sealed partial class UniqueActionSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _actionBlockerSystem = default!;
     [Dependency] private SharedHandsSystem _handsSystem = default!;
     [Dependency] private IGameTiming _timing = default!; // backmen: unique action prediction
+    [Dependency] private INetManager _net = default!;
 
     public override void Initialize()
     {
@@ -58,7 +60,10 @@ public sealed partial class UniqueActionSystem : EntitySystem
     // start-backmen: unique action prediction
     private void RequestUniqueAction(EntityUid userUid)
     {
-        if (!_timing.IsFirstTimePredicted)
+        // Input command callbacks also run on the server. Raising a predictive event there
+        // trips the debug assertion in EntityManager.RaisePredictiveEvent and kills the server.
+        // The client sends RequestUniqueActionEvent; the server applies it in its handler.
+        if (!_timing.IsFirstTimePredicted || !_net.IsClient)
             return;
 
         RaisePredictiveEvent(new RequestUniqueActionEvent());

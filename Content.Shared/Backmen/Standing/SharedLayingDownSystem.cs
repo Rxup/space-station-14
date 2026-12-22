@@ -30,6 +30,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
@@ -53,6 +54,7 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedAudioSystem _audioSystem = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private INetManager _net = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
 
@@ -212,7 +214,10 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
 
         if (HasComp<LayingDownComponent>(uid) && !_gravity.IsWeightless(uid))
         {
-            if (!_timing.IsFirstTimePredicted)
+            // The input command callback runs on both sides. Raising a predictive event from
+            // the server trips EntityManager.RaisePredictiveEvent's debug assertion; the client
+            // sends ChangeLayingDownEvent and the server applies it in OnChangeState.
+            if (!_timing.IsFirstTimePredicted || !_net.IsClient)
                 return;
 
             RaisePredictiveEvent(new ChangeLayingDownEvent());
