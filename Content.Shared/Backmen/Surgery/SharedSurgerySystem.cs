@@ -139,6 +139,8 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             return;
         }
 
+        RememberSurgeryTarget(ent.Owner, surgery.Owner, part);
+
         var ev = new SurgeryStepEvent(args.User, ent, part, GetTools(args.User), surgery);
         RaiseLocalEvent(step, ref ev);
 
@@ -296,7 +298,7 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
     private void OnPartRemovedConditionValid(Entity<SurgeryPartRemovedConditionComponent> ent, ref SurgeryValidEvent args)
     {
-        if (!_body.BodyExpectsReattachPart(args.Body, ent.Comp.Part, ent.Comp.Symmetry))
+        if (!_body.BodyExpectsReattachPart(args.Body, ent.Comp.Part, ent.Comp.Symmetry, ent.Comp.Connection))
         {
             args.Cancelled = true;
             return;
@@ -442,9 +444,22 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             // Surgery-level conditions describe whether the operation may be started.
             // Once the first step is complete (e.g. the incision is open), later steps
             // must still be able to finish after the condition changes, such as the last
-            // wound being repaired before the final sealing step.
-            if (surgeryComp.Steps.FirstOrDefault() == stepId)
+            // wound being repaired before the final sealing step. They must nevertheless
+            // stay on a target part on which the first step was actually completed.
+            var firstStep = surgeryComp.Steps.FirstOrDefault() == stepId;
+            var targetTracked = TryComp<SurgeryTargetComponent>(body, out var target) &&
+                                target.SurgeryTargetParts.TryGetValue(surgeryEntId, out var surgeryTargets) &&
+                                surgeryTargets.Contains(targetPart);
+
+            if (firstStep
+                || !targetTracked && PreviousStepsComplete(body, targetPart, (surgeryEntId, surgeryComp), stepId))
+            {
                 RaiseLocalEvent(surgeryEntId, ref ev);
+            }
+            else if (!targetTracked)
+            {
+                ev.Cancelled = true;
+            }
         }
 
         if (ev.Cancelled)
@@ -454,6 +469,20 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         part = targetPart;
         step = stepEnt;
         return true;
+    }
+
+    private void RememberSurgeryTarget(EntityUid body, EntityUid surgery, EntityUid part)
+    {
+        if (!TryComp<SurgeryTargetComponent>(body, out var target))
+            return;
+
+        if (!target.SurgeryTargetParts.TryGetValue(surgery, out var targets))
+        {
+            targets = new HashSet<EntityUid>();
+            target.SurgeryTargetParts[surgery] = targets;
+        }
+
+        targets.Add(part);
     }
 
     protected bool IsValidSurgeryTarget(EntityUid targetPart)

@@ -122,13 +122,20 @@ public abstract partial class SharedSurgerySystem
 
         if (ent.Comp.Remove != null && _net.IsServer)
         {
+            if (ent.Comp.TendWoundSealMarker
+                && ent.Comp.PreserveIncisionOpenWhenRetracted
+                && HasComp<SkinRetractedComponent>(args.Part))
+                EnsureComp<TendWoundSealPerformedComponent>(args.Part);
+
             foreach (var reg in ent.Comp.Remove.Values)
             {
                 // A minor procedure such as Tend Wounds must not close a fully
                 // retracted surgical field that another operation still needs.
                 if (ent.Comp.PreserveIncisionOpenWhenRetracted
                     && reg.Component.GetType() == typeof(IncisionOpenComponent)
-                    && HasComp<SkinRetractedComponent>(args.Part))
+                    && HasComp<SkinRetractedComponent>(args.Part)
+                    && (!ent.Comp.TendWoundSealMarker
+                        || HasComp<TendWoundSealPerformedComponent>(args.Part)))
                     continue;
 
                 RemComp(args.Part, reg.Component.GetType());
@@ -206,7 +213,9 @@ public abstract partial class SharedSurgerySystem
             {
                 if (ent.Comp.PreserveIncisionOpenWhenRetracted
                     && reg.Component.GetType() == typeof(IncisionOpenComponent)
-                    && HasComp<SkinRetractedComponent>(args.Part))
+                    && HasComp<SkinRetractedComponent>(args.Part)
+                    && (!ent.Comp.TendWoundSealMarker
+                        || HasComp<TendWoundSealPerformedComponent>(args.Part)))
                     continue;
 
                 if (HasComp(args.Part, reg.Component.GetType()))
@@ -320,6 +329,9 @@ public abstract partial class SharedSurgerySystem
 
     private void OnTendWoundsStep(Entity<SurgeryTendWoundsEffectComponent> ent, ref SurgeryStepEvent args)
     {
+        if (_net.IsServer)
+            RemComp<TendWoundSealPerformedComponent>(args.Part);
+
         if (_wounds.GetWoundableSeverityPoint(
                 args.Part,
                 damageGroup: ent.Comp.MainGroup,
@@ -727,6 +739,12 @@ public abstract partial class SharedSurgerySystem
     {
         if (TryComp<OrganComponent>(args.Part, out var organ) && organ.Body == args.Body)
         {
+            // Chest is the root of the nubody tree: amputating it would also
+            // destroy every child woundable. Part conditions normally reject
+            // this, but keep the destructive step itself guarded as well.
+            if (_targeting.GetBodyPartType(args.Part) == BodyPartType.Chest)
+                return;
+
             AmputateNubodyExternalOrgan(args.Body, args.User, args.Part);
             return;
         }

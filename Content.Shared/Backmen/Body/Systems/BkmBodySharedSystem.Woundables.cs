@@ -61,7 +61,8 @@ public partial class BkmBodySharedSystem
     /// Whether this body template ever included the given external part (from <see cref="InitialBodyComponent"/>).
     /// Filters animal aggregate attach surgeries (Legs/Hands/Feet) from humanoid per-side slots.
     /// </summary>
-    public bool BodyExpectsReattachPart(EntityUid bodyId, BodyPartType part, BodyPartSymmetry? symmetry)
+    public bool BodyExpectsReattachPart(EntityUid bodyId, BodyPartType part, BodyPartSymmetry? symmetry,
+        string? connection = null)
     {
         if (!TryComp<InitialBodyComponent>(bodyId, out var initialBody))
             return false;
@@ -78,8 +79,16 @@ public partial class BkmBodySharedSystem
 
         if (part == BodyPartType.Hand && symmetry == BodyPartSymmetry.Left)
         {
-            if (organs.ContainsKey("HandLeft") || organs.ContainsKey("HandRight"))
-                return false;
+            var hasSideHands = organs.ContainsKey("HandLeft") || organs.ContainsKey("HandRight");
+
+            // SurgeryAttachHands also uses symmetry Left because of its UI icon.
+            // Only that aggregate surgery must be filtered from per-side humanoids;
+            // SurgeryAttachLeftHand is a real, separately connectable hand.
+            if (connection == "hands")
+                return !hasSideHands && organs.ContainsKey("Hand");
+
+            if (hasSideHands)
+                return organs.ContainsKey("HandLeft");
 
             return organs.ContainsKey("Hand");
         }

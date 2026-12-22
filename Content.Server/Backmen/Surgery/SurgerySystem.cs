@@ -19,6 +19,7 @@ using System.Linq;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Steps;
+using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Server.Backmen.Nutrition;
 using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.Medical;
@@ -110,7 +111,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
             }
 
             if (!TryComp<SurgeryPartRemovedConditionComponent>(surgeryEnt, out var removedComp)
-                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry)
+                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry, removedComp.Connection)
                 || _body.TryGetWoundableTargetByType(body, removedComp.Part, removedComp.Symmetry, out _))
                 continue;
 
@@ -462,6 +463,8 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private void OnRelieveStarvingPainStep(Entity<SurgeryRelieveStarvingPainEffectComponent> ent, ref SurgeryStepEvent args)
     {
+        RemComp<TendWoundSealPerformedComponent>(args.Part);
+
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys)
             || !_pain.TryGetPainModifier(nerveSys.Value, args.Part, "Starving", out var modifier))
             return;

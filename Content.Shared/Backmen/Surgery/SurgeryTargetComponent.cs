@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.ViewVariables;
 
 namespace Content.Shared.Backmen.Surgery;
 
@@ -16,4 +17,13 @@ public sealed partial class SurgeryTargetComponent : Component
     /// </summary>
     [DataField]
     public bool CanBeOperatedOn = true;
+
+    /// <summary>
+    ///     Target parts on which each surgery's first step has actually completed.
+    ///     Later steps must use a part from this set, so surgery-level conditions
+    ///     (which may legitimately become false after the first step) cannot be
+    ///     bypassed by pointing the rest of an operation at another body part.
+    /// </summary>
+    [ViewVariables]
+    public readonly Dictionary<EntityUid, HashSet<EntityUid>> SurgeryTargetParts = new();
 }

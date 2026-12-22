@@ -178,7 +178,9 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         var showAlerts = state.Unrevivable == true
             || state.Bleeding == true
+            // start-backmen: organ-damage-alerts
             || hasDestroyedOrganAlert
+            // end-backmen: organ-damage-alerts
             || state.BoneAlerts is { Count: > 0 }; // backmen: bone-damage-alerts
 
         AlertsDivider.Visible = showAlerts;

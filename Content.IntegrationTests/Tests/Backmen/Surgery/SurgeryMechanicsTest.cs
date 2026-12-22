@@ -495,13 +495,51 @@ public sealed class SurgeryMechanicsTest : GameTest
                 "The generated hand should not keep OrganReattachedComponent after the arm is affixed.");
 
             // SurgeryPartRemovedCondition accepts a present part only while it is flagged as
-            // reattached. With the flag cleared, Attach Left Hand must no longer be offered for a
-            // hand that is already there.
-            var attachHand = surgerySys.GetSingleton(new EntProtoId("SurgeryAttachLeftHand"))!.Value;
-            var validEv = new SurgeryValidEvent(setup.Patient, arm);
-            entMan.EventBus.RaiseLocalEvent(attachHand, ref validEv);
+            // reattached. With the flag cleared, Attach Left Arm must no longer be offered for an
+            // arm that is already there.
+            var attachArm = surgerySys.GetSingleton(new EntProtoId("SurgeryAttachLeftArm"))!.Value;
+            var validEv = new SurgeryValidEvent(setup.Patient, setup.Chest);
+            entMan.EventBus.RaiseLocalEvent(attachArm, ref validEv);
             Assert.That(validEv.Cancelled, Is.True,
-                "SurgeryAttachLeftHand must be invalid when HandLeft is already attached.");
+                "SurgeryAttachLeftArm must be invalid when ArmLeft is already attached.");
+        });
+    }
+
+    [Test]
+    public async Task MissingLeftHand_IsReattachableOnHumanoid()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+
+        await Server.WaitPost(() =>
+        {
+            var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var hand), Is.True);
+            Assert.That(bodySys.RemoveOrgan(hand), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var surgerySys = entMan.System<SurgerySystem>();
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                setup.Patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var arm), Is.True);
+
+            var attachHand = surgerySys.GetSingleton(new EntProtoId("SurgeryAttachLeftHand"))!.Value;
+            var handEv = new SurgeryValidEvent(setup.Patient, arm);
+            entMan.EventBus.RaiseLocalEvent(attachHand, ref handEv);
+            Assert.That(handEv.Cancelled, Is.False,
+                "A humanoid missing HandLeft must be able to reattach that hand.");
+
+            var attachHands = surgerySys.GetSingleton(new EntProtoId("SurgeryAttachHands"))!.Value;
+            var aggregateEv = new SurgeryValidEvent(setup.Patient, setup.Chest);
+            entMan.EventBus.RaiseLocalEvent(attachHands, ref aggregateEv);
+            Assert.That(aggregateEv.Cancelled, Is.True,
+                "The aggregate both-hands operation must stay filtered for humanoids with HandLeft/HandRight.");
         });
     }
 
@@ -662,6 +700,8 @@ public sealed class SurgeryMechanicsTest : GameTest
             Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Chest), Is.True,
                 "Tend Wounds must not close a fully retracted incision.");
             Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Chest), Is.True);
+            Assert.That(entMan.HasComponent<TendWoundSealPerformedComponent>(setup.Chest), Is.True,
+                "The seal step must actually have executed, not merely been considered complete.");
 
             var surgerySys = Server.EntMan.System<SurgerySystem>();
             var openIncision = surgerySys.GetSingleton(OpenIncision)!.Value;

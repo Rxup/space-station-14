@@ -14,6 +14,12 @@ public sealed partial class LayingDownComponent : Component
 
     [ViewVariables]
     public int? OriginalDrawDepth { get; set; } = (int)DrawDepth.DrawDepth.Mobs;
+
+    /// <summary>
+    ///     AutoStand value before an incapacitated state temporarily disabled it.
+    /// </summary>
+    [ViewVariables]
+    public bool? AutoStandBeforeNonAlive { get; set; }
 }
 [Serializable, NetSerializable]
 public sealed class ChangeLayingDownEvent : CancellableEntityEventArgs;

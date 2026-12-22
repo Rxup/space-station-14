@@ -781,7 +781,9 @@ LeftLegSkeleton: OrganSkeletonPersonLegLeft
 RightArmHuman: OrganHumanArmRight
 RightHandSkeleton: OrganSkeletonPersonHandRight
 RightLegHuman: OrganHumanLegRight
-TorsoSkeleton: OrganSkeletonPersonChest # backmen: chest-organ
+# start-backmen: chest-organ
+TorsoSkeleton: OrganSkeletonPersonChest
+# end-backmen: chest-organ
 RightArmSkeleton: OrganSkeletonPersonArmRight
 
 # start-backmen: chest-organ

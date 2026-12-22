@@ -38,4 +38,12 @@ public sealed partial class SurgeryStepComponent : Component
     /// </summary>
     [DataField]
     public bool PreserveIncisionOpenWhenRetracted;
+
+    /// <summary>
+    ///     The preserving seal must not count as complete merely because another
+    ///     step left a matching state (e.g. SurgeryPain) on the part. Require the
+    ///     seal to have actually run before the IncisionOpen removal check is skipped.
+    /// </summary>
+    [DataField]
+    public bool TendWoundSealMarker;
 }
