@@ -83,7 +83,6 @@ public sealed class MorphazinePainImmuneTest : GameTest
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
             Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
             var solution = new Solution();
-            // Stay above the crash threshold (max 2u) so the test doesn't immediately sleep.
             solution.AddReagent(MorphazineReagent, FixedPoint2.New(10));
             Assert.That(bloodstreamSys.TryAddToBloodstream((human, stream), solution), Is.True);
         });
@@ -103,6 +102,34 @@ public sealed class MorphazinePainImmuneTest : GameTest
                 Is.True,
                 "Morphazine should apply StatusEffectPainImmune while metabolizing.");
             Assert.That(painSys.IsPainImmune(human), Is.True, "Morphazine should make IsPainImmune true via the status effect.");
+        });
+    }
+
+    [Test]
+    public async Task Morphazine_DoesNotForceSleepAtLowDose()
+    {
+        var map = await Pair.CreateTestMap();
+        var bloodstreamSys = Server.EntMan.System<BloodstreamSystem>();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
+            var solution = new Solution();
+            solution.AddReagent(MorphazineReagent, FixedPoint2.New(1));
+            Assert.That(bloodstreamSys.TryAddToBloodstream((human, stream), solution), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var statusSys = Server.EntMan.System<StatusEffectsSystem>();
+            Assert.That(
+                statusSys.HasStatusEffect(human, "StatusEffectForcedSleeping"),
+                Is.False,
+                "Morphazine must not force the patient to sleep when it wears off.");
         });
     }
 }

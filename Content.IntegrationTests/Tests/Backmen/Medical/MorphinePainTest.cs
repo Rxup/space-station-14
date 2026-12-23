@@ -161,6 +161,35 @@ public sealed class MorphinePainTest : GameTest
     }
 
     [Test]
+    public async Task Morphine_DoesNotForceSleepAtHighDose()
+    {
+        var map = await Pair.CreateTestMap();
+        var bloodstreamSys = Server.EntMan.System<BloodstreamSystem>();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+
+            Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
+            var morphine = new Solution();
+            morphine.AddReagent(MorphineReagent, FixedPoint2.New(25));
+            Assert.That(bloodstreamSys.TryAddToBloodstream((human, stream), morphine), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var statusSys = Server.EntMan.System<StatusEffectsSystem>();
+            Assert.That(
+                statusSys.HasStatusEffect(human, "StatusEffectForcedSleeping"),
+                Is.False,
+                "High-dose morphine must not force the patient to sleep.");
+        });
+    }
+
+    [Test]
     public async Task Morphine_SuppressesBoneTraumaticPain()
     {
         var map = await Pair.CreateTestMap();
