@@ -146,7 +146,11 @@ public sealed partial class PainCausesDisplay : Control
         });
 
         container.AddChild(labelRow);
-        container.AddChild(CreatePainBar(totalPain, 25));
+
+        var pulse = new PainPulseControl();
+        pulse.SetPain(totalPain, _maxPainValue, GetPainColor(totalPain));
+        container.AddChild(pulse);
+
         return container;
     }
 
