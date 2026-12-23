@@ -676,6 +676,12 @@
   categories: [ HideSpawnMenu ]
 
 - type: entity
+  parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertKidneys
+  name: Add kidneys
+  categories: [ HideSpawnMenu ]
+
+- type: entity
   parent: SurgeryStepBase
   id: SurgeryStepSealOrganWound
   name: Seal wounds

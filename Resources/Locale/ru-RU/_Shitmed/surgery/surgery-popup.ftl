@@ -49,6 +49,7 @@ surgery-popup-procedure-SurgeryRemoveEyes-step-SurgeryStepRemoveOrgan = { $user 
 surgery-popup-procedure-SurgeryRemoveEars-step-SurgeryStepRemoveOrgan = { $user } удаляет уши из { $part } { $target }!
 surgery-popup-procedure-SurgeryRemoveTongue-step-SurgeryStepRemoveOrgan = { $user } удаляет язык из { $part } { $target }!
 surgery-popup-procedure-SurgeryRemoveStomach-step-SurgeryStepRemoveOrgan = { $user } удаляет желудок из { $part } { $target }!
+surgery-popup-procedure-SurgeryRemoveKidneys-step-SurgeryStepRemoveOrgan = { $user } удаляет почки из { $part } { $target }!
 
 surgery-popup-procedure-SurgeryInsertBrain-step-SurgeryStepInsertOrgan = { $user } вставляет мозг в { $part } { $target }!
 surgery-popup-step-SurgeryStepInsertLungs = { $user } вставляет лёгкие в { $part } { $target }!
@@ -58,6 +59,7 @@ surgery-popup-step-SurgeryStepInsertEars = { $user } вставляет уши �
 surgery-popup-step-SurgeryStepInsertTongue = { $user } вставляет язык в { $part } { $target }!
 surgery-popup-step-SurgeryStepInsertHeart = { $user } вставляет сердце в { $part } { $target }!
 surgery-popup-step-SurgeryStepInsertStomach = { $user } вставляет желудок в { $part } { $target }!
+surgery-popup-step-SurgeryStepInsertKidneys = { $user } вставляет почки в { $part } { $target }!
 
 surgery-popup-step-SurgeryStepSealOrganWound = { $user } лечит раны на { $part } { $target }.
 surgery-popup-step-SurgeryStepLobotomize = { $user } выполняет трепанацию на { $target } { $part }.

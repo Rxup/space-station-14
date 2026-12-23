@@ -18,6 +18,7 @@ public sealed class BiofabricatorOrgansTest : GameTest
     {
         ("SynthEars", "BioSynthEars", "OrganHumanEars"),
         ("SynthTongue", "BioSynthTongue", "OrganHumanTongue"),
+        ("SynthKidneys", "BioSynthKidneys", "OrganHumanKidneys"),
     };
 
     public override PoolSettings PoolSettings => new()

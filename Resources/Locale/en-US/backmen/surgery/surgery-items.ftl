@@ -11,6 +11,7 @@ ent-BioSynthEyes = био-синтетические глаза
 ent-BioSynthEars = bio-synthetic ears
     .desc = These ears can be transplanted into any living organism and will adapt to their recipient.
 ent-BioSynthTongue = bio-synthetic tongue
+ent-BioSynthKidneys = bio-synthetic kidneys
     .desc = This tongue can be transplanted into any living organism and will adapt to its recipient.
 ent-BioSynthLeftArm = био-синтетическая левая рука
     .desc = Искуственная рука, которая может устанавливаться и адаптироваться к любому живому организму.

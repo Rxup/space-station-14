@@ -664,6 +664,43 @@
 
 - type: entity
   parent: SurgeryBase
+  id: SurgeryRemoveKidneys
+  name: Remove Kidneys
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepCarefulIncisionScalpel
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartCondition
+    part: Chest
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Kidneys
+
+- type: entity
+  parent: SurgeryBase
+  id: SurgeryInsertKidneys
+  name: Insert Kidneys
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepInsertKidneys
+    - SurgeryStepSealOrganWound
+  - type: SurgeryPartCondition
+    part: Chest
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Kidneys
+    inverse: true
+    reattaching: true
+
+- type: entity
+  parent: SurgeryBase
   id: SurgeryRemoveEyes
   name: Remove Eyes
   categories: [ HideSpawnMenu ]

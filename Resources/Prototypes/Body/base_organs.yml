@@ -520,6 +520,7 @@
   - type: GibbableOrgan
   - type: Organ
     category: Kidneys
+  - type: Kidneys
   - type: Sprite
     layers:
       - state: kidney-l

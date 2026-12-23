@@ -33,3 +33,9 @@
   id: BioSynthTongue
   name: bio-synthetic tongue
   description: This tongue can be transplanted into any living organism and will adapt to its recipient.
+
+- type: entity
+  parent: OrganHumanKidneys
+  id: BioSynthKidneys
+  name: bio-synthetic kidneys
+  description: These kidneys can be transplanted into any living organism and will adapt to their recipient.
