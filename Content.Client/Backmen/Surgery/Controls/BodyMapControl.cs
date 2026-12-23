@@ -172,25 +172,29 @@ public sealed partial class BodyMapControl : Control
                 {
                     var fillAlpha = severity switch
                     {
-                        WoundableSeverity.Moderate => 0.32f,
-                        WoundableSeverity.Severe or WoundableSeverity.Critical => 0.42f,
-                        WoundableSeverity.Loss => 0.36f,
-                        _ => 0.24f,
+                        WoundableSeverity.Minor => 0.5f,
+                        WoundableSeverity.Moderate => 0.58f,
+                        WoundableSeverity.Severe or WoundableSeverity.Critical => 0.68f,
+                        WoundableSeverity.Loss => 0.55f,
+                        _ => 0.3f,
                     };
                     DrawFilledPolygon(handle, points, fill.WithAlpha(fillAlpha));
+                    DrawPolygonOutline(handle, points, outline.WithAlpha(0.95f), 1.5f);
                 }
-
-                DrawPolygonOutline(handle, points, outline.WithAlpha(0.55f), 1f);
+                else
+                {
+                    DrawPolygonOutline(handle, points, outline.WithAlpha(0.4f), 1f);
+                }
                 break;
 
             case RegionState.Hovered:
-                DrawFilledPolygon(handle, points, fill.WithAlpha(0.32f));
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.5f));
                 DrawPolygonOutline(handle, points, Color.FromHex("#B58CE6"), 2f);
                 break;
 
             case RegionState.Selected:
                 var pulse = (MathF.Sin(_time * 4f) + 1f) * 0.5f;
-                DrawFilledPolygon(handle, points, fill.WithAlpha(0.30f + 0.12f * pulse));
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.48f + 0.15f * pulse));
                 DrawPolygonOutline(handle, points, Color.FromHex("#663399").WithAlpha(0.22f), 7f);
                 DrawPolygonOutline(handle, points, Color.FromHex("#C9A8F0"), 2f + pulse);
                 break;
@@ -346,9 +350,10 @@ public sealed partial class BodyMapControl : Control
     {
         return severity switch
         {
-            WoundableSeverity.Moderate => (Color.FromHex("#3A2A1E"), Color.FromHex("#B07A3A"), Color.FromHex("#E0B070")),
-            WoundableSeverity.Severe or WoundableSeverity.Critical => (Color.FromHex("#3A1A1E"), Color.FromHex("#D06A73"), Color.FromHex("#E9A0A8")),
-            WoundableSeverity.Loss => (Color.FromHex("#15151B"), Color.FromHex("#6F6F82"), Color.FromHex("#A8A8B8")),
+            WoundableSeverity.Minor => (Color.FromHex("#C9A227"), Color.FromHex("#F2D16B"), Color.FromHex("#FFF0A8")),
+            WoundableSeverity.Moderate => (Color.FromHex("#C66A1C"), Color.FromHex("#FFB454"), Color.FromHex("#FFE0B2")),
+            WoundableSeverity.Severe or WoundableSeverity.Critical => (Color.FromHex("#C9343F"), Color.FromHex("#FF7A85"), Color.FromHex("#FFD0D5")),
+            WoundableSeverity.Loss => (Color.FromHex("#555560"), Color.FromHex("#D7D7E2"), Color.FromHex("#FFFFFF")),
             _ => (Color.FromHex("#4A2473"), Color.FromHex("#663399"), Color.FromHex("#B58CE6")),
         };
     }
