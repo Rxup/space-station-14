@@ -10,6 +10,7 @@ health-analyzer-window-entity-critical-text = Critical
 
 health-analyzer-window-entity-temperature-text = Temperature:
 health-analyzer-window-entity-blood-level-text = Blood Level:
+health-analyzer-window-entity-blood-level-inline = {$level} % (lost {$loss} %)
 health-analyzer-window-entity-status-text = Status:
 health-analyzer-window-entity-damage-total-text = Total Damage:
 
@@ -18,6 +19,7 @@ health-analyzer-window-damage-type-text = {$damageType}: {$amount}
 health-analyzer-window-bloodloss-title = Blood Loss
 health-analyzer-window-bloodloss-percent-text = Blood volume lost: {$percent} %
 health-analyzer-window-bloodloss-consciousness-text = Consciousness loss: {$amount}
+health-analyzer-window-bloodloss-consciousness-impact-text = Blood loss effect on consciousness: {$amount}
 
 health-analyzer-window-entity-unrevivable-text = [color=yellow]Unique body composition detected! Patient can not be resuscitated by normal means![/color]
 health-analyzer-window-entity-bleeding-text = [color=red]Patient has open wounds![/color]

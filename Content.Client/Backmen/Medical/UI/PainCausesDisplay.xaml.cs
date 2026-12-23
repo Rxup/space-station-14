@@ -24,6 +24,13 @@ public sealed partial class PainCausesDisplay : Control
 
     private float _maxPainValue = DefaultMaxPainValue;
 
+    public static bool IsDisplayedPainCause(string identifier)
+    {
+        // These are consciousness/status modifiers shown elsewhere in the analyzer;
+        // they are not pain coming from the nerve system.
+        return identifier is not ("Bloodloss" or "DeathThreshold" or ConsciousnessModifierIds.Asphyxiation);
+    }
+
     [Dependency] private IEntityManager _entManager = default!;
     [Dependency] private IUserInterfaceManager _uiManager = default!;
     private readonly ConsciousnessSystem _consciousness;
@@ -49,10 +56,8 @@ public sealed partial class PainCausesDisplay : Control
 
         _maxPainValue = painCap ?? DefaultMaxPainValue;
 
-        // Bloodloss is a consciousness modifier, not a pain value: it is shown
-        // separately by the health analyzer's blood loss card.
         var displayPainCauses = painCauses?
-            .Where(pair => pair.Key != "Bloodloss" && pair.Value > 0)
+            .Where(pair => IsDisplayedPainCause(pair.Key) && pair.Value > 0)
             .ToDictionary(pair => pair.Key, pair => pair.Value);
 
         if ((displayPainCauses == null || displayPainCauses.Count == 0) && totalPain == null)
@@ -65,23 +70,22 @@ public sealed partial class PainCausesDisplay : Control
 
         var hasNerveSystemPain = totalPain.HasValue;
         var hasBodyPainCauses = displayPainCauses is { Count: > 0 };
-        var addedNerveSection = false;
 
         if (hasNerveSystemPain)
-        {
             RootContainer.AddChild(CreateNerveSystemPainSection(totalPain!.Value));
-            addedNerveSection = true;
-        }
-
-        if (hasBodyPainCauses && addedNerveSection)
-            RootContainer.AddChild(CreateSectionDivider());
 
         if (hasBodyPainCauses)
         {
+            if (hasNerveSystemPain)
+                RootContainer.AddChild(CreateSectionDivider());
+
             var causes = displayPainCauses!;
-            var totalPainFromCauses = causes.Values.Sum();
-            RootContainer.AddChild(CreateTotalPainFromCausesSection(totalPainFromCauses));
-            RootContainer.AddChild(CreateSectionDivider());
+            RootContainer.AddChild(new Label
+            {
+                Text = Loc.GetString("health-analyzer-window-pain-causes-text"),
+                StyleClasses = { "LabelHeading" },
+                Margin = new Thickness(0, 2, 0, 2),
+            });
 
             var painCausesSorted = causes
                 .OrderByDescending(p => p.Value)
@@ -94,12 +98,10 @@ public sealed partial class PainCausesDisplay : Control
                 .Distinct()
                 .ToList();
 
-            var showSingleHelpButton = allGuideIds.Count == 1;
-
             foreach (var (identifier, value) in painCausesSorted)
-                RootContainer.AddChild(CreatePainCauseSection(identifier, value, showSingleHelpButton));
+                RootContainer.AddChild(CreatePainCauseSection(identifier, value));
 
-            if (showSingleHelpButton)
+            if (allGuideIds.Count > 0)
                 RootContainer.AddChild(CreateHelpButton(allGuideIds[0]));
         }
     }
@@ -148,38 +150,7 @@ public sealed partial class PainCausesDisplay : Control
         return container;
     }
 
-    private BoxContainer CreateTotalPainFromCausesSection(float totalPainFromCauses)
-    {
-        var container = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Vertical,
-            Margin = new Thickness(0, 5, 0, 10),
-        };
-
-        var labelRow = new BoxContainer
-        {
-            Orientation = BoxContainer.LayoutOrientation.Horizontal,
-            HorizontalExpand = true,
-        };
-
-        labelRow.AddChild(new Label
-        {
-            Text = Loc.GetString("health-analyzer-window-total-pain-from-causes-text"),
-            HorizontalExpand = true,
-        });
-
-        labelRow.AddChild(new Label
-        {
-            Text = $"{totalPainFromCauses:F1}",
-            HorizontalAlignment = HAlignment.Right,
-        });
-
-        container.AddChild(labelRow);
-        container.AddChild(CreatePainBar(totalPainFromCauses, 25));
-        return container;
-    }
-
-    private BoxContainer CreatePainCauseSection(string identifier, float value, bool showPerCauseHelp)
+    private BoxContainer CreatePainCauseSection(string identifier, float value)
     {
         var container = new BoxContainer
         {
@@ -207,13 +178,6 @@ public sealed partial class PainCausesDisplay : Control
 
         container.AddChild(labelRow);
         container.AddChild(CreatePainBar(value, 20));
-
-        if (!showPerCauseHelp)
-        {
-            var helpGuideId = GetTreatmentGuideId(identifier);
-            if (helpGuideId != null)
-                container.AddChild(CreateHelpButton(helpGuideId.Value, new Thickness(10, 4, 0, 0)));
-        }
 
         return container;
     }

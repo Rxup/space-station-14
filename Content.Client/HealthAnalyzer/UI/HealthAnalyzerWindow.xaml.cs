@@ -123,9 +123,10 @@ namespace Content.Client.HealthAnalyzer.UI
             // Scan Mode
 
             ScanModeLabel.Text = msg.ScanMode.HasValue
-                ? msg.ScanMode.Value
-                    ? Loc.GetString("health-analyzer-window-scan-mode-active")
-                    : Loc.GetString("health-analyzer-window-scan-mode-inactive")
+                ? $"{Loc.GetString("health-analyzer-window-scan-mode-text")} " +
+                  (msg.ScanMode.Value
+                      ? Loc.GetString("health-analyzer-window-scan-mode-active")
+                      : Loc.GetString("health-analyzer-window-scan-mode-inactive"))
                 : Loc.GetString("health-analyzer-window-entity-unknown-text");
 
             ScanModeLabel.FontColorOverride = msg.ScanMode.HasValue && msg.ScanMode.Value ? Color.Green : Color.Red;
@@ -184,7 +185,9 @@ namespace Content.Client.HealthAnalyzer.UI
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
             BloodLabel.Text = !float.IsNaN(msg.BloodLevel)
-                ? $"{msg.BloodLevel * 100:F1} %"
+                ? Loc.GetString("health-analyzer-window-entity-blood-level-inline",
+                    ("level", $"{msg.BloodLevel * 100:F1}"),
+                    ("loss", $"{Math.Clamp((1f - msg.BloodLevel) * 100f, 0f, 100f):F1}"))
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
             HungerLabel.Text = !float.IsNaN(msg.HungerLevel)
@@ -195,10 +198,14 @@ namespace Content.Client.HealthAnalyzer.UI
                 ? $"{msg.ThirstLevel * 100:F1} %"
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
-            StatusLabel.Text =
-                _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent)
-                    ? GetStatus(mobStateComponent.CurrentState)
-                    : Loc.GetString("health-analyzer-window-entity-unknown-text");
+            var hasMobState = _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent);
+            var isDead = hasMobState && mobStateComponent!.CurrentState == MobState.Dead;
+
+            StatusLabel.Text = hasMobState
+                ? GetStatus(mobStateComponent!.CurrentState)
+                : Loc.GetString("health-analyzer-window-entity-unknown-text");
+            if (hasMobState)
+                StatusLabel.FontColorOverride = GetStatusColor(mobStateComponent!.CurrentState);
 
             // start-backmen: analyzer-authoritative-damage
             var bloodlossConsciousness = msg.Damage?.BloodlossConsciousness ?? 0f;
@@ -329,12 +336,15 @@ namespace Content.Client.HealthAnalyzer.UI
             // end-backmen: analyzer-authoritative-damage
 
             if (bloodlossConsciousness > 0f)
-                DrawBloodlossDisplay(bloodlossConsciousness, msg.BloodLevel);
+                DrawBloodlossDisplay(bloodlossConsciousness);
 
             // start-backmen: pain
             // Pain Causes
-            var showPainCauses = msg.PainCauses?.Any(pair => pair.Key != "Bloodloss" && pair.Value > 0) == true
-                || msg.TotalPain.HasValue;
+            var showPainCauses = !isDead && (
+                msg.PainCauses?.Any(pair =>
+                    Content.Client.Backmen.Medical.UI.PainCausesDisplay.IsDisplayedPainCause(pair.Key)
+                    && pair.Value > 0) == true
+                || msg.TotalPain.HasValue);
 
             PainCausesDivider.Visible = showPainCauses;
             PainCausesDisplay.Visible = showPainCauses;
@@ -487,6 +497,18 @@ namespace Content.Client.HealthAnalyzer.UI
             };
         }
 
+        private static Color GetStatusColor(MobState mobState)
+        {
+            return mobState switch
+            {
+                MobState.Alive => Color.FromHex("#52D273"),
+                MobState.SoftCritical => Color.FromHex("#FFB454"),
+                MobState.Critical => Color.FromHex("#FF5757"),
+                MobState.Dead => Color.FromHex("#FF4040"),
+                _ => Color.White,
+            };
+        }
+
         // start-backmen: analyzer-damaged-organs
         private void UpdateDamagedOrgans(HealthAnalyzerScannedUserMessage msg)
         {
@@ -615,7 +637,7 @@ namespace Content.Client.HealthAnalyzer.UI
         // end-backmen: analyzer-body-organs
 
         // start-backmen: analyzer-bloodloss
-        private void DrawBloodlossDisplay(float consciousnessLoss, float bloodLevel)
+        private void DrawBloodlossDisplay(float consciousnessLoss)
         {
             if (consciousnessLoss <= 0f)
                 return;
@@ -643,32 +665,9 @@ namespace Content.Client.HealthAnalyzer.UI
                 Text = Loc.GetString("health-analyzer-window-bloodloss-title"),
             });
 
-            if (!float.IsNaN(bloodLevel))
-            {
-                var percentLost = Math.Clamp((1f - bloodLevel) * 100f, 0f, 100f);
-                container.AddChild(new Label
-                {
-                    Text = Loc.GetString("health-analyzer-window-bloodloss-percent-text",
-                        ("percent", $"{percentLost:F1}")),
-                });
-
-                var bar = new ProgressBar
-                {
-                    MinValue = 0,
-                    MaxValue = 100,
-                    Value = percentLost,
-                    HorizontalExpand = true,
-                    SetHeight = 4,
-                    Margin = new Thickness(0, 4, 0, 4),
-                };
-                bar.BackgroundStyleBoxOverride = new StyleBoxFlat(Color.FromHex("#2A2A35"));
-                bar.ForegroundStyleBoxOverride = new StyleBoxFlat(Color.FromHex("#A33A3A"));
-                container.AddChild(bar);
-            }
-
             container.AddChild(new Label
             {
-                Text = Loc.GetString("health-analyzer-window-bloodloss-consciousness-text",
+                Text = Loc.GetString("health-analyzer-window-bloodloss-consciousness-impact-text",
                     ("amount", $"{consciousnessLoss:F1}")),
             });
 

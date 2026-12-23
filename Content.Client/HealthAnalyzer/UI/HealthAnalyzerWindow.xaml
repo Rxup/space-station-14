@@ -26,11 +26,12 @@
                 <BoxContainer
                     Orientation="Vertical"
                     MinWidth="236"
+                    VerticalAlignment="Top"
                     SeparationOverride="4">
-                    <PanelContainer StyleClasses="BackgroundPanelDark" VerticalExpand="True">
+                    <PanelContainer StyleClasses="BackgroundPanelDark">
                         <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
                             <Label Text="{Loc 'rebell-health-analyzer-body-map'}" StyleClasses="LabelHeading" />
-                            <surgery:BodyMapControl Name="BodyMap" Access="Public" MinSize="220 280" VerticalExpand="True" />
+                            <surgery:BodyMapControl Name="BodyMap" Access="Public" MinSize="220 320" />
                             <TextureRect
                                 Name="NoDataTex"
                                 Access="Public"
@@ -52,19 +53,23 @@
                     </PanelContainer>
                 </BoxContainer>
 
-                <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4">
+                <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="4" Margin="0 0 8 0">
                     <BoxContainer Orientation="Horizontal" SeparationOverride="6" Margin="0 0 0 4">
                         <SpriteView OverrideDirection="South" Name="SpriteView" Access="Public" SetSize="64 64" VerticalAlignment="Center"/>
                         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                             <RichTextLabel Name="NameLabel" SetWidth="180" />
                             <Label Name="SpeciesLabel" StyleClasses="LabelSubText" />
-                            <Label Name="StatusLabel" />
+                            <Label Name="StatusLabel" StyleClasses="LabelHeading" />
                         </BoxContainer>
                         <Label Name="ScanModeLabel"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Top"
+                               StyleClasses="LabelSubText"
                                Text="{Loc 'health-analyzer-window-entity-unknown-text'}" />
                     </BoxContainer>
+
+                    <PanelContainer Name="AlertsDivider" Visible="False" StyleClasses="LowDivider" />
+                    <BoxContainer Name="AlertsContainer" Visible="False" Margin="0 4 0 4" Orientation="Vertical" />
 
                     <BoxContainer Orientation="Horizontal" SeparationOverride="4" HorizontalExpand="True">
                         <PanelContainer StyleClasses="BackgroundPanelDark" HorizontalExpand="True">
@@ -79,18 +84,13 @@
                                 <Label Name="BloodLabel" />
                             </BoxContainer>
                         </PanelContainer>
-                        <PanelContainer StyleClasses="BackgroundPanelDark" HorizontalExpand="True">
-                            <BoxContainer Orientation="Vertical" Margin="8 6 8 6" SeparationOverride="2">
-                                <Label Text="{Loc 'health-analyzer-window-entity-hunger-level-text'}" StyleClasses="LabelSubText" />
-                                <Label Name="HungerLabel" />
-                            </BoxContainer>
-                        </PanelContainer>
-                        <PanelContainer StyleClasses="BackgroundPanelDark" HorizontalExpand="True">
-                            <BoxContainer Orientation="Vertical" Margin="8 6 8 6" SeparationOverride="2">
-                                <Label Text="{Loc 'health-analyzer-window-entity-thirst-level-text'}" StyleClasses="LabelSubText" />
-                                <Label Name="ThirstLabel" />
-                            </BoxContainer>
-                        </PanelContainer>
+                    </BoxContainer>
+
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="4" Margin="4 0 4 0">
+                        <Label Text="{Loc 'health-analyzer-window-entity-hunger-level-text'}" StyleClasses="LabelSubText" />
+                        <Label Name="HungerLabel" StyleClasses="LabelSubText" />
+                        <Label Text="{Loc 'health-analyzer-window-entity-thirst-level-text'}" StyleClasses="LabelSubText" Margin="12 0 0 0" />
+                        <Label Name="ThirstLabel" StyleClasses="LabelSubText" />
                     </BoxContainer>
 
                     <BoxContainer Orientation="Horizontal" Margin="0 4 0 0">
@@ -99,9 +99,6 @@
                     </BoxContainer>
 
                     <BoxContainer Name="GroupsContainer" Orientation="Vertical" Margin="0 4 0 4" />
-
-                    <PanelContainer Name="AlertsDivider" Visible="False" StyleClasses="LowDivider" />
-                    <BoxContainer Name="AlertsContainer" Visible="False" Margin="0 4 0 4" Orientation="Vertical" />
 
                     <PanelContainer Name="PainCausesDivider" Visible="False" StyleClasses="LowDivider" />
                     <backmen:PainCausesDisplay Name="PainCausesDisplay" Visible="False" Margin="0 4 0 4" />
