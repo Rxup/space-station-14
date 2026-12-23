@@ -4,7 +4,8 @@
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:backmen="clr-namespace:Content.Client.Backmen.Medical.UI"
     xmlns:surgery="clr-namespace:Content.Client.Backmen.Surgery.Controls"
-    MinSize="760 720">
+    MinSize="760 720"
+    MaxSize="760 720">
     <BoxContainer
         Name="RootContainer"
         Margin="5 5 5 5"
@@ -22,13 +23,13 @@
                 SeparationOverride="8">
                 <BoxContainer
                     Orientation="Vertical"
-                    MinWidth="236"
+                    MinWidth="256"
                     VerticalAlignment="Top"
                     SeparationOverride="4">
                     <PanelContainer StyleClasses="BackgroundPanelDark">
                         <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
                             <Label Text="{Loc 'rebell-health-analyzer-body-map'}" StyleClasses="LabelHeading" />
-                            <surgery:BodyMapControl Name="BodyMap" Access="Public" MinSize="220 320" />
+                            <surgery:BodyMapControl Name="BodyMap" Access="Public" MinSize="240 460" MaxSize="240 460" />
                             <TextureRect
                                 Name="NoDataTex"
                                 Access="Public"
