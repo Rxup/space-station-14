@@ -72,7 +72,7 @@
     - OrganDamage
     traumasChances:
       Dismemberment: -0.17
-      OrganDamage: 0.16
+      OrganDamage: 0.24
       BoneDamage: 0.21
       VeinsDamage: -0.4 # goes through rather easy.
       NerveDamage: -0.4
@@ -105,7 +105,7 @@
     - NerveDamage
     traumasChances:
       Dismemberment: 0 # Bullets go THROUGH people
-      OrganDamage: 0.34
+      OrganDamage: 0.51
       BoneDamage: 0.34
       VeinsDamage: -0.4
       NerveDamage: -0.4

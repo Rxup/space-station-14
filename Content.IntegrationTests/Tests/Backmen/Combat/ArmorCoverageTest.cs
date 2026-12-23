@@ -1,4 +1,7 @@
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Armor;
+using Content.Shared.Backmen.Surgery.Traumas;
+using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Damage;
@@ -61,15 +64,43 @@ public sealed class ArmorCoverageTest : GameTest
 
             Assert.That(headArmored, Is.EqualTo(FixedPoint2.New(10)),
                 "Chest-only armor must not reduce head damage.");
-            Assert.That(chestArmored, Is.EqualTo(FixedPoint2.New(7)),
-                "Chest armor should apply its blunt coefficient (0.7) to chest hits.");
-            Assert.That(unspecifiedArmored, Is.EqualTo(FixedPoint2.New(7)),
+            Assert.That(chestArmored, Is.EqualTo(FixedPoint2.New(6.39)),
+                "Chest armor should apply its boosted blunt coefficient (0.64) to chest hits.");
+            Assert.That(unspecifiedArmored, Is.EqualTo(FixedPoint2.New(6.39)),
                 "Hits without targetPart must still stack armor before wound routing.");
 
-            Assert.That(woundSys.GetBodySeverityPoint(chestArmoredHuman), Is.EqualTo(FixedPoint2.New(7)),
+            Assert.That(woundSys.GetBodySeverityPoint(chestArmoredHuman), Is.EqualTo(FixedPoint2.New(6.39)),
                 "Wound severity on consciousness mobs must reflect armor-reduced damage.");
-            Assert.That(woundSys.GetBodySeverityPoint(unspecifiedArmoredHuman), Is.EqualTo(FixedPoint2.New(7)),
+            Assert.That(woundSys.GetBodySeverityPoint(unspecifiedArmoredHuman), Is.EqualTo(FixedPoint2.New(6.39)),
                 "Wound severity must reflect armor even when hit location is chosen during routing.");
         });
+    }
+
+    [Test]
+    public async Task ArmorAndGunshotTraumaBalance_UsesBoostedProtection()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(ArmorBalance.GetEffectiveCoefficient(0.7f), Is.EqualTo(0.64f).Within(0.0001f),
+                    "Armor should have 20% more protection margin.");
+                Assert.That((float) ArmorBalance.GetEffectiveTraumaDeduction(FixedPoint2.New(0.21f)),
+                    Is.EqualTo(0.25f).Within(0.001f),
+                    "Armor trauma deduction should be increased by 20%.");
+            });
+
+            AssertGunshotOrganChance("Piercing", 0.24f);
+            AssertGunshotOrganChance("ArmorPiercing", 0.51f);
+        });
+    }
+
+    private void AssertGunshotOrganChance(string woundId, float expected)
+    {
+        var wound = Server.ProtoMan.Index<EntityPrototype>(woundId);
+        var inflicter = (TraumaInflicterComponent) wound.Components["TraumaInflicter"].Component;
+        Assert.That((float) inflicter.TraumasChances[TraumaType.OrganDamage],
+            Is.EqualTo(expected).Within(0.001f),
+            $"{woundId} should use the boosted organ trauma chance.");
     }
 }

@@ -282,7 +282,7 @@ public partial class TraumaSystem
 
             if (armour.ArmorCoverage.Contains(coverage))
             {
-                deduction += armour.TraumaDeductions[traumaType];
+                deduction += ArmorBalance.GetEffectiveTraumaDeduction(armour.TraumaDeductions[traumaType]);
             }
         }
 

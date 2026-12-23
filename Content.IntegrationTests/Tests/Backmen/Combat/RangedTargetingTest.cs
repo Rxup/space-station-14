@@ -207,8 +207,8 @@ public sealed class RangedTargetingTest : GameTest
             var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(10) } };
             var autoDamage = damageSys.ChangeDamage(armoredVictim, damage, origin: shooter, seedEntity: shooter).GetTotal();
 
-            Assert.That(autoDamage, Is.EqualTo(FixedPoint2.New(7)),
-                "Combat auto-resolved chest hits must stack chest armor before wound routing.");
+            Assert.That(autoDamage, Is.EqualTo(FixedPoint2.New(6.39)),
+                "Combat auto-resolved chest hits must stack boosted chest armor before wound routing.");
         });
     }
 }
