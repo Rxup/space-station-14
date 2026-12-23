@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
@@ -32,7 +30,6 @@ public sealed partial class DetachableOrganSystem : EntitySystem
     private int _burnDestroyDepth;
     private Vector2? _violentSplatDirection;
     private float _violentSplatModifier = 1f;
-    private readonly HashSet<EntityUid> _pendingShellCleanup = new();
 
     public bool IsViolentDetach => _violentDetachDepth > 0;
 
@@ -41,26 +38,6 @@ public sealed partial class DetachableOrganSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<DetachableOrganComponent, OrganGotRemovedEvent>(OnDetachableRemoved);
-    }
-
-    public override void Update(float frameTime)
-    {
-        base.Update(frameTime);
-
-        if (!_net.IsServer || _pendingShellCleanup.Count == 0)
-            return;
-
-        var bodySys = EntityManager.System<BkmBodySharedSystem>();
-        foreach (var patient in _pendingShellCleanup.ToArray())
-        {
-            _pendingShellCleanup.Remove(patient);
-
-            if (TerminatingOrDeleted(patient) || EntityManager.IsQueuedForDeletion(patient))
-                continue;
-
-            if (bodySys.IsOrganlessBody(patient))
-                bodySys.CleanupGibbedBodyShell(patient);
-        }
     }
 
     /// <summary>
@@ -289,7 +266,9 @@ public sealed partial class DetachableOrganSystem : EntitySystem
             externals.Add(child.Owner);
         }
 
-        var hadExternals = externals.Count > 0;
+        if (externals.Count == 0)
+            return;
+
         externals.Sort((a, b) => GetOrganRelationDepth(b).CompareTo(GetOrganRelationDepth(a)));
 
         var bodySys = EntityManager.System<BkmBodySharedSystem>();
@@ -304,15 +283,7 @@ public sealed partial class DetachableOrganSystem : EntitySystem
         }
 
         if (_net.IsServer && bodySys.IsOrganlessBody(patient))
-        {
-            // With no externals left to peel off, this may be the tail of a larger dismemberment
-            // cascade (e.g. limb loss destroying the chest). Defer cleanup one tick so a
-            // rejuvenation in the same tick can still restore the body.
-            if (hadExternals)
-                bodySys.CleanupGibbedBodyShell(patient);
-            else
-                _pendingShellCleanup.Add(patient);
-        }
+            bodySys.CleanupGibbedBodyShell(patient);
     }
 
     private int GetOrganRelationDepth(EntityUid organId)

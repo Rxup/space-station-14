@@ -30,6 +30,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
 
     private float _woundScarChance;
     private float _woundTransferPart;
+    private int _destroyWoundableDepth;
 
     private readonly EntProtoId BluntWoundId = "Blunt";
 
@@ -435,6 +436,44 @@ public sealed partial class ServerWoundSystem : WoundSystem
 
     [PublicAPI]
     public override void DestroyWoundable(
+        EntityUid parentWoundableEntity,
+        EntityUid woundableEntity,
+        WoundableComponent? woundableComp = null,
+        WoundableComponent? parentWoundableComp = null)
+    {
+        var topLevel = _destroyWoundableDepth == 0;
+        EntityUid chestBody = default;
+
+        if (topLevel
+            && Body.TryGetWoundableBodyPartInfo(woundableEntity, out var bodyUid, out var partType, out _)
+            && partType == BodyPartType.Chest)
+        {
+            chestBody = bodyUid;
+        }
+
+        _destroyWoundableDepth++;
+        try
+        {
+            DestroyWoundableCore(parentWoundableEntity, woundableEntity, woundableComp, parentWoundableComp);
+        }
+        finally
+        {
+            _destroyWoundableDepth--;
+        }
+
+        if (topLevel
+            && chestBody != default
+            && !TerminatingOrDeleted(chestBody)
+            && Body.IsOrganlessBody(chestBody))
+        {
+            // A direct chest destruction has removed all of the patient's organs. The
+            // detachable-organ scatter path skips zero-external chest cascades, so clean
+            // up the organless shell once the complete destruction has finished.
+            Body.CleanupGibbedBodyShell(chestBody);
+        }
+    }
+
+    private void DestroyWoundableCore(
         EntityUid parentWoundableEntity,
         EntityUid woundableEntity,
         WoundableComponent? woundableComp = null,
