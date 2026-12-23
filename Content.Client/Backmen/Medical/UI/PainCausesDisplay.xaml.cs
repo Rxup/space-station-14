@@ -24,7 +24,7 @@ namespace Content.Client.Backmen.Medical.UI;
 public sealed partial class PainCausesDisplay : Control
 {
     private const float DefaultMaxPainValue = HealthAnalyzerPainScale.DefaultMaxPain;
-    private const float PulseBeepVolume = -8f;
+    private const float PulseBeepVolume = -2f;
     private static readonly SoundPathSpecifier PulseBeepSound = new("/Audio/Machines/quickbeep.ogg");
 
     private float _maxPainValue = DefaultMaxPainValue;
