@@ -1,5 +1,4 @@
 using System.Linq;
-using Content.Client.Message;
 using Content.Client.UserInterface.Systems.Guidebook;
 using Content.Shared.Backmen.Surgery.Consciousness;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
@@ -135,14 +134,12 @@ public sealed partial class PainCausesDisplay : Control
             HorizontalExpand = true,
         });
 
-        var statusLabel = new RichTextLabel { Margin = new Thickness(5, 0, 5, 0) };
-        statusLabel.SetMarkup(GetPainStatusText(totalPain));
-        labelRow.AddChild(statusLabel);
-
         labelRow.AddChild(new Label
         {
-            Text = $"{totalPain:F1}",
+            Text = Loc.GetString("health-analyzer-window-pulse-rate-value",
+                ("bpm", PainPulseControl.GetPulse(totalPain))),
             HorizontalAlignment = HAlignment.Right,
+            FontColorOverride = GetPainColor(totalPain),
         });
 
         container.AddChild(labelRow);
@@ -259,18 +256,6 @@ public sealed partial class PainCausesDisplay : Control
             "BoneDamage" => "Surgery",
             "TraumaticPain" => "Surgery",
             _ => null,
-        };
-    }
-
-    private string GetPainStatusText(float value)
-    {
-        return HealthAnalyzerPainScale.GetStage(value) switch
-        {
-            HealthAnalyzerPainStage.Pain => Loc.GetString("health-analyzer-window-pain-status-pain"),
-            HealthAnalyzerPainStage.Agony => Loc.GetString("health-analyzer-window-pain-status-agony"),
-            HealthAnalyzerPainStage.PainShock => Loc.GetString("health-analyzer-window-pain-status-pain-shock"),
-            HealthAnalyzerPainStage.Extreme => Loc.GetString("health-analyzer-window-pain-status-extreme"),
-            _ => Loc.GetString("health-analyzer-window-pain-status-none"),
         };
     }
 

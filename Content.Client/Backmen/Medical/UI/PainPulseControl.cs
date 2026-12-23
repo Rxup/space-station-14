@@ -3,6 +3,7 @@ using Content.Shared.MedicalScanner;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.IoC;
 using Robust.Shared.Maths;
 using Robust.Shared.Timing;
 
@@ -12,18 +13,24 @@ namespace Content.Client.Backmen.Medical.UI;
 /// An animated arterial pulse waveform (sphygmogram) used by the health analyzer
 /// instead of a plain progress bar for the total nerve-system pain value.
 /// </summary>
-public sealed class PainPulseControl : Control
+public sealed partial class PainPulseControl : Control
 {
     private const float BaselineFraction = 0.82f;
     private const float AmplitudeFraction = 0.7f;
+    private const float RestingPulse = 70f;
+    private const float PulsePerPain = 0.85f;
+    private const float MaxPulse = 180f;
 
-    private float _time;
+    [Dependency] private IGameTiming _timing = default!;
+
+    private double _time;
     private float _pain;
     private float _maxPain = HealthAnalyzerPainScale.DefaultMaxPain;
     private Color _color = Color.FromHex("#39E65A");
 
     public PainPulseControl()
     {
+        IoCManager.InjectDependencies(this);
         MinSize = new Vector2(0f, 42f);
         HorizontalExpand = true;
         Margin = new Thickness(0, 2, 0, 0);
@@ -35,6 +42,16 @@ public sealed class PainPulseControl : Control
         _pain = Math.Max(0f, pain);
         _maxPain = Math.Max(1f, maxPain);
         _color = color;
+        _time = _timing.CurTime.TotalSeconds;
+    }
+
+    /// <summary>
+    /// Resting adult pulse is 70 bpm. Pain raises it linearly up to 180 bpm.
+    /// </summary>
+    public static int GetPulse(float pain)
+    {
+        var bpm = RestingPulse + Math.Max(0f, pain) * PulsePerPain;
+        return (int) MathF.Round(Math.Clamp(bpm, RestingPulse, MaxPulse));
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -42,7 +59,7 @@ public sealed class PainPulseControl : Control
         base.FrameUpdate(args);
 
         if (Visible)
-            _time += args.DeltaSeconds;
+            _time = _timing.CurTime.TotalSeconds;
     }
 
     protected override void Draw(DrawingHandleScreen handle)
@@ -78,18 +95,9 @@ public sealed class PainPulseControl : Control
             _ => 0.28f,
         };
 
-        var bpm = stage switch
-        {
-            HealthAnalyzerPainStage.Pain => 82f,
-            HealthAnalyzerPainStage.Agony => 100f,
-            HealthAnalyzerPainStage.PainShock => 124f,
-            HealthAnalyzerPainStage.Extreme => 150f,
-            _ => 66f,
-        };
-
         var baselineY = height * BaselineFraction;
         var amplitude = height * AmplitudeFraction * amplitudeScale;
-        var beatsPerSecond = bpm / 60f;
+        var beatsPerSecond = GetPulse(_pain) / 60.0;
         var visibleBeats = MathF.Max(2.5f, width / 85f);
 
         var actualWidth = width;
@@ -101,8 +109,8 @@ public sealed class PainPulseControl : Control
         {
             var x = MathF.Min(actualWidth, i * step);
             var phase = _time * beatsPerSecond + x / actualWidth * visibleBeats;
-            phase -= MathF.Floor(phase);
-            var y = baselineY - PulseShape(phase) * amplitude;
+            phase -= Math.Floor(phase);
+            var y = baselineY - PulseShape((float) phase) * amplitude;
             var point = new Vector2(x, y);
 
             if (y < baselineY - 0.5f)
@@ -121,8 +129,8 @@ public sealed class PainPulseControl : Control
         // A bright dot follows the newest end of the waveform.
         var lastX = actualWidth - MathF.Min(4f, actualWidth / 8f);
         var lastPhase = _time * beatsPerSecond + lastX / actualWidth * visibleBeats;
-        lastPhase -= MathF.Floor(lastPhase);
-        var lastY = baselineY - PulseShape(lastPhase) * amplitude;
+        lastPhase -= Math.Floor(lastPhase);
+        var lastY = baselineY - PulseShape((float) lastPhase) * amplitude;
         handle.DrawCircle(new Vector2(lastX, lastY), 5f, new Color(_color.R, _color.G, _color.B, 0.16f));
         handle.DrawCircle(new Vector2(lastX, lastY), 2f, _color);
 

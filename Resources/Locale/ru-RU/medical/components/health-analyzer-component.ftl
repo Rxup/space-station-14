@@ -10,7 +10,7 @@ health-analyzer-window-entity-in-pain-text = Болевой шок
 
 health-analyzer-window-entity-temperature-text = Температура:
 health-analyzer-window-entity-status-text = Статус:
-health-analyzer-window-entity-blood-level-text = Уровень крови:
+health-analyzer-window-entity-blood-level-text = Давление:
 health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } мм рт. ст.
 health-analyzer-window-entity-damage-total-text = Общие повреждения:
 
@@ -34,13 +34,9 @@ health-analyzer-window-malnutrition = Тяжёлое недоедание
 health-analyzer-window-pain-causes-text = Причины боли:
 health-analyzer-window-tab-nerve-system-pain = Нервная система
 health-analyzer-window-tab-body-pain-causes = Причины боли тела
-health-analyzer-window-nerve-system-pain-text = Боль нервной системы:
+health-analyzer-window-nerve-system-pain-text = Пульс:
+health-analyzer-window-pulse-rate-value = { $bpm } уд/мин
 health-analyzer-window-total-pain-from-causes-text = Общая боль от всех причин:
-health-analyzer-window-pain-status-none = [color=green]Нет[/color]
-health-analyzer-window-pain-status-pain = [color=yellow]Боль[/color]
-health-analyzer-window-pain-status-agony = [color=orange]Агония[/color]
-health-analyzer-window-pain-status-pain-shock = [color=red]Болевой шок[/color]
-health-analyzer-window-pain-status-extreme = [color=darkred]Запредельная боль[/color]
 health-analyzer-window-pain-cause-wound-pain = Физическая травма (Раны)
 health-analyzer-window-pain-cause-suffocation = Кислородное голодание
 health-analyzer-window-pain-cause-bloodloss = Кровопотеря

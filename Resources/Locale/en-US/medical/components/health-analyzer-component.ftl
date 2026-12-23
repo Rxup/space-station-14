@@ -9,7 +9,7 @@ health-analyzer-window-entity-in-pain-text = Pain Shock
 health-analyzer-window-entity-critical-text = Critical
 
 health-analyzer-window-entity-temperature-text = Temperature:
-health-analyzer-window-entity-blood-level-text = Blood Level:
+health-analyzer-window-entity-blood-level-text = Blood Pressure:
 health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } mmHg
 health-analyzer-window-entity-status-text = Status:
 health-analyzer-window-entity-damage-total-text = Total Damage:
@@ -33,13 +33,9 @@ health-analyzer-window-scan-mode-inactive = Inactive
 health-analyzer-window-pain-causes-text = Pain Causes:
 health-analyzer-window-tab-nerve-system-pain = Nerve System
 health-analyzer-window-tab-body-pain-causes = Body Pain Causes
-health-analyzer-window-nerve-system-pain-text = Nerve System Pain:
+health-analyzer-window-nerve-system-pain-text = Pulse:
+health-analyzer-window-pulse-rate-value = { $bpm } bpm
 health-analyzer-window-total-pain-from-causes-text = Total Pain From Causes:
-health-analyzer-window-pain-status-none = [color=green]None[/color]
-health-analyzer-window-pain-status-pain = [color=yellow]Pain[/color]
-health-analyzer-window-pain-status-agony = [color=orange]Agony[/color]
-health-analyzer-window-pain-status-pain-shock = [color=red]Pain Shock[/color]
-health-analyzer-window-pain-status-extreme = [color=darkred]Extreme Pain[/color]
 health-analyzer-window-pain-cause-wound-pain = Physical Trauma (Wounds)
 health-analyzer-window-pain-cause-suffocation = Oxygen Deprivation
 health-analyzer-window-pain-cause-bloodloss = Blood Loss
