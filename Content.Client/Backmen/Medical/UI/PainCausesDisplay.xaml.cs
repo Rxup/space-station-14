@@ -41,7 +41,7 @@ public sealed partial class PainCausesDisplay : Control
         _consciousness = _entManager.System<ConsciousnessSystem>();
     }
 
-    public void UpdatePainCauses(Dictionary<string, float>? painCauses, float? totalPain = null, EntityUid? target = null)
+    public void UpdatePainCauses(Dictionary<string, float>? painCauses, float? totalPain = null, EntityUid? target = null, bool isDead = false)
     {
         RootContainer.RemoveAllChildren();
 
@@ -59,7 +59,7 @@ public sealed partial class PainCausesDisplay : Control
             .Where(pair => IsDisplayedPainCause(pair.Key) && pair.Value > 0)
             .ToDictionary(pair => pair.Key, pair => pair.Value);
 
-        if ((displayPainCauses == null || displayPainCauses.Count == 0) && totalPain == null)
+        if ((displayPainCauses == null || displayPainCauses.Count == 0) && totalPain == null && !isDead)
         {
             Visible = false;
             return;
@@ -67,11 +67,11 @@ public sealed partial class PainCausesDisplay : Control
 
         Visible = true;
 
-        var hasNerveSystemPain = totalPain.HasValue;
+        var hasNerveSystemPain = totalPain.HasValue || isDead;
         var hasBodyPainCauses = displayPainCauses is { Count: > 0 };
 
         if (hasNerveSystemPain)
-            RootContainer.AddChild(CreateNerveSystemPainSection(totalPain!.Value));
+            RootContainer.AddChild(CreateNerveSystemPainSection(isDead ? 0f : totalPain ?? 0f, isDead));
 
         if (hasBodyPainCauses)
         {
@@ -114,7 +114,7 @@ public sealed partial class PainCausesDisplay : Control
         };
     }
 
-    private BoxContainer CreateNerveSystemPainSection(float totalPain)
+    private BoxContainer CreateNerveSystemPainSection(float totalPain, bool isDead)
     {
         var container = new BoxContainer
         {
@@ -128,6 +128,8 @@ public sealed partial class PainCausesDisplay : Control
             HorizontalExpand = true,
         };
 
+        var pulseColor = isDead ? Color.FromHex("#7D8492") : GetPainColor(totalPain);
+
         labelRow.AddChild(new Label
         {
             Text = Loc.GetString("health-analyzer-window-nerve-system-pain-text"),
@@ -137,15 +139,15 @@ public sealed partial class PainCausesDisplay : Control
         labelRow.AddChild(new Label
         {
             Text = Loc.GetString("health-analyzer-window-pulse-rate-value",
-                ("bpm", PainPulseControl.GetPulse(totalPain))),
+                ("bpm", PainPulseControl.GetPulse(totalPain, isDead))),
             HorizontalAlignment = HAlignment.Right,
-            FontColorOverride = GetPainColor(totalPain),
+            FontColorOverride = pulseColor,
         });
 
         container.AddChild(labelRow);
 
         var pulse = new PainPulseControl();
-        pulse.SetPain(totalPain, _maxPainValue, GetPainColor(totalPain));
+        pulse.SetPain(totalPain, _maxPainValue, pulseColor, isDead);
         container.AddChild(pulse);
 
         return container;

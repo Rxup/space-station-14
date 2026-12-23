@@ -61,7 +61,6 @@
                         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                             <RichTextLabel Name="NameLabel" SetWidth="180" />
                             <Label Name="SpeciesLabel" StyleClasses="LabelSubText" />
-                            <Label Name="StatusLabel" StyleClasses="LabelHeading" />
                         </BoxContainer>
                         <Label Name="ScanModeLabel"
                                HorizontalAlignment="Right"

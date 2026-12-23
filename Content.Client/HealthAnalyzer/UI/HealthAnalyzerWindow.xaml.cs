@@ -199,12 +199,6 @@ namespace Content.Client.HealthAnalyzer.UI
             var hasMobState = _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent);
             var isDead = hasMobState && mobStateComponent!.CurrentState == MobState.Dead;
 
-            StatusLabel.Text = hasMobState
-                ? GetStatus(mobStateComponent!.CurrentState)
-                : Loc.GetString("health-analyzer-window-entity-unknown-text");
-            if (hasMobState)
-                StatusLabel.FontColorOverride = GetStatusColor(mobStateComponent!.CurrentState);
-
             // start-backmen: analyzer-authoritative-damage
             var bloodlossConsciousness = msg.Damage?.BloodlossConsciousness ?? 0f;
             if (bloodlossConsciousness <= 0f
@@ -338,18 +332,22 @@ namespace Content.Client.HealthAnalyzer.UI
 
             // start-backmen: pain
             // Pain Causes
-            var showPainCauses = !isDead && (
-                msg.PainCauses?.Any(pair =>
+            var showPainCauses = isDead
+                || msg.PainCauses?.Any(pair =>
                     Content.Client.Backmen.Medical.UI.PainCausesDisplay.IsDisplayedPainCause(pair.Key)
                     && pair.Value > 0) == true
-                || msg.TotalPain.HasValue);
+                || msg.TotalPain.HasValue;
 
             PainCausesDivider.Visible = showPainCauses;
             PainCausesDisplay.Visible = showPainCauses;
 
             if (showPainCauses)
             {
-                PainCausesDisplay.UpdatePainCauses(msg.PainCauses, msg.TotalPain, _target);
+                PainCausesDisplay.UpdatePainCauses(
+                    isDead ? null : msg.PainCauses,
+                    isDead ? 0f : msg.TotalPain,
+                    _target,
+                    isDead);
             }
             // end-backmen: pain
 
@@ -481,30 +479,6 @@ namespace Content.Client.HealthAnalyzer.UI
                 AlertsContainer.AddChild(thirstLabel);
             }
             // end-backmen: analyzer-satiation
-        }
-
-        private static string GetStatus(MobState mobState)
-        {
-            return mobState switch
-            {
-                MobState.Alive => Loc.GetString("health-analyzer-window-entity-alive-text"),
-                MobState.SoftCritical => Loc.GetString("health-analyzer-window-entity-in-pain-text"), // Backmen: soft crit
-                MobState.Critical => Loc.GetString("health-analyzer-window-entity-critical-text"),
-                MobState.Dead => Loc.GetString("health-analyzer-window-entity-dead-text"),
-                _ => Loc.GetString("health-analyzer-window-entity-unknown-text"),
-            };
-        }
-
-        private static Color GetStatusColor(MobState mobState)
-        {
-            return mobState switch
-            {
-                MobState.Alive => Color.FromHex("#52D273"),
-                MobState.SoftCritical => Color.FromHex("#FFB454"),
-                MobState.Critical => Color.FromHex("#FF5757"),
-                MobState.Dead => Color.FromHex("#FF4040"),
-                _ => Color.White,
-            };
         }
 
         // start-backmen: analyzer-damaged-organs

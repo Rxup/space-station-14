@@ -27,6 +27,7 @@ public sealed partial class PainPulseControl : Control
     private float _pain;
     private float _maxPain = HealthAnalyzerPainScale.DefaultMaxPain;
     private Color _color = Color.FromHex("#39E65A");
+    private bool _dead;
 
     public PainPulseControl()
     {
@@ -37,19 +38,23 @@ public sealed partial class PainPulseControl : Control
         MouseFilter = MouseFilterMode.Ignore;
     }
 
-    public void SetPain(float pain, float maxPain, Color color)
+    public void SetPain(float pain, float maxPain, Color color, bool dead = false)
     {
         _pain = Math.Max(0f, pain);
         _maxPain = Math.Max(1f, maxPain);
         _color = color;
+        _dead = dead;
         _time = _timing.CurTime.TotalSeconds;
     }
 
     /// <summary>
     /// Resting adult pulse is 70 bpm. Pain raises it linearly up to 180 bpm.
     /// </summary>
-    public static int GetPulse(float pain)
+    public static int GetPulse(float pain, bool dead = false)
     {
+        if (dead)
+            return 0;
+
         var bpm = RestingPulse + Math.Max(0f, pain) * PulsePerPain;
         return (int) MathF.Round(Math.Clamp(bpm, RestingPulse, MaxPulse));
     }
@@ -86,7 +91,7 @@ public sealed partial class PainPulseControl : Control
         }
 
         var stage = HealthAnalyzerPainScale.GetStage(_pain);
-        var amplitudeScale = stage switch
+        var amplitudeScale = _dead ? 0f : stage switch
         {
             HealthAnalyzerPainStage.Pain => 0.48f,
             HealthAnalyzerPainStage.Agony => 0.68f,
@@ -97,7 +102,7 @@ public sealed partial class PainPulseControl : Control
 
         var baselineY = height * BaselineFraction;
         var amplitude = height * AmplitudeFraction * amplitudeScale;
-        var beatsPerSecond = GetPulse(_pain) / 60.0;
+        var beatsPerSecond = GetPulse(_pain, _dead) / 60.0;
         var visibleBeats = MathF.Max(2.5f, width / 85f);
 
         var actualWidth = width;
