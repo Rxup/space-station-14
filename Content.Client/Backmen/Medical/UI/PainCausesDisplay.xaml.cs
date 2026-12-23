@@ -25,11 +25,15 @@ public sealed partial class PainCausesDisplay : Control
 {
     private const float DefaultMaxPainValue = HealthAnalyzerPainScale.DefaultMaxPain;
     private const float PulseBeepVolume = -2f;
+    private const float FlatlineBeepVolume = -4f;
     private static readonly SoundPathSpecifier PulseBeepSound = new("/Audio/Machines/quickbeep.ogg");
+    private static readonly SoundPathSpecifier FlatlineBeepSound =
+        new("/Audio/Backmen/Machines/health_analyzer_flatline.wav");
 
     private float _maxPainValue = DefaultMaxPainValue;
     private int _pulseRate;
     private double _nextPulseBeep;
+    private EntityUid? _flatlineSound;
 
     public static bool IsDisplayedPainCause(string identifier)
     {
@@ -75,6 +79,7 @@ public sealed partial class PainCausesDisplay : Control
             Visible = false;
             _pulseRate = 0;
             _nextPulseBeep = 0;
+            UpdateFlatlineTone(false);
             return;
         }
 
@@ -91,6 +96,8 @@ public sealed partial class PainCausesDisplay : Control
             _pulseRate = newPulseRate;
             _nextPulseBeep = 0;
         }
+
+        UpdateFlatlineTone(isDead && hasNerveSystemPain);
 
         if (hasNerveSystemPain)
             RootContainer.AddChild(CreateNerveSystemPainSection(isDead ? 0f : totalPain ?? 0f, isDead));
@@ -154,6 +161,42 @@ public sealed partial class PainCausesDisplay : Control
             _nextPulseBeep = now + interval;
     }
 
+    protected override void ExitedTree()
+    {
+        base.ExitedTree();
+        StopFlatlineTone();
+    }
+
+    private void UpdateFlatlineTone(bool show)
+    {
+        if (!show)
+        {
+            StopFlatlineTone();
+            return;
+        }
+
+        if (_flatlineSound is { } existing && !_entManager.Deleted(existing))
+            return;
+
+        _flatlineSound = null;
+        var played = _audio.PlayGlobal(
+            FlatlineBeepSound,
+            Filter.Local(),
+            false,
+            AudioParams.Default.WithVolume(FlatlineBeepVolume).WithLoop(true));
+
+        _flatlineSound = played?.Entity;
+    }
+
+    private void StopFlatlineTone()
+    {
+        if (_flatlineSound is not { } sound)
+            return;
+
+        _audio.Stop(sound);
+        _flatlineSound = null;
+    }
+
     private static PanelContainer CreateSectionDivider()
     {
         return new PanelContainer
@@ -177,7 +220,7 @@ public sealed partial class PainCausesDisplay : Control
             HorizontalExpand = true,
         };
 
-        var pulseColor = isDead ? Color.FromHex("#7D8492") : GetPainColor(totalPain);
+        var pulseColor = isDead ? Color.FromHex("#FF4040") : GetPainColor(totalPain);
 
         labelRow.AddChild(new Label
         {
