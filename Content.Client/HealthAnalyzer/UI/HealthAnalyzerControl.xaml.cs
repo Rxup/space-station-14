@@ -122,7 +122,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
         BloodLabel.Text = !float.IsNaN(state.BloodLevel)
-            ? $"{state.BloodLevel * 100:F1} %"
+            ? HealthAnalyzerBloodPressure.Format(state.BloodLevel)
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
         HungerLabel.Text = !float.IsNaN(state.HungerLevel)

@@ -11,7 +11,7 @@ health-analyzer-window-entity-in-pain-text = Болевой шок
 health-analyzer-window-entity-temperature-text = Температура:
 health-analyzer-window-entity-status-text = Статус:
 health-analyzer-window-entity-blood-level-text = Уровень крови:
-health-analyzer-window-entity-blood-level-inline = { $level } % (потеряно { $loss } %)
+health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } мм рт. ст.
 health-analyzer-window-entity-damage-total-text = Общие повреждения:
 
 health-analyzer-window-damage-group-text = { $damageGroup }: { $amount }

@@ -185,9 +185,7 @@ namespace Content.Client.HealthAnalyzer.UI
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
             BloodLabel.Text = !float.IsNaN(msg.BloodLevel)
-                ? Loc.GetString("health-analyzer-window-entity-blood-level-inline",
-                    ("level", $"{msg.BloodLevel * 100:F1}"),
-                    ("loss", $"{Math.Clamp((1f - msg.BloodLevel) * 100f, 0f, 100f):F1}"))
+                ? HealthAnalyzerBloodPressure.Format(msg.BloodLevel)
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
             HungerLabel.Text = !float.IsNaN(msg.HungerLevel)

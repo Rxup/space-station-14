@@ -10,7 +10,7 @@ health-analyzer-window-entity-critical-text = Critical
 
 health-analyzer-window-entity-temperature-text = Temperature:
 health-analyzer-window-entity-blood-level-text = Blood Level:
-health-analyzer-window-entity-blood-level-inline = {$level} % (lost {$loss} %)
+health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } mmHg
 health-analyzer-window-entity-status-text = Status:
 health-analyzer-window-entity-damage-total-text = Total Damage:
 
