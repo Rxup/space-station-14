@@ -41,4 +41,4 @@
 - files: ["health_analyzer_flatline.wav"]
   license: "CC0-1.0"
   copyright: "Generated in-house for the Backmen health analyzer flatline tone."
-  source: "Original synthetic tone generated for this project."
+  source: "https://github.com/Rxup/space-station-14/pull/1513"
