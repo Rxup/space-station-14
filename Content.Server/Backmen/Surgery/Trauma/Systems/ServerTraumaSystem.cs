@@ -164,8 +164,31 @@ public sealed class ServerTraumaSystem : TraumaSystem
         Entity<TraumaInflicterComponent> wound,
         ref WoundChangedEvent args)
     {
-        if (args.Delta < wound.Comp.SeverityThreshold)
+        if (args.Delta <= 0)
             return;
+
+        var threshold = wound.Comp.SeverityThreshold;
+        if (args.Delta < threshold)
+        {
+            // SeverityThreshold describes the wound, not the size of a single hit.
+            // Small rounds (e.g. 9x17 pistol rounds) must be able to accumulate into an organ-trauma roll.
+            var newSeverity = args.Component.WoundSeverityPoint;
+            var oldSeverity = newSeverity - args.Delta;
+            if ((int)(newSeverity / threshold) == (int)(oldSeverity / threshold))
+                return;
+
+            if (!wound.Comp.AllowedTraumas.Contains(TraumaType.OrganDamage))
+                return;
+
+            var smallHitWoundable = args.Component.HoldingWoundable;
+            var smallHitWoundableComp = Comp<WoundableComponent>(smallHitWoundable);
+            if (!RandomOrganTraumaChance((smallHitWoundable, smallHitWoundableComp), wound))
+                return;
+
+            ApplyTraumas((smallHitWoundable, smallHitWoundableComp), wound,
+                new List<TraumaType> { TraumaType.OrganDamage }, args.Delta);
+            return;
+        }
 
         var traumasToInduce = RandomTraumaChance(args.Component.HoldingWoundable, wound, args.Delta);
         if (traumasToInduce.Count <= 0)

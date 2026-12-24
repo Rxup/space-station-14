@@ -6,6 +6,7 @@ using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Pain.Components;
+using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
@@ -86,14 +87,28 @@ public sealed class HealthAnalyzerDamagePainTest : GameTest
             // cap instead of the head being destroyed by a thousand points of piercing damage.
             var piercing = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(10) } };
 
+            var woundSys = Server.EntMan.System<WoundSystem>();
+            var body = Server.EntMan.GetComponent<BodyComponent>(human);
+
             for (var i = 0; i < 20; i++)
+            {
                 damageSys.ChangeDamage(human, piercing, targetPart: TargetBodyPart.Head);
 
-            var woundSys = Server.EntMan.System<WoundSystem>();
+                // This test covers the pain cap, not organ-trauma accumulation.
+                if (i != 0)
+                    continue;
+
+                foreach (var wound in woundSys.GetBodyWounds(human, body))
+                {
+                    if (Server.EntMan.TryGetComponent<TraumaInflicterComponent>(wound, out var traumaInflicter))
+                        traumaInflicter.AllowedTraumas.Clear();
+                }
+            }
+
             Assert.That(woundSys.GetBodySeverityPoint(human), Is.GreaterThanOrEqualTo(FixedPoint2.New(200)),
                 "Repeated head piercing should accumulate substantial wound severity.");
 
-            foreach (var wound in woundSys.GetBodyWounds(human, Server.EntMan.GetComponent<BodyComponent>(human)))
+            foreach (var wound in woundSys.GetBodyWounds(human, body))
             {
                 if (!Server.EntMan.TryGetComponent<PainInflicterComponent>(wound, out var inflicter))
                     continue;
