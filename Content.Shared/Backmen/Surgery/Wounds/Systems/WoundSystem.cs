@@ -351,6 +351,11 @@ public abstract partial class WoundSystem : EntitySystem
         if (!WoundableQuery.Resolve(woundable, ref component, false))
             return;
 
+        // Loss is terminal: a random dismemberment trauma can set it while a wound is still
+        // being applied, and the subsequent severity-threshold refresh must not downgrade it.
+        if (component.WoundableSeverity == WoundableSeverity.Loss)
+            return;
+
         var nearestSeverity = component.WoundableSeverity;
         foreach (var (severity, value) in component.Thresholds.OrderByDescending(kv => kv.Value))
         {

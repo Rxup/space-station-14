@@ -5,6 +5,7 @@ using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
@@ -235,6 +236,40 @@ public sealed class LimbOverkillTest : GameTest
 
             AssertSeveredWithDestroyedOrgan(entMan, setup.Arm,
                 "A mixed 50-damage explosion hit must tear off a 35-cap left arm (threshold 45.5).");
+        });
+    }
+
+    [Test]
+    public async Task DismembermentLoss_IsNotDowngradedByLaterWoundUpdate()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var wounds = entMan.System<WoundSystem>();
+            var trauma = entMan.System<ServerTraumaSystem>();
+
+            Assert.That(wounds.TryInduceWound(setup.Arm, "Blunt", FixedPoint2.New(10), out var wound), Is.True);
+            var woundEnt = wound!.Value;
+            var inflicter = entMan.GetComponent<TraumaInflicterComponent>(woundEnt.Owner);
+
+            Assert.That(trauma.TryApplyTraumas(
+                (setup.Arm, entMan.GetComponent<WoundableComponent>(setup.Arm)),
+                (woundEnt.Owner, inflicter),
+                new[] { TraumaType.Dismemberment },
+                FixedPoint2.New(10)), Is.True);
+            Assert.That(entMan.GetComponent<WoundableComponent>(setup.Arm).WoundableSeverity,
+                Is.EqualTo(WoundableSeverity.Loss));
+
+            // Dismemberment can happen while another wound is still being applied. Its
+            // trailing severity refresh must not resurrect the already detached limb.
+            wounds.ApplyWoundSeverity(woundEnt.Owner, FixedPoint2.New(5), woundEnt.Comp);
+
+            Assert.That(entMan.GetComponent<WoundableComponent>(setup.Arm).WoundableSeverity,
+                Is.EqualTo(WoundableSeverity.Loss),
+                "A later wound severity update must not downgrade a severed limb from Loss.");
         });
     }
 
