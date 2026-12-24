@@ -24,6 +24,7 @@ using Content.Server.Backmen.Nutrition;
 using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.Medical;
 using Content.Shared.Backmen.Surgery.Traumas;
+using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Nutrition;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
@@ -61,6 +62,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
     [Dependency] private ServerPainSystem _pain = default!;
     [Dependency] private RottingSystem _rot = default!;
     [Dependency] private BlindableSystem _blindableSystem = default!;
+    [Dependency] private TraumaSystem _organTrauma = default!;
 
     private readonly List<EntProtoId> _surgeries = new();
 
@@ -75,6 +77,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         // You might be wondering "why aren't we using StepEvent for these two?" reason being that StepEvent fires off regardless of success on the previous functions
         // so this would heal entities even if you had a used or incorrect organ.
         SubscribeLocalEvent<SurgeryDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgeryDamageChange);
+        SubscribeLocalEvent<SurgeryOrganDamageEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgeryOrganDamageChange);
         SubscribeLocalEvent<SurgerySpecialDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgerySpecialDamageChange);
         SubscribeLocalEvent<SurgeryStepEmoteEffectComponent, SurgeryStepEvent>(OnStepScreamComplete);
         SubscribeLocalEvent<SurgeryStepSpawnEffectComponent, SurgeryStepEvent>(OnStepSpawnComplete);
@@ -301,6 +304,45 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
             damageChange = damageChange * ent.Comp.SleepModifier;
 
         SetDamage(args.Body, damageChange, 0.5f, args.User, args.Part);
+    }
+
+    private void OnSurgeryOrganDamageChange(Entity<SurgeryOrganDamageEffectComponent> ent, ref SurgeryStepDamageChangeEvent args)
+    {
+        if (!_organBody.TryGetOrganByCategory(args.Body, ent.Comp.Category, out var organ))
+            return;
+
+        var amount = ent.Comp.Amount;
+        if (amount > FixedPoint2.Zero)
+        {
+            if (!_organTrauma.TryAddOrganDamageModifier(organ.Owner, amount, ent.Owner,
+                    ent.Comp.ModifierIdentifier, organ.Comp))
+            {
+                _organTrauma.TryChangeOrganDamageModifier(organ.Owner, amount, ent.Owner,
+                    ent.Comp.ModifierIdentifier, organ.Comp);
+            }
+
+            return;
+        }
+
+        var remaining = -amount;
+        foreach (var modifier in organ.Comp.IntegrityModifiers.ToArray())
+        {
+            if (remaining <= FixedPoint2.Zero)
+                break;
+
+            if (modifier.Value <= remaining)
+            {
+                remaining -= modifier.Value;
+                _organTrauma.TryRemoveOrganDamageModifier(organ.Owner, modifier.Key.Item2,
+                    modifier.Key.Item1, organ.Comp);
+            }
+            else
+            {
+                _organTrauma.TryChangeOrganDamageModifier(organ.Owner, -remaining, modifier.Key.Item2,
+                    modifier.Key.Item1, organ.Comp);
+                remaining = FixedPoint2.Zero;
+            }
+        }
     }
 
     private void OnSurgerySpecialDamageChange(Entity<SurgerySpecialDamageChangeEffectComponent> ent, ref SurgeryStepDamageChangeEvent args)

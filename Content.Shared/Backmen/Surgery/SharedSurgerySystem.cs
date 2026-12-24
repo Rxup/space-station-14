@@ -86,6 +86,7 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         SubscribeLocalEvent<SurgeryWoundedConditionComponent, SurgeryValidEvent>(OnWoundedValid);
         SubscribeLocalEvent<SurgeryPartRemovedConditionComponent, SurgeryValidEvent>(OnPartRemovedConditionValid);
         SubscribeLocalEvent<SurgeryOrganCategoryMissingConditionComponent, SurgeryValidEvent>(OnOrganCategoryMissingConditionValid);
+        SubscribeLocalEvent<SurgeryOrganIntegrityConditionComponent, SurgeryValidEvent>(OnOrganIntegrityConditionValid);
         SubscribeLocalEvent<SurgeryBothHumanLegsMissingConditionComponent, SurgeryValidEvent>(OnBothHumanLegsMissingValid);
         SubscribeLocalEvent<SurgeryOrganGraftAttachComponent, SurgeryValidEvent>(OnGraftAttachValid);
         SubscribeLocalEvent<SurgeryOrganGraftDetachComponent, SurgeryValidEvent>(OnGraftDetachValid);
@@ -316,6 +317,22 @@ public abstract partial class SharedSurgerySystem : EntitySystem
         var present = _organBody.TryGetOrganByCategory(args.Body, ent.Comp.Category, out _);
 
         if (ent.Comp.Inverse ? present : !present)
+            args.Cancelled = true;
+    }
+
+    private void OnOrganIntegrityConditionValid(Entity<SurgeryOrganIntegrityConditionComponent> ent, ref SurgeryValidEvent args)
+    {
+        if (args.Cancelled)
+            return;
+
+        if (!_organBody.TryGetOrganByCategory(args.Body, ent.Comp.Category, out var organ))
+        {
+            args.Cancelled = true;
+            return;
+        }
+
+        var damaged = organ.Comp.OrganIntegrity < organ.Comp.IntegrityCap;
+        if (ent.Comp.Inverted ? damaged : !damaged)
             args.Cancelled = true;
     }
 

@@ -824,10 +824,9 @@
     steps:
     - SurgeryStepLobotomize
     - SurgeryStepClampInternalBleeders
-  - type: SurgeryBodyStatusEffectCondition
-    statusEffects:
-    - StatusEffectSpeechOhio
-    inverse: true
+  - type: SurgeryOrganIntegrityCondition
+    category: Brain
+    inverted: true
   - type: SurgeryPartCondition
     part: Head
 
@@ -842,9 +841,8 @@
     steps:
     - SurgeryStepMendBrainTissue
     - SurgeryStepClampInternalBleeders
-  - type: SurgeryBodyStatusEffectCondition
-    statusEffects:
-    - StatusEffectSpeechOhio
+  - type: SurgeryOrganIntegrityCondition
+    category: Brain
   - type: SurgeryPartCondition
     part: Head
 
