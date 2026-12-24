@@ -7,7 +7,8 @@
     anchored: true
   - type: Sprite
     sprite: Mobs/Species/Human/parts.rsi
-    state: full
-    color: "#0b0b10"
-    shader: unshaded
     drawdepth: Mobs
+    layers:
+    - state: full
+      color: "#0b0b10"
+      shader: unshaded
