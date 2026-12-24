@@ -19,6 +19,30 @@ public partial class BkmBodySharedSystem
         SubscribeLocalEvent<OrganComponent, OrganEnableChangedEvent>(OnOrganEnableChanged);
     }
 
+    /// <summary>
+    /// Returns the largest lost-integrity fraction among the brain organs on a body.
+    /// </summary>
+    public bool TryGetBrainDamageSeverity(EntityUid body, out float severity)
+    {
+        severity = 0f;
+
+        foreach (var (organId, organ) in GetBodyOrgans(body))
+        {
+            if (!HasComp<BrainComponent>(organId))
+                continue;
+
+            var cap = organ.IntegrityCap.Float();
+            if (cap <= 0f)
+                continue;
+
+            var damage = Math.Clamp(1f - organ.OrganIntegrity.Float() / cap, 0f, 1f);
+            if (damage > severity)
+                severity = damage;
+        }
+
+        return severity > 0.01f;
+    }
+
     private void OnMapInit(Entity<OrganComponent> ent, ref MapInitEvent args)
     {
         if (ent.Comp.OnAdd is not null || ent.Comp.OnRemove is not null)

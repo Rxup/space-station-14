@@ -2,6 +2,7 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Surgery.Trauma.Systems;
 using Content.Server.Medical;
+using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Body;
 using Content.Shared.FixedPoint;
@@ -49,6 +50,36 @@ public sealed class HealthAnalyzerDamagedOrgansTest : GameTest
             Assert.That(heartAlert.Severity, Is.Not.EqualTo(OrganSeverity.Normal));
             var expectedIntegrityPercent = (float) (organ.IntegrityCap - FixedPoint2.New(5)) / (float) organ.IntegrityCap * 100f;
             Assert.That(heartAlert.IntegrityPercent, Is.EqualTo(expectedIntegrityPercent).Within(0.1f));
+        });
+    }
+
+    [Test]
+    public async Task DamagedBrain_ReportsBrainDamageSeverityForClientEffects()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid human = default;
+        Entity<OrganComponent> brain = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            human = entMan.SpawnEntity(MobHuman, map.MapCoords);
+            var body = entMan.System<BkmBodySharedSystem>();
+            Assert.That(body.TryGetBrainDamageSeverity(human, out var healthySeverity), Is.False);
+            Assert.That(healthySeverity, Is.EqualTo(0f));
+
+            Assert.That(entMan.System<BodySystem>().TryGetOrganByCategory(human, "Brain", out brain), Is.True);
+            var trauma = entMan.System<ServerTraumaSystem>();
+            Assert.That(trauma.TryAddOrganDamageModifier(brain, FixedPoint2.New(5), brain, "brain-effects-test"), Is.True);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var body = Server.EntMan.System<BkmBodySharedSystem>();
+            Assert.That(body.TryGetBrainDamageSeverity(human, out var severity), Is.True,
+                "A damaged brain must activate the local client hallucination effects.");
+            Assert.That(severity, Is.EqualTo(0.2f).Within(0.01f),
+                "Severity should be the fraction of missing brain integrity.");
         });
     }
 }
