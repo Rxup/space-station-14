@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Linq;
 using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
@@ -43,18 +45,43 @@ public sealed partial class McUristSystem : EntitySystem
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private TraumaSystem _trauma = default!;
 
+    private readonly HashSet<EntityUid> _spawning = new();
+
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<McUristComponent, InitialBodySpawnedEvent>(OnInitialBodySpawned,
             after: [typeof(OrganRelationInitializerSystem), typeof(BkmBodySharedSystem)]);
+        SubscribeLocalEvent<WoundableComponent, BeforeTraumaInducedEvent>(OnBeforeTraumaInduced);
     }
 
     private void OnInitialBodySpawned(EntityUid uid, McUristComponent component, InitialBodySpawnedEvent args)
     {
-        ApplyRandomInjuries(uid);
+        _spawning.Add(uid);
+        try
+        {
+            ApplyRandomInjuries(uid);
+        }
+        finally
+        {
+            _spawning.Remove(uid);
+        }
+
         RemCompDeferred<McUristComponent>(uid);
+    }
+
+    private void OnBeforeTraumaInduced(Entity<WoundableComponent> ent, ref BeforeTraumaInducedEvent args)
+    {
+        if (!_body.TryGetWoundableBodyPartInfo(ent, out var body, out _, out _)
+            || !_spawning.Contains(body))
+        {
+            return;
+        }
+
+        // Keep McUrist's predefined random wounds from rolling extra bone/organ/nerve traumas.
+        // Those rolls can push the total pain over the lethal threshold on spawn.
+        args.Cancelled = true;
     }
 
     private void ApplyRandomInjuries(EntityUid uid)
