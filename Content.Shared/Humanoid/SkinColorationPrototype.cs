@@ -506,16 +506,16 @@ public sealed partial class HueNodeClampedHsvColorationNode
 internal static class SkinColorationUtils
 {
     /// <summary>
-    /// A value derived by dividing 1 by 361, rounding down.
-    /// Due to the way these values are stored and deconstructed we can't expect much more precision than this..
+    /// Byte-quantized RGB can shift hue by the same amount as the other HSV channels after clamping;
+    /// the old 1/361 value was too small for clamped hues at the edges of VoxFeathers.
     /// </summary>
-    public const float EpsilonHue = 0.00277f;
+    public const float EpsilonHue = 0.01f; // backmen: vox-hue-precision
 
     /// <summary>
     /// Due to RGB colors being clamped to 8 bits, precision is lost during transformation to HSL or HSV.
     /// The precision of the result is approximately 1/180.
     /// </summary>
-    public const float Epsilon = 0.0056f;
+    public const float Epsilon = 0.01f; // backmen: vox-hue-precision
 
     /// <summary>
     /// Checks if a hue value is within a specified range, correctly handling ranges that wrap around 1.0 (e.g., reds).

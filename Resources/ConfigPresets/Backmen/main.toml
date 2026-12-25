@@ -1,8 +1,8 @@
 ﻿[game]
-hostname = "[RU][TTS] Alliance: ReBELL🌆 [MRP]"
+hostname = "[RU][TTS] Groose: BACKMEN🌆 [MRP]"
 maxplayers = 70
 soft_max_players = 60
-desc="""Русскоязычный сервер Alliance:ReBELL. Классический геймплей, собственная сборка, ёбидоёби
+desc="""Русскоязычный сервер Groose: BACKMEN. Классический геймплей с кучей новых и уникальных механик от авторов хирургии, проект с 4-ех летней историей
 Добро пожаловать в сообщество! ✨"""
 map_pool="BackmenDefaultMapPool"
 defaultpreset="secret"
