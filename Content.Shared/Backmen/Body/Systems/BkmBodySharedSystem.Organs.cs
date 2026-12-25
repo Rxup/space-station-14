@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Backmen.Surgery.Body.Organs;
+using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Body;
 using Content.Shared.Body.Events;
 using Content.Shared.Damage.Components;
@@ -17,6 +18,52 @@ public partial class BkmBodySharedSystem
     {
         SubscribeLocalEvent<OrganComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<OrganComponent, OrganEnableChangedEvent>(OnOrganEnableChanged);
+    }
+
+    /// <summary>
+    /// Gets the nerve system whose organ reference is stored next to the body's organ container.
+    /// </summary>
+    public bool TryGetBodyNerveSystem(
+        EntityUid bodyId,
+        [NotNullWhen(true)] out Entity<NerveSystemComponent>? nerveSystem,
+        BodyComponent? body = null)
+    {
+        nerveSystem = null;
+
+        if (!Resolve(bodyId, ref body, false)
+            || body.NerveOrgan is not { } nerveOrgan
+            || TerminatingOrDeleted(nerveOrgan)
+            || !TryComp<NerveSystemComponent>(nerveOrgan, out var nerve))
+        {
+            return false;
+        }
+
+        nerveSystem = (nerveOrgan, nerve);
+        return true;
+    }
+
+    /// <summary>
+    /// Updates the body's nerve-organ reference when the brain enters the organ container.
+    /// </summary>
+    public void SetBodyNerveOrgan(EntityUid bodyId, EntityUid nerveOrgan, BodyComponent? body = null)
+    {
+        if (!Resolve(bodyId, ref body, false) || body.NerveOrgan == nerveOrgan)
+            return;
+
+        body.NerveOrgan = nerveOrgan;
+        Dirty(bodyId, body);
+    }
+
+    /// <summary>
+    /// Clears the body's nerve-organ reference when that organ leaves the organ container.
+    /// </summary>
+    public void ClearBodyNerveOrgan(EntityUid bodyId, EntityUid nerveOrgan, BodyComponent? body = null)
+    {
+        if (!Resolve(bodyId, ref body, false) || body.NerveOrgan != nerveOrgan)
+            return;
+
+        body.NerveOrgan = null;
+        Dirty(bodyId, body);
     }
 
     /// <summary>

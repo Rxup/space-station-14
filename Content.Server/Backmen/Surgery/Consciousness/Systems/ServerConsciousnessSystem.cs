@@ -799,6 +799,7 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
                 rootNerve = args.Part;
 
             nerveSys.RootNerve = rootNerve;
+            Body.SetBodyNerveOrgan(args.Body, uid);
             Dirty(uid, nerveSys);
             Pain.RefreshNerveSystem(uid, args.Body);
         }
@@ -825,6 +826,9 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         consciousness.RequiredConsciousnessParts[component.Identifier] = (uid, value.Item2, true);
         CheckRequiredParts((args.OldBody, consciousness));
+
+        if (component.Identifier == NerveSystemIdentifier)
+            Body.ClearBodyNerveOrgan(args.OldBody, uid);
     }
 
     private void OnConsciousnessInit(Entity<ConsciousnessComponent> uid, ref ComponentInit args)
