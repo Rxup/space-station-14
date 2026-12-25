@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Backmen.Surgery;
 using Content.Server.Backmen.Surgery.Pain.Systems;
+using Content.Server.Backmen.Surgery.Trauma.Systems;
 using Content.Server.Body.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared.Atmos.Rotting;
@@ -30,6 +31,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Mobs;
 using Content.Shared.Standing;
 using Content.Shared.Storage;
 using Content.Shared.Temperature.Components;
@@ -818,6 +820,72 @@ public sealed class SurgeryMechanicsTest : GameTest
                     setup.Patient, head, lobotomyStep, surgerySys.GetSingleton(lobotomy)!.Value),
                 Is.False,
                 "After the brain heals, a new lobotomy must be required again.");
+        });
+    }
+
+    [Test]
+    public async Task DeadBody_DoesNotSkipOrganDamageSteps()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+        var lobotomy = new EntProtoId("SurgeryLobotomize");
+        var mendBrain = new EntProtoId("SurgeryMendBrainTissue");
+        var lobotomyStep = new EntProtoId("SurgeryStepLobotomize");
+        var mendBrainStep = new EntProtoId("SurgeryStepMendBrainTissue");
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var surgerySys = entMan.System<SurgerySystem>();
+            var bodySys = entMan.System<BodySystem>();
+            var woundableSys = entMan.System<BkmBodySharedSystem>();
+            var trauma = entMan.System<ServerTraumaSystem>();
+            var mobState = entMan.System<MobStateSystem>();
+
+            Assert.That(woundableSys.TryGetWoundableTargetByType(
+                    setup.Patient, BodyPartType.Head, null, out var head),
+                Is.True);
+            Assert.That(bodySys.TryGetOrganByCategory(setup.Patient, "Brain", out var brain), Is.True);
+
+            mobState.ChangeMobState(setup.Patient, MobState.Dead);
+            Assert.That(mobState.IsDead(setup.Patient), Is.True);
+
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient,
+                    head,
+                    lobotomyStep,
+                    surgerySys.GetSingleton(lobotomy)!.Value),
+                Is.False,
+                "A dead patient with an intact brain must not have the lobotomy step already completed.");
+
+            Assert.That(trauma.TryAddOrganDamageModifier(
+                    brain,
+                    FixedPoint2.New(10),
+                    brain,
+                    "dead-body-organ-damage-step-test",
+                    brain.Comp),
+                Is.True);
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient,
+                    head,
+                    mendBrainStep,
+                    surgerySys.GetSingleton(mendBrain)!.Value),
+                Is.False,
+                "A dead patient with a damaged brain must not have the mend step already completed.");
+
+            Assert.That(trauma.TryRemoveOrganDamageModifier(
+                    brain,
+                    brain,
+                    "dead-body-organ-damage-step-test",
+                    brain.Comp),
+                Is.True);
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient,
+                    head,
+                    mendBrainStep,
+                    surgerySys.GetSingleton(mendBrain)!.Value),
+                Is.True,
+                "Mend brain tissue should complete on a dead patient once brain integrity is restored.");
         });
     }
 

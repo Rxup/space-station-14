@@ -89,8 +89,10 @@
       coefficients:
         Blunt: 0.6
         Slash: 0.6
+        # start-backmen: armor-balance
         Piercing: 0.40
         ArmorPiercing: 0.55
+        # end-backmen: armor-balance
         Heat: 0.6
   - type: ExplosionResistance
     damageCoefficient: 0.60

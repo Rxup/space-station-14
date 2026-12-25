@@ -1249,6 +1249,16 @@ public abstract partial class SharedSurgerySystem
             || TryComp<BodyPartComponent>(args.Part, out var bodyPart) && bodyPart.Body != args.Body)
             return;
 
+        // Organ-damage steps depend on the resulting organ state. A shared SurgeryPain
+        // modifier may belong to another step and must not mark them complete. Check the
+        // organ state even when the patient is dead or has no nerve system.
+        if (TryComp<SurgeryOrganDamageEffectComponent>(ent.Owner, out var organDamage))
+        {
+            if (!IsSurgeryOrganDamageStepComplete(args.Body, organDamage))
+                args.Cancelled = true;
+            return;
+        }
+
         // Dead bodies do not receive new pain, and bodies without a nerve system cannot feel it.
         if (_mobState.IsDead(args.Body)
             || !_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
@@ -1256,15 +1266,6 @@ public abstract partial class SharedSurgerySystem
 
         if (HasPersistentSurgeryStepState(ent.Owner))
             return;
-
-        // Organ-damage steps depend on the resulting organ state. A shared SurgeryPain
-        // modifier may belong to another step and must not mark them complete.
-        if (TryComp<SurgeryOrganDamageEffectComponent>(ent.Owner, out var organDamage))
-        {
-            if (!IsSurgeryOrganDamageStepComplete(args.Body, organDamage))
-                args.Cancelled = true;
-            return;
-        }
 
         if (_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
             return;
