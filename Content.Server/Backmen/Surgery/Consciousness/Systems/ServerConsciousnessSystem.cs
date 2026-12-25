@@ -337,12 +337,12 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         if (!TryComp(consciousness.Owner, out MobStateComponent? mobState))
             return false;
 
-        if (!consciousness.Comp.NerveSystem.HasValue)
+        if (!TryGetNerveSystem(consciousness.AsNullable(), out var nerveSys))
             return false;
 
         if (!TryGetConsciousnessModifier(
                 consciousness.AsNullable(),
-                consciousness.Comp.NerveSystem.Value,
+                nerveSys.Value,
                 out _,
                 ConsciousnessModifierIds.Asphyxiation))
             return false;
@@ -394,9 +394,6 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
     private void OnCprDoAfter(Entity<ConsciousnessComponent> consciousness, ref CprDoAfterEvent args)
     {
-        if (!consciousness.Comp.NerveSystem.HasValue)
-            return;
-
         if (!CanPerformCpr(consciousness, args.User))
             return;
 
@@ -542,28 +539,28 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     {
         var (uid, component) = consciousness;
 
-        if (component.NerveSystem.HasValue)
+        if (TryGetNerveSystem(consciousness.AsNullable(), out var nerveSystem))
         {
-            var nerveSystem = component.NerveSystem.Value;
+            var nerveSystemEnt = nerveSystem.Value;
 
-            foreach (var painModifier in nerveSystem.Comp.Modifiers.Keys.ToArray())
+            foreach (var painModifier in nerveSystemEnt.Comp.Modifiers.Keys.ToArray())
             {
                 Pain.TryRemovePainModifier(
-                    nerveSystem.Owner,
+                    nerveSystemEnt.Owner,
                     painModifier.Item1,
                     painModifier.Item2,
-                    nerveSystem.Comp);
+                    nerveSystemEnt.Comp);
             }
 
-            foreach (var painMultiplier in nerveSystem.Comp.Multipliers.Keys.ToArray())
+            foreach (var painMultiplier in nerveSystemEnt.Comp.Multipliers.Keys.ToArray())
             {
                 Pain.TryRemovePainMultiplier(
-                    nerveSystem.Owner,
+                    nerveSystemEnt.Owner,
                     painMultiplier,
-                    nerveSystem.Comp);
+                    nerveSystemEnt.Comp);
             }
 
-            foreach (var (nerveUid, nerve) in nerveSystem.Comp.Nerves.ToArray())
+            foreach (var (nerveUid, nerve) in nerveSystemEnt.Comp.Nerves.ToArray())
             {
                 foreach (var painFeelsModifier in nerve.PainFeelingModifiers.Keys.ToArray())
                 {
@@ -634,8 +631,8 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             damage.DamageDict[type] = existing + severity;
         }
 
-        if (consciousness.Comp.NerveSystem is { } nerveSys
-            && consciousness.Comp.Modifiers.TryGetValue((nerveSys, ConsciousnessModifierIds.Asphyxiation), out var asphyxiationMod)
+        if (TryGetNerveSystem(consciousness.AsNullable(), out var nerveSys)
+            && consciousness.Comp.Modifiers.TryGetValue((nerveSys.Value, ConsciousnessModifierIds.Asphyxiation), out var asphyxiationMod)
             && asphyxiationMod.Change < FixedPoint2.Zero
             && (groupProto == null || groupProto.DamageTypes.Contains(AsphyxiationDamageType)))
         {
@@ -772,17 +769,20 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         if (component.Identifier == NerveSystemIdentifier)
         {
-            if (consciousness.NerveSystem is { } oldNerve && oldNerve.Owner != uid)
+            foreach (var (otherNerveId, _) in Body.GetBodyOrgans(args.Body))
             {
+                if (otherNerveId == uid || !HasComp<NerveSystemComponent>(otherNerveId))
+                    continue;
+
                 foreach (var key in consciousness.Modifiers.Keys
-                             .Where(key => key.Item1 == oldNerve.Owner)
+                             .Where(key => key.Item1 == otherNerveId)
                              .ToArray())
                 {
                     RemoveConsciousnessModifier((args.Body, consciousness), key.Item1, key.Item2);
                 }
 
                 foreach (var key in consciousness.Multipliers.Keys
-                             .Where(key => key.Item1 == oldNerve.Owner)
+                             .Where(key => key.Item1 == otherNerveId)
                              .ToArray())
                 {
                     RemoveConsciousnessMultiplier((args.Body, consciousness), key.Item1, key.Item2);
@@ -799,15 +799,14 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
                 rootNerve = args.Part;
 
             nerveSys.RootNerve = rootNerve;
-            consciousness.NerveSystem = (uid, nerveSys);
             Dirty(uid, nerveSys);
             Pain.RefreshNerveSystem(uid, args.Body);
         }
-        else if (consciousness.NerveSystem is { } nerve
+        else if (TryGetNerveSystem(args.Body, out var nerve)
                  && Body.TryGetWoundableTargetByType(args.Body, BodyPartType.Head, null, out var head)
-                 && nerve.Comp.RootNerve != head)
+                 && nerve.Value.Comp.RootNerve != head)
         {
-            nerve.Comp.RootNerve = head;
+            nerve.Value.Comp.RootNerve = head;
         }
 
         CheckRequiredParts((args.Body, consciousness));

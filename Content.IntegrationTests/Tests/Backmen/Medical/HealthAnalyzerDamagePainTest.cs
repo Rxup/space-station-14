@@ -54,10 +54,9 @@ public sealed class HealthAnalyzerDamagePainTest : GameTest
             var severity = woundSys.GetBodySeverityPoint(human);
             Assert.That(severity, Is.EqualTo(FixedPoint2.New(9)));
 
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null);
-
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem.Value);
+            var nerveSysEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveSysEnt, Is.Not.Null);
+            var nerveSys = nerveSysEnt!.Value.Comp;
             Assert.That((float) nerveSys.Pain, Is.LessThanOrEqualTo((float) severity * 2f),
                 "Pain should stay in the same order of magnitude as wound severity.");
 

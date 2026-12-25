@@ -5,6 +5,7 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.FixedPoint;
@@ -43,8 +44,9 @@ public sealed class NerveOrganPainTest : GameTest
             var trauma = Server.EntMan.System<TraumaSystem>();
             Assert.That(trauma.TryAddOrganDamageModifier(heart, FixedPoint2.New(10), heart, "audit"), Is.True);
 
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerve = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value);
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerve = nerveEnt!.Value.Comp;
             Assert.That(
                 nerve.Modifiers.Keys.Select(key => key.Item2),
                 Does.Contain("OrganDamage"),

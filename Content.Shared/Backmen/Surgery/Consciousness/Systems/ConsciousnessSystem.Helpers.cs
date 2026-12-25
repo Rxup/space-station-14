@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.FixedPoint;
@@ -20,7 +20,24 @@ public partial class ConsciousnessSystem
     [PublicAPI]
     public Entity<NerveSystemComponent>? GetNerveSystem(EntityUid body, ConsciousnessComponent? consciousness = null)
     {
-        return !ConsciousnessQuery.Resolve(body, ref consciousness, false) ? null : consciousness.NerveSystem;
+        if (!ConsciousnessQuery.Resolve(body, ref consciousness, false))
+            return null;
+
+        // The nerve system lives on the brain organ. Resolve it from the body's organ container
+        // instead of keeping a second, server-only pointer on consciousness.
+        Entity<NerveSystemComponent>? nerveSystem = null;
+        foreach (var (organId, _) in Body.GetBodyOrgans(body))
+        {
+            if (TerminatingOrDeleted(organId))
+                continue;
+
+            if (TryComp<NerveSystemComponent>(organId, out var nerve))
+                nerveSystem = (organId, nerve);
+        }
+
+        // If more than one brain is present, keep matching the old add-last behaviour:
+        // the most recently inserted nerve system takes over.
+        return nerveSystem;
     }
 
     /// <summary>
@@ -38,11 +55,8 @@ public partial class ConsciousnessSystem
         if (!ConsciousnessQuery.Resolve(body, ref body.Comp, false))
             return false;
 
-        if (!body.Comp.NerveSystem.HasValue)
-            return false;
-
-        nerveSys = body.Comp.NerveSystem;
-        return true;
+        nerveSys = GetNerveSystem(body.Owner, body.Comp);
+        return nerveSys.HasValue;
     }
 
     /// <summary>

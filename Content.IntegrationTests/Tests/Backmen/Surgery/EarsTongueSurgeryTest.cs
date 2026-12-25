@@ -9,6 +9,7 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Steps;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Body;
@@ -141,9 +142,9 @@ public sealed class EarsTongueSurgeryTest : GameTest
             // expects the surgical pain modifier that a completed operation step would have added.
             var surgery = surgerySys.GetSingleton(HealOrgans)!.Value;
             var step = surgerySys.GetSingleton(HealOrgansStep)!.Value;
-            var consciousness = entMan.GetComponent<ConsciousnessComponent>(human);
-            Assert.That(consciousness.NerveSystem, Is.Not.Null, "Human should have a nerve system.");
-            var nerveSys = consciousness.NerveSystem!.Value;
+            var nerveEnt = entMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null, "Human should have a nerve system.");
+            var nerveSys = nerveEnt!.Value;
             Assert.That(
                 pain.TryAddPainModifier(nerveSys, head, "SurgeryPain", FixedPoint2.New(1)),
                 Is.True,

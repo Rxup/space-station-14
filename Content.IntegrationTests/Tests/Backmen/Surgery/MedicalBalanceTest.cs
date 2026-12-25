@@ -6,6 +6,7 @@ using Content.Server.Backmen.Surgery.Trauma.Systems;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Surgery.Traumas;
@@ -144,8 +145,9 @@ public sealed class MedicalBalanceTest : GameTest
         await Server.WaitPost(() =>
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerveSys = consciousness.NerveSystem!.Value;
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerveSys = nerveEnt!.Value;
             var painSys = Server.EntMan.System<Content.Server.Backmen.Surgery.Pain.Systems.ServerPainSystem>();
             Assert.That(painSys.TryAddPainModifier(nerveSys, human, "BalancePain60", FixedPoint2.New(60)),
                 Is.True);
@@ -154,8 +156,9 @@ public sealed class MedicalBalanceTest : GameTest
         await Pair.RunTicksSync(8);
         await Server.WaitAssertion(() =>
         {
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(
-                Server.EntMan.GetComponent<ConsciousnessComponent>(human).NerveSystem!.Value);
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerveSys = nerveEnt!.Value.Comp;
             Assert.That(nerveSys.ForcePainCrit, Is.False,
                 "A 60-point pain spike must no longer trigger the old 52-point pain shock.");
             Assert.That(Server.EntMan.GetComponent<MobStateComponent>(human).CurrentState,
@@ -164,8 +167,9 @@ public sealed class MedicalBalanceTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerveSys = consciousness.NerveSystem!.Value;
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerveSys = nerveEnt!.Value;
             var painSys = Server.EntMan.System<Content.Server.Backmen.Surgery.Pain.Systems.ServerPainSystem>();
             Assert.That(painSys.TryAddPainModifier(nerveSys, human, "BalancePain25", FixedPoint2.New(25)),
                 Is.True);
@@ -174,8 +178,9 @@ public sealed class MedicalBalanceTest : GameTest
         await Pair.RunTicksSync(8);
         await Server.WaitAssertion(() =>
         {
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value);
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerveSys = nerveEnt!.Value.Comp;
             Assert.That(nerveSys.ForcePainCrit, Is.True,
                 "The combined 85-point spike should still trigger pain shock.");
             Assert.That(Server.EntMan.GetComponent<MobStateComponent>(human).CurrentState,

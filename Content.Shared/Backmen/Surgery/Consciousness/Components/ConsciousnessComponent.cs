@@ -1,4 +1,3 @@
-using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs;
@@ -93,9 +92,6 @@ public sealed partial class ConsciousnessComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadOnly)]
     public Dictionary<string, (EntityUid?, bool, bool)> RequiredConsciousnessParts = new();
-
-    [ViewVariables(VVAccess.ReadOnly)]
-    public Entity<NerveSystemComponent>? NerveSystem;
 
     [DataField] // whoops.
     public TimeSpan ConsciousnessUpdateTime = TimeSpan.FromSeconds(0.8f);

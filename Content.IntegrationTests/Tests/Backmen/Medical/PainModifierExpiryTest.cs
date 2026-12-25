@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Targeting;
@@ -41,9 +42,11 @@ public sealed class PainModifierExpiryTest : GameTest
         {
             var entMan = Server.EntMan;
             human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            head = entMan.GetComponent<ConsciousnessComponent>(human).NerveSystem!.Value.Comp.RootNerve;
+            var nerveEnt = entMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            head = nerveEnt!.Value.Comp.RootNerve;
             var nerve = entMan.GetComponent<NerveOrganComponent>(head);
-            var nerveSystem = entMan.GetComponent<NerveSystemComponent>(entMan.GetComponent<ConsciousnessComponent>(human).NerveSystem!.Value);
+            var nerveSystem = nerveEnt.Value.Comp;
             var pain = entMan.System<ServerPainSystem>();
 
             Assert.That(
@@ -89,7 +92,9 @@ public sealed class PainModifierExpiryTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var entMan = Server.EntMan;
-            var nerveSystem = entMan.GetComponent<NerveSystemComponent>(entMan.GetComponent<ConsciousnessComponent>(human).NerveSystem!.Value);
+            var nerveEnt = entMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerveSystem = nerveEnt!.Value.Comp;
             var nerve = entMan.GetComponent<NerveOrganComponent>(head);
 
             Assert.That(nerveSystem.Modifiers.ContainsKey((head, "AuditTemporaryPain")), Is.False);
@@ -112,18 +117,18 @@ public sealed class PainModifierExpiryTest : GameTest
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
             var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(30) } };
             Server.EntMan.System<DamageableSystem>().ChangeDamage(human, damage, targetPart: TargetBodyPart.Chest);
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            Assert.That(consciousness.NerveSystem, Is.Not.Null);
-            Assert.That(Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value).Pain,
-                Is.GreaterThan(FixedPoint2.Zero));
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            Assert.That(nerveEnt!.Value.Comp.Pain, Is.GreaterThan(FixedPoint2.Zero));
         });
 
         await Pair.RunTicksSync(15);
 
         await Server.WaitAssertion(() =>
         {
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerve = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value);
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var nerve = nerveEnt!.Value.Comp;
             Assert.That(nerve.Pain, Is.GreaterThan(FixedPoint2.Zero),
                 "Wound-derived pain must not be dropped as a temporary modifier.");
             Assert.That(nerve.Modifiers.Keys.Any(key => key.Item2 == "WoundPain"), Is.True);

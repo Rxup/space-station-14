@@ -264,35 +264,45 @@ public sealed partial class ServerPainSystem : PainSystem
 
     private void HandleWoundableDetachedFromBody(EntityUid body, Entity<NerveOrganComponent> nerve)
     {
-        if (!_consciousness.TryGetNerveSystem(body, out var brainUid) || TerminatingOrDeleted(brainUid.Value))
+        // The detached nerve may be the brain itself. It is already outside the body's organ
+        // container by the time this event runs, so resolve it directly from the removed organ.
+        Entity<NerveSystemComponent>? nerveSystem = null;
+        if (TryComp<NerveSystemComponent>(nerve.Owner, out var detachedNerveSystem))
+        {
+            nerveSystem = (nerve.Owner, detachedNerveSystem);
+        }
+        else if (_consciousness.TryGetNerveSystem(body, out var brainUid)
+                 && !TerminatingOrDeleted(brainUid.Value))
+        {
+            nerveSystem = brainUid.Value;
+        }
+
+        if (!nerveSystem.HasValue)
             return;
 
-        var nerveSys = Comp<NerveSystemComponent>(brainUid.Value);
-        ClearPainModifiersForWoundable(brainUid.Value, nerve.Owner, nerveSys);
-        ApplyPhantomPainOnSeverance(brainUid.Value, nerve, nerveSys);
-        UpdateNerveSystemNerves(brainUid.Value, body, nerveSys);
+        var nerveSystemEnt = nerveSystem.Value;
+        ClearPainModifiersForWoundable(nerveSystemEnt.Owner, nerve.Owner, nerveSystemEnt.Comp);
+        ApplyPhantomPainOnSeverance(nerveSystemEnt.Owner, nerve, nerveSystemEnt.Comp);
+        UpdateNerveSystemNerves(nerveSystemEnt.Owner, body, nerveSystemEnt.Comp);
 
-        // Removing the brain also removes the nerve system it owns. Drop the stale link and
+        // Removing the brain also removes the nerve system it owns. Drop the stale
         // consciousness modifiers keyed to it so a replacement brain starts clean.
-        if (nerve.Owner == brainUid.Value.Owner
-            && TryComp<ConsciousnessComponent>(body, out var consciousness)
-            && consciousness.NerveSystem?.Owner == brainUid.Value.Owner)
+        if (HasComp<NerveSystemComponent>(nerve.Owner)
+            && TryComp<ConsciousnessComponent>(body, out var consciousness))
         {
             foreach (var key in consciousness.Modifiers.Keys
-                         .Where(key => key.Item1 == brainUid.Value.Owner)
+                         .Where(key => key.Item1 == nerve.Owner)
                          .ToArray())
             {
                 _consciousness.RemoveConsciousnessModifier((body, consciousness), key.Item1, key.Item2);
             }
 
             foreach (var key in consciousness.Multipliers.Keys
-                         .Where(key => key.Item1 == brainUid.Value.Owner)
+                         .Where(key => key.Item1 == nerve.Owner)
                          .ToArray())
             {
                 _consciousness.RemoveConsciousnessMultiplier((body, consciousness), key.Item1, key.Item2);
             }
-
-            consciousness.NerveSystem = null;
         }
     }
 
