@@ -3,6 +3,7 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Backmen.Surgery;
+using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Server.Body.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared.Atmos.Rotting;
@@ -12,6 +13,7 @@ using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Body.Subsystems;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Conditions;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
@@ -677,45 +679,48 @@ public sealed class SurgeryMechanicsTest : GameTest
     }
 
     [Test]
-    public async Task PainInflicterCheck_RequiresPainModifierOnBody()
+    public async Task SurgeryPainExpiry_DoesNotReopenCompletedIncision()
     {
         var map = await Pair.CreateTestMap();
         var setup = await CreateSetup(map);
         var surgerySys = Server.EntMan.System<SurgerySystem>();
-        var sawStep = new EntProtoId("SurgeryStepSawFeature");
-        var removeSurgery = new EntProtoId("SurgeryRemovePart");
-
-        await Server.WaitPost(() =>
-        {
-            // Satisfy the only non-pain check of SurgeryStepSawFeature (Add BodyPartSawed).
-            Server.EntMan.EnsureComponent<BodyPartSawedComponent>(setup.Chest);
-        });
+        var incisionStep = new EntProtoId("SurgeryStepOpenIncisionScalpel");
+        var retractStep = new EntProtoId("SurgeryStepRetractSkin");
+        EntityUid surgeryEnt = default;
+        SurgeryComponent surgeryComp = default!;
 
         await Server.WaitAssertion(() =>
         {
-            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
-            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, sawStep, surgeryEnt), Is.False,
-                "Pain-inflicting step must not be complete before the pain modifier exists on the body.");
+            surgeryEnt = surgerySys.GetSingleton(OpenIncision)!.Value;
+            surgeryComp = Server.EntMan.GetComponent<SurgeryComponent>(surgeryEnt);
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, incisionStep, surgeryEnt), Is.False,
+                "The incision step must not be complete before the cut is made.");
         });
 
-        await Server.WaitPost(() =>
-        {
-            var stepEnt = surgerySys.GetSingleton(sawStep)!.Value;
-            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
-            var ev = new SurgeryStepEvent(
-                setup.Surgeon,
-                setup.Patient,
-                setup.Chest,
-                new List<EntityUid>(),
-                surgeryEnt);
-            Server.EntMan.EventBus.RaiseLocalEvent(stepEnt, ref ev);
-        });
+        await RunSurgery(setup, OpenIncision);
 
         await Server.WaitAssertion(() =>
         {
-            var surgeryEnt = surgerySys.GetSingleton(removeSurgery)!.Value;
-            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, sawStep, surgeryEnt), Is.True,
-                "Pain-inflicting step must be complete once pain was applied.");
+            var entMan = Server.EntMan;
+            Assert.That(entMan.HasComponent<IncisionOpenComponent>(setup.Chest), Is.True);
+            Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Chest), Is.True);
+
+            var nerveEnt = entMan.System<ConsciousnessSystem>().GetNerveSystem(setup.Patient);
+            Assert.That(nerveEnt, Is.Not.Null, "Patient should have a nerve system.");
+            Assert.That(entMan.System<ServerPainSystem>().TryRemovePainModifier(
+                    nerveEnt!.Value,
+                    setup.Chest,
+                    "SurgeryPain"),
+                Is.True,
+                "The completed incision step should have added SurgeryPain.");
+
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, incisionStep, surgeryEnt), Is.True,
+                "The temporary SurgeryPain modifier expiring must not reopen the completed incision step.");
+            Assert.That(surgerySys.PreviousStepsComplete(setup.Patient, setup.Chest,
+                    (surgeryEnt, surgeryComp), retractStep),
+                Is.True,
+                "PreviousStepsComplete must stay true after SurgeryPain expires.");
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, retractStep, surgeryEnt), Is.True);
         });
     }
 

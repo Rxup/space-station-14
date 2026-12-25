@@ -3,13 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Surgery;
-using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Server.Backmen.Surgery.Trauma.Systems;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
-using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Steps;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Body;
@@ -115,7 +113,6 @@ public sealed class EarsTongueSurgeryTest : GameTest
             var entMan = Server.EntMan;
             var bodySys = entMan.System<BkmBodySharedSystem>();
             var trauma = entMan.System<ServerTraumaSystem>();
-            var pain = entMan.System<ServerPainSystem>();
             var surgerySys = entMan.System<SurgerySystem>();
 
             var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
@@ -138,17 +135,9 @@ public sealed class EarsTongueSurgeryTest : GameTest
             // after the wound trauma entity has already been cleaned up.
             AssertSurgeryValidity(entMan, human, head, HealOrgans, expected: true);
 
-            // Exercise the real treatment step completeness check. SurgeryStepPainInflicter
-            // expects the surgical pain modifier that a completed operation step would have added.
+            // Exercise the real treatment step completeness check.
             var surgery = surgerySys.GetSingleton(HealOrgans)!.Value;
             var step = surgerySys.GetSingleton(HealOrgansStep)!.Value;
-            var nerveEnt = entMan.System<ConsciousnessSystem>().GetNerveSystem(human);
-            Assert.That(nerveEnt, Is.Not.Null, "Human should have a nerve system.");
-            var nerveSys = nerveEnt!.Value;
-            Assert.That(
-                pain.TryAddPainModifier(nerveSys, head, "SurgeryPain", FixedPoint2.New(1)),
-                Is.True,
-                "Failed to add the surgical pain modifier required by the step check.");
 
             Assert.That(surgerySys.IsStepComplete(human, head, HealOrgansStep, surgery), Is.False,
                 "The heal-organs step must not complete while an organ under the part is damaged.");

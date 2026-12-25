@@ -1254,8 +1254,64 @@ public abstract partial class SharedSurgerySystem
             || !_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
-        if (!_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
-            args.Cancelled = true;
+        // SurgeryPain is temporary. Once it expires, rely on the step's persistent
+        // state instead of reopening an already completed step.
+        if (_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
+            return;
+
+        if (HasPersistentSurgeryStepState(ent.Owner))
+            return;
+
+        if (TryComp<SurgeryOrganDamageEffectComponent>(ent.Owner, out var organDamage)
+            && IsSurgeryOrganDamageStepComplete(args.Body, organDamage))
+            return;
+
+        args.Cancelled = true;
+    }
+
+    /// <summary>
+    /// Steps with a persistent marker can be checked by their own completion handlers
+    /// after the temporary surgical pain modifier has expired.
+    /// </summary>
+    private bool HasPersistentSurgeryStepState(EntityUid step)
+    {
+        if (TryComp<SurgeryStepComponent>(step, out var stepComp)
+            && (stepComp.Add?.Count > 0
+                || stepComp.Remove?.Count > 0
+                || stepComp.BodyAdd?.Count > 0
+                || stepComp.BodyRemove?.Count > 0
+                || stepComp.BodyStatusEffectAdd?.Count > 0
+                || stepComp.BodyStatusEffectRemove?.Count > 0))
+            return true;
+
+        return HasComp<SurgeryTendWoundsEffectComponent>(step)
+            || HasComp<SurgeryStepCavityEffectComponent>(step)
+            || HasComp<SurgeryAddPartStepComponent>(step)
+            || HasComp<SurgeryAffixPartStepComponent>(step)
+            || HasComp<SurgeryRemovePartStepComponent>(step)
+            || HasComp<SurgeryAddOrganStepComponent>(step)
+            || HasComp<SurgeryRemoveOrganStepComponent>(step)
+            || HasComp<SurgeryAffixOrganStepComponent>(step)
+            || HasComp<SurgeryAddMarkingStepComponent>(step)
+            || HasComp<SurgeryRemoveMarkingStepComponent>(step)
+            || HasComp<SurgeryTraumaTreatmentStepComponent>(step)
+            || HasComp<SurgeryBleedsTreatmentStepComponent>(step)
+            || HasComp<SurgeryRelieveStarvingPainEffectComponent>(step);
+    }
+
+    private bool IsSurgeryOrganDamageStepComplete(
+        EntityUid body,
+        SurgeryOrganDamageEffectComponent effect)
+    {
+        if (!_organBody.TryGetOrganByCategory(body, effect.Category, out var organ))
+            return false;
+
+        var damaged = organ.Comp.OrganIntegrity < organ.Comp.IntegrityCap;
+        if (effect.Amount > FixedPoint2.Zero)
+            return damaged;
+
+        return effect.Amount < FixedPoint2.Zero
+            && !damaged;
     }
 
     private void OnSurgeryTargetStepChosen(Entity<SurgeryTargetComponent> ent, ref SurgeryStepChosenBuiMsg args)

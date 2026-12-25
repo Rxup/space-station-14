@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Backmen.Surgery;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Steps;
@@ -39,14 +40,19 @@ public sealed class LobotomyTest : GameTest
             var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
             var body = entMan.System<BkmBodySharedSystem>();
             var organBody = entMan.System<BodySystem>();
+            var surgerySys = entMan.System<SurgerySystem>();
 
             Assert.That(body.TryGetWoundableTargetByType(human, BodyPartType.Head, null, out var head), Is.True);
             Assert.That(organBody.TryGetOrganByCategory(human, "Brain", out var brain), Is.True);
+            var lobotomySurgery = surgerySys.GetSingleton(Lobotomize)!.Value;
+            var mendBrainSurgery = surgerySys.GetSingleton(MendBrain)!.Value;
 
             AssertSurgeryValidity(entMan, human, head, Lobotomize, true);
             AssertSurgeryValidity(entMan, human, head, MendBrain, false);
+            Assert.That(surgerySys.IsStepComplete(human, head, LobotomyStep, lobotomySurgery), Is.False,
+                "The lobotomy step must not be complete before it has run.");
 
-            var lobotomy = entMan.Spawn(LobotomyStep);
+            var lobotomy = surgerySys.GetSingleton(LobotomyStep)!.Value;
             var stepComp = entMan.GetComponent<SurgeryStepComponent>(lobotomy);
             Assert.That(stepComp.BodyStatusEffectAdd is { Count: > 0 } effects
                 && effects.Contains("StatusEffectSpeechOhio"), Is.False,
@@ -57,17 +63,25 @@ public sealed class LobotomyTest : GameTest
 
             Assert.That(brain.Comp.OrganIntegrity, Is.EqualTo(brain.Comp.IntegrityCap - FixedPoint2.New(10)),
                 "Lobotomy should directly damage the brain by 10 integrity.");
+            Assert.That(surgerySys.IsStepComplete(human, head, LobotomyStep, lobotomySurgery), Is.True,
+                "Lobotomy should complete based on the persistent brain-damage state.");
             Assert.That(entMan.System<StatusEffectsSystem>().HasStatusEffect(human, "StatusEffectSpeechOhio"), Is.False,
                 "Lobotomy must not apply the Ohio speech accent.");
             AssertSurgeryValidity(entMan, human, head, Lobotomize, false);
             AssertSurgeryValidity(entMan, human, head, MendBrain, true);
+            Assert.That(surgerySys.IsStepComplete(human, head, MendBrainStep, mendBrainSurgery), Is.False,
+                "Mend brain tissue must not be complete while the brain is still damaged.");
 
-            var mend = entMan.Spawn(MendBrainStep);
+            var mend = surgerySys.GetSingleton(MendBrainStep)!.Value;
             var mendEv = new SurgeryStepDamageChangeEvent(human, human, head, mend);
             entMan.EventBus.RaiseLocalEvent(mend, ref mendEv);
 
             Assert.That(brain.Comp.OrganIntegrity, Is.EqualTo(brain.Comp.IntegrityCap),
                 "Mend brain tissue should heal the lobotomy damage.");
+            Assert.That(surgerySys.IsStepComplete(human, head, MendBrainStep, mendBrainSurgery), Is.True,
+                "Mend brain tissue should complete once the brain integrity is restored.");
+            Assert.That(surgerySys.IsStepComplete(human, head, LobotomyStep, lobotomySurgery), Is.False,
+                "After the brain heals, a new lobotomy must be required again.");
             Assert.That(entMan.System<StatusEffectsSystem>().HasStatusEffect(human, "StatusEffectSpeechOhio"), Is.False);
             AssertSurgeryValidity(entMan, human, head, Lobotomize, true);
             AssertSurgeryValidity(entMan, human, head, MendBrain, false);
