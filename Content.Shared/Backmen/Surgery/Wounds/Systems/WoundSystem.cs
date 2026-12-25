@@ -7,6 +7,7 @@ using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
+using Content.Shared.Body.Part;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
@@ -17,6 +18,7 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Throwing;
+using Content.Shared.Zombies;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
@@ -372,6 +374,9 @@ public abstract partial class WoundSystem : EntitySystem
             break;
         }
 
+        if (nearestSeverity == WoundableSeverity.Loss && IsZombieLimb(woundable))
+            nearestSeverity = WoundableSeverity.Critical;
+
         if (nearestSeverity != component.WoundableSeverity)
         {
             var ev = new WoundableSeverityChangedEvent(component.WoundableSeverity, nearestSeverity);
@@ -408,6 +413,24 @@ public abstract partial class WoundSystem : EntitySystem
         targeting.BodyStatus = GetWoundableStatesOnBodyPainFeels(bodyUid);
         DirtyField(bodyUid, targeting, nameof(TargetingComponent.BodyStatus));
         RaiseNetworkEvent(new TargetIntegrityChangeEvent(GetNetEntity(bodyUid)), bodyUid);
+    }
+
+    /// <summary>
+    /// Zombies do not lose limbs from damage; their limbs stop at Critical severity instead.
+    /// Deliberate surgical amputation still uses the regular woundable API.
+    /// </summary>
+    private bool IsZombieLimb(EntityUid woundable)
+    {
+        if (!Body.TryGetWoundableBodyPartInfo(woundable, out var bodyUid, out var partType, out _)
+            || !HasComp<ZombieComponent>(bodyUid))
+        {
+            return false;
+        }
+
+        return partType is BodyPartType.Arm
+            or BodyPartType.Hand
+            or BodyPartType.Leg
+            or BodyPartType.Foot;
     }
 
     /// <summary>

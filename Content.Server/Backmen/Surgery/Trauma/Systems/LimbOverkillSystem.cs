@@ -7,6 +7,7 @@ using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.FixedPoint;
+using Content.Shared.Zombies;
 using Robust.Shared.Containers;
 
 namespace Content.Server.Backmen.Surgery.Trauma.Systems;
@@ -143,6 +144,9 @@ public sealed partial class LimbOverkillSystem : EntitySystem
             return false;
 
         if (!_body.TryGetWoundableBodyPartInfo(limb, out var bodyUid, out var partType, out _))
+            return false;
+
+        if (HasComp<ZombieComponent>(bodyUid))
             return false;
 
         if (!IsSeverableLimb(partType))

@@ -9,6 +9,7 @@ using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Body;
 using Content.Shared.FixedPoint;
+using Content.Shared.Zombies;
 using JetBrains.Annotations;
 using Robust.Shared.Utility;
 
@@ -215,6 +216,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
 
         foreach (var trauma in traumas)
         {
+            // Zombies lose limbs neither from random trauma nor from overkill.
+            if (trauma == TraumaType.Dismemberment && HasComp<ZombieComponent>(bodyUid))
+                continue;
+
             var appliedSeverity = trauma == TraumaType.OrganDamage
                 ? severity * FixedPoint2.New(OrganDamageSeverityScale)
                 : severity;
