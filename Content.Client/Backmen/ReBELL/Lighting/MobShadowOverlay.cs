@@ -3,6 +3,7 @@ using Content.Client.Stealth;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Stealth.Components;
 using Robust.Client.ComponentTrees;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -39,6 +40,7 @@ public sealed partial class MobShadowOverlay : Overlay
     private readonly EntityQuery<SpriteComponent> _spriteQuery;
     private readonly EntityQuery<MobStateComponent> _mobQuery;
     private readonly EntityQuery<GhostComponent> _ghostQuery;
+    private readonly EntityQuery<StealthComponent> _stealthQuery;
     private readonly Texture _shadow;
 
     private readonly List<Entity<SharedPointLightComponent, TransformComponent>> _lights = new();
@@ -113,6 +115,7 @@ public sealed partial class MobShadowOverlay : Overlay
         _spriteQuery = _ent.GetEntityQuery<SpriteComponent>();
         _mobQuery = _ent.GetEntityQuery<MobStateComponent>();
         _ghostQuery = _ent.GetEntityQuery<GhostComponent>();
+        _stealthQuery = _ent.GetEntityQuery<StealthComponent>();
         _ent.TrySystem(out _stealth);
 
         var rsi = _cache.GetResource<RSIResource>("/Textures/_Backmen/ReBELL/Lighting/shadow.rsi").RSI;
@@ -159,7 +162,9 @@ public sealed partial class MobShadowOverlay : Overlay
                 continue;
 
             // Невидимые (Stealth) мобы не должны выдавать себя тенью.
-            if (_stealth != null && _stealth.GetVisibility(uid) < 0.05f)
+            if (_stealth != null
+                && _stealthQuery.TryGetComponent(uid, out var stealth)
+                && _stealth.GetVisibility(uid, stealth) < 0.05f)
                 continue;
 
             var bounds = _sprite.GetLocalBounds((uid, sprite));
