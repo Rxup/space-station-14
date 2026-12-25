@@ -3,17 +3,21 @@ using Content.Server.Anomaly.Components;
 using Content.Server.Popups;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
+using Content.Server.Research.Components;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Server.Stunnable;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Backmen.Abilities.Psionics;
+using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Psionics.Components;
 using Content.Shared.Backmen.Psionics.Glimmer;
+using Content.Shared.Examine;
 using Content.Shared.Power;
 using Content.Shared.Station.Components;
 using Content.Shared.Xenoarchaeology.Artifact;
 using Content.Shared.Xenoarchaeology.Artifact.Components;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.Backmen.Psionics.Glimmer;
@@ -31,6 +35,7 @@ public sealed partial class GlimmerStructuresSystem : EntitySystem
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private StationSystem _stationSystem = default!;
     [Dependency] private Shared.StatusEffectNew.StatusEffectsSystem _statusEffects = default!;
+    [Dependency] private IConfigurationManager _configurationManager = default!;
 
 
     [Dependency] private EntityQuery<ApcPowerReceiverComponent> _apcPower;
@@ -45,6 +50,18 @@ public sealed partial class GlimmerStructuresSystem : EntitySystem
         SubscribeLocalEvent<GlimmerSourceComponent, AnomalyPulseEvent>(OnAnomalyPulse);
         SubscribeLocalEvent<GlimmerSourceComponent, AnomalySupercriticalEvent>(OnAnomalySupercritical);
         SubscribeLocalEvent<GlimmerSourceComponent, XenoArtifactActivatedEvent>(OnArtifactActivated);
+        SubscribeLocalEvent<GlimmerSourceComponent, ExaminedEvent>(OnGlimmerProberExamined);
+    }
+
+    private void OnGlimmerProberExamined(Entity<GlimmerSourceComponent> ent, ref ExaminedEvent args)
+    {
+        if (_configurationManager.GetCVar(CCVars.GlimmerEnabled) ||
+            !HasComp<ResearchPointSourceComponent>(ent.Owner))
+        {
+            return;
+        }
+
+        args.PushMarkup(Loc.GetString("glimmer-prober-examine-noosphere-not-found"));
     }
 
     private void OnArtifactActivated(Entity<GlimmerSourceComponent> ent, ref XenoArtifactActivatedEvent args)

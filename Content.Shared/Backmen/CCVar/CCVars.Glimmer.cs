@@ -1,4 +1,4 @@
-﻿using Robust.Shared.Configuration;
+using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
 
@@ -9,10 +9,11 @@ public sealed partial class CCVars
      */
 
     /// <summary>
-    ///    Whether glimmer is enabled.
+    ///     Whether glimmer and glimmer-powered research are enabled.
+    ///     Disabled by default so the noosphere is not available.
     /// </summary>
     public static readonly CVarDef<bool> GlimmerEnabled =
-        CVarDef.Create("glimmer.enabled", true, CVar.REPLICATED);
+        CVarDef.Create("glimmer.enabled", false, CVar.REPLICATED);
 
     /// <summary>
     ///     Passive glimmer drain per second.

@@ -51,7 +51,7 @@ public sealed partial class ResearchSystem
 
         if (!CanRun(uid))
             return;
-        ModifyServerPoints(uid, GetPointsPerSecond(uid, component) * time, component);
+        ModifyServerPoints(uid, GetPointsPerSecond(uid, component) * time, component, scale: false);
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public sealed partial class ResearchSystem
         {
             RaiseLocalEvent(client, ref ev);
         }
-        return ev.Points;
+        return ApplyResearchPointGainMultiplier(ev.Points);
     }
 
     /// <summary>
@@ -156,13 +156,21 @@ public sealed partial class ResearchSystem
     /// <param name="uid">The server</param>
     /// <param name="points">The amount of points being added</param>
     /// <param name="component"></param>
-    public void ModifyServerPoints(EntityUid uid, int points, ResearchServerComponent? component = null)
+    /// <param name="scale">
+    /// Whether to apply the configured positive-gain multiplier. Disable this when the
+    /// value was already scaled by <see cref="GetPointsPerSecond"/>.
+    /// </param>
+    public void ModifyServerPoints(EntityUid uid, int points, ResearchServerComponent? component = null, bool scale = true)
     {
+        if (!Resolve(uid, ref component))
+            return;
+
+        if (scale)
+            points = ApplyResearchPointGainMultiplier(points);
+
         if (points == 0)
             return;
 
-        if (!Resolve(uid, ref component))
-            return;
         component.Points += points;
         var ev = new ResearchServerPointsChangedEvent(uid, component.Points, points);
         foreach (var client in component.Clients)
