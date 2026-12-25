@@ -63,6 +63,7 @@ public sealed partial class MobShadowOverlay : Overlay
     private float _frameTime = 1f / 60f;
 
     private float MobShadowStrength { get; set; } = 0.7f;
+    private bool MobShadowsEnabled { get; set; } = true;
     private float MobShadowTurnSpeed { get; set; } = 3.5f;
     private int MobShadowSources { get; set; } = 2;
 
@@ -123,6 +124,7 @@ public sealed partial class MobShadowOverlay : Overlay
 
         ZIndex = 10;
 
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowsEnabled, value => MobShadowsEnabled = value, true);
         _cfg.OnValueChanged(CCVars.ReBELLMobShadows, value => MobShadowStrength = Math.Clamp(value, 0f, 1f), true);
         _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, value => MobShadowTurnSpeed = MathF.Max(0.01f, value), true);
         _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, value => MobShadowSources = Math.Clamp(value, 1, 4), true);
@@ -137,7 +139,7 @@ public sealed partial class MobShadowOverlay : Overlay
     protected override void Draw(in OverlayDrawArgs args)
     {
         var strength = MobShadowStrength;
-        if (strength <= 0.01f || args.MapId == MapId.Nullspace)
+        if (!MobShadowsEnabled || strength <= 0.01f || args.MapId == MapId.Nullspace)
             return;
 
         var turnSpeed = MobShadowTurnSpeed;
