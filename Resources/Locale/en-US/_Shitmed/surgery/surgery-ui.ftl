@@ -16,6 +16,9 @@ surgery-error-self-surgery = You can't perform surgery on yourself!
 surgery-error-cannot-operate = You can't perform surgery!
 surgery-error-cannot-be-operated-on = You can't perform surgery on them!
 surgery-error-missing-attachable-part = You need the correct detached body part in your hands!
+# start-backmen: destroyed-organ
+surgery-error-destroyed-organ = A destroyed organ cannot be reattached!
+# end-backmen: destroyed-organ
 surgery-ui-part-missing = { $part } (missing)
 surgery-ui-part-missing-arachne-abdomen = spider abdomen (missing)
 surgery-ui-part-missing-arachne-front = spider cephalothorax (missing)

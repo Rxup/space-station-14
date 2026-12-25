@@ -67,7 +67,7 @@
   moodChange: -10
 
 - type: moodEffect
-  id: SurgeryNoTorso
+  id: SurgeryNoChest
   moodChange: -15
 
 - type: moodEffect

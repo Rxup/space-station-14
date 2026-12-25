@@ -10,6 +10,7 @@ using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Standing;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -41,10 +42,9 @@ public sealed class PainCritTest : GameTest
         await Server.WaitPost(() =>
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null);
-
-            painSys.ForcePainCrit(consciousness.NerveSystem.Value, TimeSpan.FromSeconds(30));
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            painSys.ForcePainCrit(nerveEnt!.Value, TimeSpan.FromSeconds(30));
         });
 
         await Pair.RunTicksSync(15);
@@ -61,6 +61,34 @@ public sealed class PainCritTest : GameTest
     }
 
     [Test]
+    public async Task ForcePainCrit_AllowsCrawlingMovement()
+    {
+        var map = await Pair.CreateTestMap();
+        var painSys = Server.EntMan.System<ServerPainSystem>();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            painSys.ForcePainCrit(nerveEnt!.Value, TimeSpan.FromSeconds(30));
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.GetComponent<MobStateComponent>(human).CurrentState,
+                Is.EqualTo(MobState.SoftCritical));
+            Assert.That(entMan.GetComponent<StandingStateComponent>(human).Standing, Is.False);
+            Assert.That(entMan.GetComponent<InputMoverComponent>(human).CanMove, Is.True,
+                "A patient in pain-shock SoftCritical must still be able to crawl.");
+        });
+    }
+
+    [Test]
     public async Task ForcePainCrit_DoesNotOscillateWithAlive()
     {
         var map = await Pair.CreateTestMap();
@@ -72,8 +100,9 @@ public sealed class PainCritTest : GameTest
         await Server.WaitPost(() =>
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            painSys.ForcePainCrit(consciousness.NerveSystem!.Value, TimeSpan.FromSeconds(30));
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            painSys.ForcePainCrit(nerveEnt!.Value, TimeSpan.FromSeconds(30));
         });
 
         for (var i = 0; i < 20; i++)
@@ -112,13 +141,11 @@ public sealed class PainCritTest : GameTest
         await Server.WaitPost(() =>
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null);
-
-            var nerveSysEnt = consciousness.NerveSystem.Value;
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(nerveSysEnt);
+            var nerveSysEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveSysEnt, Is.Not.Null);
+            var nerveSys = nerveSysEnt!.Value.Comp;
             Assert.That(
-                painSys.TryAddPainModifier(nerveSysEnt, human, "PainCritTest", nerveSys.SoftPainCap),
+                painSys.TryAddPainModifier(nerveSysEnt!.Value, human, "PainCritTest", nerveSys.SoftPainCap),
                 Is.True,
                 "Pain at SoftPainCap should be applied.");
         });
@@ -158,8 +185,9 @@ public sealed class PainCritTest : GameTest
             Assert.That(standing.CurrentState, Is.EqualTo(StandingState.GettingUp),
                 "Stand-up DoAfter should begin while still alive.");
 
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            painSys.ForcePainCrit(consciousness.NerveSystem!.Value, TimeSpan.FromSeconds(30));
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            painSys.ForcePainCrit(nerveEnt!.Value, TimeSpan.FromSeconds(30));
         });
 
         await Pair.RunTicksSync(30);
@@ -189,7 +217,9 @@ public sealed class PainCritTest : GameTest
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
             Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
 
-            painSys.ForcePainCrit(consciousness!.NerveSystem!.Value, TimeSpan.FromSeconds(30));
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            painSys.ForcePainCrit(nerveEnt!.Value, TimeSpan.FromSeconds(30));
             consciousnessSys.ForceConscious((human, consciousness), TimeSpan.FromSeconds(30));
             consciousnessSys.AddConsciousnessModifier(
                 (human, consciousness),

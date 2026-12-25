@@ -30,6 +30,7 @@
           reagent: StimulantsSuper
           min: 16
         amount: 0.4 # haha
+        time: 10
       - !type:GenericStatusEffect
           key: Stutter
           component: StutteringAccent
@@ -91,6 +92,7 @@
           min: 20
         amount: 0.2
         randomise: false # SKYROCKETS your pain feels
+        time: 10
       - !type:Emote
         conditions:
         - !type:ReagentCondition
@@ -106,13 +108,6 @@
           min: 12
         effectProto: StatusEffectDrowsiness
         time: 30
-      - !type:ModifyStatusEffect
-        conditions:
-        - !type:ReagentCondition
-          reagent: Morphine
-          min: 20
-        effectProto: StatusEffectForcedSleeping
-        time: 10
       - !type:HealthChange
         conditions:
         - !type:ReagentCondition
@@ -122,8 +117,13 @@
           types:
             Poison: 1.25
       - !type:SuppressPain
-        amount: 100
-        time: 60
+        conditions:
+        - !type:ReagentCondition
+          reagent: Morphine
+          min: 10
+        amount: 25
+        time: 8
+        maximumSuppression: 50
       - !type:GenericStatusEffect
         conditions:
         - !type:ReagentCondition
@@ -200,13 +200,6 @@
       - !type:ModifyStatusEffect
         effectProto: StatusEffectSeeingRainbow
         time: 4
-      - !type:ModifyStatusEffect
-        conditions:
-        - !type:ReagentCondition
-          reagent: Morphazine
-          max: 2
-        effectProto: StatusEffectForcedSleeping
-        time: 8
       - !type:HealthChange
         conditions:
         - !type:ReagentCondition

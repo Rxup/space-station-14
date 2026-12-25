@@ -1,5 +1,5 @@
 using Content.IntegrationTests.Tests.Interaction;
-using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
@@ -26,7 +26,7 @@ public sealed class WeaponTests : InteractionTest
 
         var urist = await SpawnTarget(MobHuman);
         var damageComp = Comp<DamageableComponent>(urist);
-        var consComp = Comp<ConsciousnessComponent>(urist); // backmen
+        var consciousnessSys = SEntMan.System<ConsciousnessSystem>(); // backmen
 
         var mosinNet = await PlaceInHands(SniperMosin);
         var mosinEnt = ToServer(mosinNet);
@@ -61,7 +61,8 @@ public sealed class WeaponTests : InteractionTest
         updatedAmmo = gunSystem.GetAmmoCount(mosinEnt);
 
         Assert.That(updatedAmmo, Is.EqualTo(startAmmo - 1), "Mosin failed to discharge appropriate amount of ammo!");
-        Assert.That(consComp.NerveSystem!.Value.Comp.Pain, Is.GreaterThan((FixedPoint2)0), "Mosin was fired but urist sustained no pain damage!"); // backmen
+        Assert.That(consciousnessSys.GetNerveSystem(ToServer(urist))!.Value.Comp.Pain,
+            Is.GreaterThan((FixedPoint2)0), "Mosin was fired but urist sustained no pain damage!"); // backmen
 
         // Assert.That(damageComp.TotalDamage.Value,
         //     Is.GreaterThan(0),

@@ -100,7 +100,7 @@
             state: socks-human
   - type: InitialBody
     organs:
-      Torso: OrganReptilianTorso
+      Chest: OrganReptilianChest # backmen: chest-organ
       Head: OrganReptilianHead
       ArmLeft: OrganReptilianArmLeft
       ArmRight: OrganReptilianArmRight
@@ -225,8 +225,10 @@
       group: Reptilian
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganReptilianExternal ]
-  id: OrganReptilianTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganReptilianExternal ]
+  id: OrganReptilianChest
+  # end-backmen: chest-organ
   components:
   - type: VisualOrganMarkings
     markingData:

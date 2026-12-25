@@ -28,7 +28,9 @@ humanoid-marking-modifier-prototype-id = Prototype id:
 
 # Categories
 
-markings-organ-Torso = Torso
+# start-backmen: chest-organ
+markings-organ-Chest = Chest
+# end-backmen: chest-organ
 markings-organ-Head = Head
 markings-organ-ArmLeft = Left Arm
 markings-organ-ArmRight = Right Arm

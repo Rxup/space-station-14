@@ -129,7 +129,7 @@
           state: hand_r
   - type: InitialBody
     organs:
-      Torso: OrganVoxTorso
+      Chest: OrganVoxChest # backmen: chest-organ
       Head: OrganVoxHead
       ArmLeft: OrganVoxArmLeft
       ArmRight: OrganVoxArmRight
@@ -299,8 +299,10 @@
     sprite: Mobs/Species/Vox/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorso, OrganVoxExternal ]
-  id: OrganVoxTorso
+  # start-backmen: chest-organ
+  parent: [ OrganBaseChest, OrganVoxExternal ]
+  id: OrganVoxChest
+  # end-backmen: chest-organ
 
 - type: entity
   parent: [ OrganBaseHead, OrganVoxExternal ]

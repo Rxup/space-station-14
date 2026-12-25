@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Server.Backmen.Surgery.Consciousness.Systems;
 using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Server.Backmen.Surgery.Trauma.Systems;
 using Content.Server.Body.Systems;
@@ -54,8 +55,8 @@ public sealed class MorphinePainTest : GameTest
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
 
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null, "Human must have a nerve system for morphine pain suppression.");
+            var initialNerve = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(initialNerve, Is.Not.Null, "Human must have a nerve system for morphine pain suppression.");
 
             var damage = new DamageSpecifier { DamageDict = { ["Blunt"] = FixedPoint2.New(30) } };
             Assert.That(
@@ -63,7 +64,7 @@ public sealed class MorphinePainTest : GameTest
                 Is.True,
                 "Human should take wound damage before morphine.");
 
-            painBeforeMorphine = (float) Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value).Pain;
+            painBeforeMorphine = (float) initialNerve!.Value.Comp.Pain;
             Assert.That(painBeforeMorphine, Is.GreaterThan(0), "Damaged human should be in pain before morphine.");
 
             Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
@@ -80,9 +81,9 @@ public sealed class MorphinePainTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value);
-            var painAfterMorphine = (float) nerveSys.Pain;
+            var nerveEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveEnt, Is.Not.Null);
+            var painAfterMorphine = (float) nerveEnt!.Value.Comp.Pain;
 
             Assert.That(
                 bodySys.TryGetWoundableTargetByType(human, BodyPartType.Head, null, out var head),
@@ -90,7 +91,7 @@ public sealed class MorphinePainTest : GameTest
                 "Morphine SuppressPain requires a head woundable target.");
 
             Assert.That(
-                painSys.TryGetPainModifier(nerveSys.Owner, head, PainSuppressantId, out var suppressant),
+                painSys.TryGetPainModifier(nerveEnt.Value.Owner, head, PainSuppressantId, out var suppressant),
                 Is.True,
                 "Morphine should apply a pain suppressant modifier while metabolizing.");
 
@@ -161,6 +162,35 @@ public sealed class MorphinePainTest : GameTest
     }
 
     [Test]
+    public async Task Morphine_DoesNotForceSleepAtHighDose()
+    {
+        var map = await Pair.CreateTestMap();
+        var bloodstreamSys = Server.EntMan.System<BloodstreamSystem>();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+
+            Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
+            var morphine = new Solution();
+            morphine.AddReagent(MorphineReagent, FixedPoint2.New(25));
+            Assert.That(bloodstreamSys.TryAddToBloodstream((human, stream), morphine), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var statusSys = Server.EntMan.System<StatusEffectsSystem>();
+            Assert.That(
+                statusSys.HasStatusEffect(human, "StatusEffectForcedSleeping"),
+                Is.False,
+                "High-dose morphine must not force the patient to sleep.");
+        });
+    }
+
+    [Test]
     public async Task Morphine_SuppressesBoneTraumaticPain()
     {
         var map = await Pair.CreateTestMap();
@@ -174,8 +204,8 @@ public sealed class MorphinePainTest : GameTest
         {
             human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
 
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null);
+            var initialNerve = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(initialNerve, Is.Not.Null);
 
             Assert.That(
                 bodySys.TryGetWoundableTargetByType(human, BodyPartType.Leg, BodyPartSymmetry.Left, out var leg),
@@ -185,7 +215,7 @@ public sealed class MorphinePainTest : GameTest
             Assert.That(boneEnt, Is.Not.Null);
             Assert.That(trauma.SetBoneIntegrity(boneEnt.Value, FixedPoint2.Zero), Is.True);
 
-            painBeforeMorphine = (float) Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value).Pain;
+            painBeforeMorphine = (float) initialNerve!.Value.Comp.Pain;
             Assert.That(painBeforeMorphine, Is.GreaterThan(0), "Broken bone should cause traumatic pain.");
 
             Assert.That(Server.EntMan.TryGetComponent(human, out BloodstreamComponent? stream), Is.True);
@@ -198,8 +228,9 @@ public sealed class MorphinePainTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            var consciousness = Server.EntMan.GetComponent<ConsciousnessComponent>(human);
-            var painAfter = (float) Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem!.Value).Pain;
+            var nerveAfter = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveAfter, Is.Not.Null);
+            var painAfter = (float) nerveAfter!.Value.Comp.Pain;
             Assert.That(painAfter, Is.LessThan(painBeforeMorphine),
                 "Morphine should suppress traumatic bone pain, not only wound pain.");
         });

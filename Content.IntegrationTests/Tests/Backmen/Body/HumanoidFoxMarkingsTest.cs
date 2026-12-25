@@ -11,19 +11,19 @@ public sealed class HumanoidFoxMarkingsTest : GameTest
     public override PoolSettings PoolSettings => new() { Connected = false, Dirty = true };
 
     [Test]
-    public async Task HumanoidFoxes_TorsoSupportsTailMarkings()
+    public async Task HumanoidFoxes_ChestSupportsTailMarkings()
     {
         await Server.WaitAssertion(() =>
         {
             var markingManager = Server.ResolveDependency<MarkingManager>();
             var data = markingManager.GetMarkingData("HumanoidFoxes");
 
-            Assert.That(data.TryGetValue("Torso", out var torsoData), Is.True);
-            Assert.That(torsoData.Layers, Does.Contain(HumanoidVisualLayers.Tail));
+            Assert.That(data.TryGetValue("Chest", out var chestData), Is.True);
+            Assert.That(chestData.Layers, Does.Contain(HumanoidVisualLayers.Tail));
 
             var tailMarkings = markingManager.MarkingsByLayerAndGroupAndSex(
                 HumanoidVisualLayers.Tail,
-                torsoData.Group,
+                chestData.Group,
                 Sex.Male);
 
             Assert.That(tailMarkings.Count, Is.GreaterThan(0),

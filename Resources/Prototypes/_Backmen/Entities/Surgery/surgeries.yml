@@ -664,6 +664,43 @@
 
 - type: entity
   parent: SurgeryBase
+  id: SurgeryRemoveKidneys
+  name: Remove Kidneys
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepCarefulIncisionScalpel
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartCondition
+    part: Chest
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Kidneys
+
+- type: entity
+  parent: SurgeryBase
+  id: SurgeryInsertKidneys
+  name: Insert Kidneys
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepInsertKidneys
+    - SurgeryStepSealOrganWound
+  - type: SurgeryPartCondition
+    part: Chest
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Kidneys
+    inverse: true
+    reattaching: true
+
+- type: entity
+  parent: SurgeryBase
   id: SurgeryRemoveEyes
   name: Remove Eyes
   categories: [ HideSpawnMenu ]
@@ -702,6 +739,82 @@
 
 - type: entity
   parent: SurgeryBase
+  id: SurgeryRemoveEars
+  name: Remove Ears
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Ears
+
+- type: entity
+  parent: SurgeryBase
+  id: SurgeryInsertEars
+  name: Insert Ears
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepInsertEars
+    - SurgeryStepSealOrganWound
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Ears
+    inverse: true
+    reattaching: true
+
+- type: entity
+  parent: SurgeryBase
+  id: SurgeryRemoveTongue
+  name: Remove Tongue
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Tongue
+
+- type: entity
+  parent: SurgeryBase
+  id: SurgeryInsertTongue
+  name: Insert Tongue
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepInsertTongue
+    - SurgeryStepSealOrganWound
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganCondition
+    organ:
+    - type: Tongue
+    inverse: true
+    reattaching: true
+
+- type: entity
+  parent: SurgeryBase
   id: SurgeryLobotomize
   name: Lobotomize
   categories: [ HideSpawnMenu ]
@@ -711,10 +824,9 @@
     steps:
     - SurgeryStepLobotomize
     - SurgeryStepClampInternalBleeders
-  - type: SurgeryBodyStatusEffectCondition
-    statusEffects:
-    - StatusEffectSpeechOhio
-    inverse: true
+  - type: SurgeryOrganIntegrityCondition
+    category: Brain
+    inverted: true
   - type: SurgeryPartCondition
     part: Head
 
@@ -729,9 +841,8 @@
     steps:
     - SurgeryStepMendBrainTissue
     - SurgeryStepClampInternalBleeders
-  - type: SurgeryBodyStatusEffectCondition
-    statusEffects:
-    - StatusEffectSpeechOhio
+  - type: SurgeryOrganIntegrityCondition
+    category: Brain
   - type: SurgeryPartCondition
     part: Head
 

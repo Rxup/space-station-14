@@ -1,0 +1,158 @@
+# Purely visual gore projectiles flung out when an external limb detaches.
+# No collision layers/mask, no damage, no item component: these cannot affect gameplay.
+
+- type: entity
+  id: BkmDetachmentGoreBase
+  abstract: true
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Physics
+    bodyType: Dynamic
+    bodyStatus: InAir
+    angularDamping: 2
+    linearDamping: 2.8
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.1
+        density: 0.1
+        hard: false
+        layer: [ None ]
+        mask:
+        - Impassable
+  - type: Projectile
+    damage: {}
+    deleteOnCollide: true
+    onlyCollideWhenShot: false
+  - type: TimedDespawn
+    lifetime: 0.9
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreMeatClump
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Objects/Consumable/Food/meat.rsi
+    scale: 0.55, 0.55
+    layers:
+    - state: clump
+  - type: TimedDespawn
+    lifetime: 1.1
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreMeatCutlet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Objects/Consumable/Food/meat.rsi
+    scale: 0.55, 0.55
+    layers:
+    - state: cutlet
+  - type: TimedDespawn
+    lifetime: 1.0
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreMeatball
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Objects/Consumable/Food/meat.rsi
+    scale: 0.6, 0.6
+    layers:
+    - state: meatball
+  - type: TimedDespawn
+    lifetime: 0.9
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreBlood0
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Fluids/gibblet.rsi
+    scale: 0.8, 0.8
+    layers:
+    - state: gibblet-0
+      color: "#9E1B1B"
+  - type: TimedDespawn
+    lifetime: 0.7
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreBlood1
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Fluids/gibblet.rsi
+    scale: 0.8, 0.8
+    layers:
+    - state: gibblet-1
+      color: "#9E1B1B"
+  - type: TimedDespawn
+    lifetime: 0.6
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreBlood2
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Fluids/gibblet.rsi
+    scale: 0.8, 0.8
+    layers:
+    - state: gibblet-2
+      color: "#9E1B1B"
+  - type: TimedDespawn
+    lifetime: 0.8
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreBlood3
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Fluids/gibblet.rsi
+    scale: 0.8, 0.8
+    layers:
+    - state: gibblet-3
+      color: "#9E1B1B"
+  - type: TimedDespawn
+    lifetime: 0.65
+
+- type: entity
+  parent: BkmDetachmentGoreBase
+  id: BkmDetachmentGoreBlood4
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: BelowMobs
+    noRot: false
+    sprite: Fluids/gibblet.rsi
+    scale: 0.8, 0.8
+    layers:
+    - state: gibblet-4
+      color: "#9E1B1B"
+  - type: TimedDespawn
+    lifetime: 0.75

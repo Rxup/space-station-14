@@ -59,7 +59,9 @@ mood-effect-CultFocused = Боги тьмы, дайте мне сил!
 mood-effect-TraitSanguine = Думаю мне не о чем волноваться. Я обязательно справлюсь!
 mood-effect-SurgeryNoLeg = Я не чувствую своей ноги!
 mood-effect-SurgeryNoHand = Я не чувствую своей руки!
-mood-effect-SurgeryNoTorso = Я не чувствую своего тела!
+# start-backmen: chest-organ
+mood-effect-SurgeryNoChest = Я не чувствую своего тела!
+# end-backmen: chest-organ
 mood-effect-SurgeryPain = В моём теле проводят операцию, я чувствую сильнейшую боль!
 
 # Addictions

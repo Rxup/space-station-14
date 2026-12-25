@@ -17,3 +17,8 @@
   id: ShockWave
   kind: source
   path: "/Textures/Backmen/Shaders/shock_wave.swsl"
+
+- type: shader
+  id: BrainDamageVhs
+  kind: source
+  path: "/Textures/Backmen/Shaders/brain_damage_vhs.swsl"

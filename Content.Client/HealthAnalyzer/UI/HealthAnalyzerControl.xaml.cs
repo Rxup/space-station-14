@@ -122,7 +122,7 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
         BloodLabel.Text = !float.IsNaN(state.BloodLevel)
-            ? $"{state.BloodLevel * 100:F1} %"
+            ? HealthAnalyzerBloodPressure.Format(state.BloodLevel)
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
         HungerLabel.Text = !float.IsNaN(state.HungerLevel)
@@ -146,6 +146,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
                 serverDamage.Types.ToDictionary(x => x.Key, x => FixedPoint2.New(x.Value));
 
             DrawDiagnosticGroups(damageSortedGroups, damageSortedTypes);
+            if (serverDamage.BloodlossConsciousness > 0f)
+                DrawBloodlossDisplay(serverDamage.BloodlossConsciousness, state.BloodLevel);
         }
         else if (hasLocalEntity
                  && _entityManager.TryGetComponent<DamageableComponent>(target!.Value, out _))
@@ -170,9 +172,17 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
 
         // Alerts
 
+        // start-backmen: organ-damage-alerts
+        // This compact analyzer only renders destroyed-organ lines; do not show an empty
+        // alerts section for a merely damaged organ (the main analyzer shows those).
+        var hasDestroyedOrganAlert = state.OrganAlerts?.Any(alert => alert.Severity == OrganSeverity.Destroyed) == true;
+        // end-backmen: organ-damage-alerts
+
         var showAlerts = state.Unrevivable == true
             || state.Bleeding == true
-            || state.OrganAlerts is { Count: > 0 }
+            // start-backmen: organ-damage-alerts
+            || hasDestroyedOrganAlert
+            // end-backmen: organ-damage-alerts
             || state.BoneAlerts is { Count: > 0 }; // backmen: bone-damage-alerts
 
         AlertsDivider.Visible = showAlerts;
@@ -306,11 +316,41 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
         return mobState switch
         {
             MobState.Alive => Loc.GetString("health-analyzer-window-entity-alive-text"),
+            MobState.SoftCritical => Loc.GetString("health-analyzer-window-entity-in-pain-text"), // Backmen: soft crit
             MobState.Critical => Loc.GetString("health-analyzer-window-entity-critical-text"),
             MobState.Dead => Loc.GetString("health-analyzer-window-entity-dead-text"),
             _ => Loc.GetString("health-analyzer-window-entity-unknown-text"),
         };
     }
+
+    // start-backmen: analyzer-bloodloss
+    private void DrawBloodlossDisplay(float consciousnessLoss, float bloodLevel)
+    {
+        if (consciousnessLoss <= 0f)
+            return;
+
+        GroupsContainer.AddChild(new Label
+        {
+            Text = Loc.GetString("health-analyzer-window-bloodloss-title"),
+        });
+
+        if (!float.IsNaN(bloodLevel))
+        {
+            var percentLost = Math.Clamp((1f - bloodLevel) * 100f, 0f, 100f);
+            GroupsContainer.AddChild(new Label
+            {
+                Text = Loc.GetString("health-analyzer-window-bloodloss-percent-text",
+                    ("percent", $"{percentLost:F1}")),
+            });
+        }
+
+        GroupsContainer.AddChild(new Label
+        {
+            Text = Loc.GetString("health-analyzer-window-bloodloss-consciousness-text",
+                ("amount", $"{consciousnessLoss:F1}")),
+        });
+    }
+    // end-backmen: analyzer-bloodloss
 
     private void DrawDiagnosticGroups(
         Dictionary<ProtoId<DamageGroupPrototype>, FixedPoint2> groups,

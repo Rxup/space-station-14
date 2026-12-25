@@ -489,7 +489,24 @@ public sealed partial class BloodSuckerSystem : SharedBloodSuckerSystem
 
         if (_consciousness.TryGetNerveSystem(victim, out var nerve))
         {
-            _pain.TryChangePainModifier(nerve.Value, nerve.Value.Comp.RootNerve, "Bloodsucker", 10, nerve.Value, TimeSpan.FromMinutes(1), PainType.TraumaticPain);
+            if (!_pain.TryChangePainModifier(
+                    nerve.Value,
+                    nerve.Value.Comp.RootNerve,
+                    "Bloodsucker",
+                    10,
+                    nerve.Value,
+                    TimeSpan.FromMinutes(1),
+                    PainType.TraumaticPain))
+            {
+                _pain.TryAddPainModifier(
+                    nerve.Value,
+                    nerve.Value.Comp.RootNerve,
+                    "Bloodsucker",
+                    10,
+                    PainType.TraumaticPain,
+                    nerve.Value,
+                    TimeSpan.FromMinutes(1));
+            }
         }
 
 

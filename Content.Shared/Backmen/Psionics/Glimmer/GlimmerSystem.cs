@@ -23,7 +23,17 @@ public sealed partial class GlimmerSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<RoundRestartCleanupEvent>(Reset);
         _enabled = _cfg.GetCVar(CCVars.GlimmerEnabled);
-        _cfg.OnValueChanged(CCVars.GlimmerEnabled, value => _enabled = value, true);
+        _cfg.OnValueChanged(CCVars.GlimmerEnabled, OnGlimmerEnabledChanged, true);
+    }
+
+    private void OnGlimmerEnabledChanged(bool enabled)
+    {
+        _enabled = enabled;
+
+        // The setter is ignored by design while glimmer is disabled, so clear the value
+        // explicitly when the CVar is turned off at runtime.
+        if (!enabled)
+            Glimmer = 0;
     }
 
     private void Reset(RoundRestartCleanupEvent args)

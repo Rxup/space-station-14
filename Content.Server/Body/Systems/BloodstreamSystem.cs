@@ -6,6 +6,7 @@ using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
+using Content.Shared.Body; // backmen: cauterize-nubody
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
@@ -172,11 +173,16 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
 
     private void TryCauterizeBleedingWounds(Entity<WoundableComponent> woundable, HashSet<string> cauterizers)
     {
-        if (!TryComp<BodyPartComponent>(woundable, out var bodyPart) || !bodyPart.Body.HasValue)
-            return;
+        // start-backmen: cauterize-nubody
+        EntityUid? bodyUid = null;
+        if (TryComp<OrganComponent>(woundable, out var organ))
+            bodyUid = organ.Body;
+        else if (TryComp<BodyPartComponent>(woundable, out var bodyPart))
+            bodyUid = bodyPart.Body;
 
-        if (!TryComp<BloodstreamComponent>(bodyPart.Body.Value, out var bloodstream))
+        if (bodyUid is not { } owner || !TryComp<BloodstreamComponent>(owner, out var bloodstream))
             return;
+        // end-backmen: cauterize-nubody
 
         var anyCauterized = false;
 
@@ -196,12 +202,14 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         if (!anyCauterized)
             return;
 
-        _audio.PlayPvs(bloodstream.BloodHealedSound, bodyPart.Body.Value);
+        // start-backmen: cauterize-nubody
+        _audio.PlayPvs(bloodstream.BloodHealedSound, owner);
         _popupSystem.PopupEntity(
             Loc.GetString("bloodstream-component-wounds-cauterized"),
-            bodyPart.Body.Value,
-            bodyPart.Body.Value,
+            owner,
+            owner,
             PopupType.Medium);
+        // end-backmen: cauterize-nubody
     }
 
     private void StopWoundBleeding(EntityUid wound, BleedInflicterComponent bleeds)

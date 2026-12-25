@@ -6,6 +6,10 @@ using Content.Server.Popups;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Medical.Surgery.Effects.Step;
+using Content.Shared.Eye.Blinding.Components;
+using Content.Shared.Eye.Blinding.Systems;
+using Content.Server.Atmos.Rotting;
 using Content.Shared.Prototypes;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
@@ -15,8 +19,12 @@ using System.Linq;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Backmen.Surgery;
 using Content.Shared.Backmen.Surgery.Steps;
+using Content.Shared.Backmen.Surgery.Steps.Parts;
 using Content.Server.Backmen.Nutrition;
 using Content.Server.Backmen.Surgery.Pain.Systems;
+using Content.Shared.Backmen.Medical;
+using Content.Shared.Backmen.Surgery.Traumas;
+using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Nutrition;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
@@ -52,6 +60,9 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private ConsciousnessSystem _consciousness = default!;
     [Dependency] private ServerPainSystem _pain = default!;
+    [Dependency] private RottingSystem _rot = default!;
+    [Dependency] private BlindableSystem _blindableSystem = default!;
+    [Dependency] private TraumaSystem _organTrauma = default!;
 
     private readonly List<EntProtoId> _surgeries = new();
 
@@ -66,6 +77,8 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         // You might be wondering "why aren't we using StepEvent for these two?" reason being that StepEvent fires off regardless of success on the previous functions
         // so this would heal entities even if you had a used or incorrect organ.
         SubscribeLocalEvent<SurgeryDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgeryDamageChange);
+        SubscribeLocalEvent<SurgeryOrganDamageEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgeryOrganDamageChange);
+        SubscribeLocalEvent<SurgerySpecialDamageChangeEffectComponent, SurgeryStepDamageChangeEvent>(OnSurgerySpecialDamageChange);
         SubscribeLocalEvent<SurgeryStepEmoteEffectComponent, SurgeryStepEvent>(OnStepScreamComplete);
         SubscribeLocalEvent<SurgeryStepSpawnEffectComponent, SurgeryStepEvent>(OnStepSpawnComplete);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
@@ -101,7 +114,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
             }
 
             if (!TryComp<SurgeryPartRemovedConditionComponent>(surgeryEnt, out var removedComp)
-                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry)
+                || !_body.BodyExpectsReattachPart(body, removedComp.Part, removedComp.Symmetry, removedComp.Connection)
                 || _body.TryGetWoundableTargetByType(body, removedComp.Part, removedComp.Symmetry, out _))
                 continue;
 
@@ -134,8 +147,27 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
         AddArachneMissingPartRows(body, missingParts);
 
+        var damagedOrgans = new List<HealthAnalyzerOrganAlert>();
+        foreach (var (_, organ) in _body.GetBodyOrgans(body))
+        {
+            if (organ.Category is not { } category
+                || SurgeryBodyPartMapping.IsExternalCategory(category)
+                || organ.OrganSeverity == OrganSeverity.Normal && organ.OrganIntegrity >= organ.IntegrityCap)
+                continue;
+
+            damagedOrgans.Add(new HealthAnalyzerOrganAlert
+            {
+                Category = category,
+                Severity = organ.OrganSeverity,
+                IntegrityPercent = organ.IntegrityCap > 0
+                    ? (float) (organ.OrganIntegrity / organ.IntegrityCap * 100)
+                    : 0f,
+                IsInternal = true,
+            });
+        }
+
         Log.Debug($"Setting UI state with {surgeries}, {body} and {SurgeryUIKey.Key}");
-        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList()));
+        _ui.SetUiState(body, SurgeryUIKey.Key, new SurgeryBuiState(surgeries, missingParts.Values.ToList(), damagedOrgans));
         /*
             Reason we do this is because when applying a BUI State, it rolls back the state on the entity temporarily,
             which just so happens to occur right as we're checking for step completion, so we end up with the UI
@@ -188,13 +220,26 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         }
         else
         {
-            var targetPart = _targeting.GetTargetBodyPart(part) ?? TargetBodyPart.Chest;
-            _damageable.ChangeDamage(body,
-                damage,
-                true,
-                origin: user,
-                partMultiplier: partMultiplier,
-                targetPart: targetPart);
+            // Arachne graft organs are external woundables but intentionally have no legacy
+            // TargetBodyPart slot. Send damage straight to the operated organ instead of
+            // silently falling back to the chest.
+            if (_targeting.GetTargetBodyPart(part) is { } targetPart)
+            {
+                _damageable.ChangeDamage(body,
+                    damage,
+                    true,
+                    origin: user,
+                    partMultiplier: partMultiplier,
+                    targetPart: targetPart);
+            }
+            else
+            {
+                _damageable.ChangeDamage(part,
+                    damage,
+                    true,
+                    origin: user,
+                    partMultiplier: partMultiplier);
+            }
         }
     }
 
@@ -260,6 +305,56 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
         SetDamage(args.Body, damageChange, 0.5f, args.User, args.Part);
     }
+
+    private void OnSurgeryOrganDamageChange(Entity<SurgeryOrganDamageEffectComponent> ent, ref SurgeryStepDamageChangeEvent args)
+    {
+        if (!_organBody.TryGetOrganByCategory(args.Body, ent.Comp.Category, out var organ))
+            return;
+
+        var amount = ent.Comp.Amount;
+        if (amount > FixedPoint2.Zero)
+        {
+            if (!_organTrauma.TryAddOrganDamageModifier(organ.Owner, amount, ent.Owner,
+                    ent.Comp.ModifierIdentifier, organ.Comp))
+            {
+                _organTrauma.TryChangeOrganDamageModifier(organ.Owner, amount, ent.Owner,
+                    ent.Comp.ModifierIdentifier, organ.Comp);
+            }
+
+            return;
+        }
+
+        var remaining = -amount;
+        foreach (var modifier in organ.Comp.IntegrityModifiers.ToArray())
+        {
+            if (remaining <= FixedPoint2.Zero)
+                break;
+
+            if (modifier.Value <= remaining)
+            {
+                remaining -= modifier.Value;
+                _organTrauma.TryRemoveOrganDamageModifier(organ.Owner, modifier.Key.Item2,
+                    modifier.Key.Item1, organ.Comp);
+            }
+            else
+            {
+                _organTrauma.TryChangeOrganDamageModifier(organ.Owner, -remaining, modifier.Key.Item2,
+                    modifier.Key.Item1, organ.Comp);
+                remaining = FixedPoint2.Zero;
+            }
+        }
+    }
+
+    private void OnSurgerySpecialDamageChange(Entity<SurgerySpecialDamageChangeEffectComponent> ent, ref SurgeryStepDamageChangeEvent args)
+    {
+        if (ent.Comp.DamageType == "Rot")
+            _rot.ReduceAccumulator(args.Body, TimeSpan.FromSeconds(2147483648));
+        else if (ent.Comp.DamageType == "Eye"
+            && TryComp(args.Body, out BlindableComponent? blindComp)
+            && blindComp.EyeDamage > 0)
+            _blindableSystem.AdjustEyeDamage((args.Body, blindComp), -blindComp.EyeDamage);
+    }
+
     private void OnStepScreamComplete(Entity<SurgeryStepEmoteEffectComponent> ent, ref SurgeryStepEvent args)
     {
         if (HasComp<ForcedSleepingStatusEffectComponent>(args.Body))
@@ -294,7 +389,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private bool IsBothHumanLegsMissing(EntityUid body) => IsBothHumanLegsMissing(body, _organBody);
 
-    private bool TryGetTorsoAnchor(EntityUid body, out EntityUid anchor) =>
+    private bool TryGetChestAnchor(EntityUid body, out EntityUid anchor) =>
         _body.TryGetWoundableTargetByType(body, BodyPartType.Chest, null, out anchor);
 
     private bool IsSurgeryValidOnAnchor(EntityUid body, EntityUid surgeryEnt, EntityUid anchor)
@@ -311,7 +406,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         string label,
         EntProtoId surgeryId)
     {
-        if (!TryGetTorsoAnchor(body, out var anchor)
+        if (!TryGetChestAnchor(body, out var anchor)
             || GetSingleton(surgeryId) is not { } surgeryEnt
             || !IsSurgeryValidOnAnchor(body, surgeryEnt, anchor))
             return;
@@ -410,6 +505,8 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
 
     private void OnRelieveStarvingPainStep(Entity<SurgeryRelieveStarvingPainEffectComponent> ent, ref SurgeryStepEvent args)
     {
+        RemComp<TendWoundSealPerformedComponent>(args.Part);
+
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys)
             || !_pain.TryGetPainModifier(nerveSys.Value, args.Part, "Starving", out var modifier))
             return;

@@ -781,8 +781,40 @@ LeftLegSkeleton: OrganSkeletonPersonLegLeft
 RightArmHuman: OrganHumanArmRight
 RightHandSkeleton: OrganSkeletonPersonHandRight
 RightLegHuman: OrganHumanLegRight
-TorsoSkeleton: OrganSkeletonPersonTorso
+# start-backmen: chest-organ
+TorsoSkeleton: OrganSkeletonPersonChest
+# end-backmen: chest-organ
 RightArmSkeleton: OrganSkeletonPersonArmRight
+
+# start-backmen: chest-organ
+# Old per-species organ IDs from before the Chest merge.
+OrganArachnidTorso: OrganArachnidChest
+OrganCarpTorso: OrganCarpChest
+OrganDemonTorso: OrganDemonChest
+OrganDionaTorso: OrganDionaChest
+OrganDroneTorso: OrganDroneChest
+OrganDwarfTorso: OrganDwarfChest
+OrganFelinidTorso: OrganFelinidChest
+OrganGingerbreadTorso: OrganGingerbreadChest
+OrganGolemCultTorso: OrganGolemCultChest
+OrganHarpyTorso: OrganHarpyChest
+OrganHumanoidFoxTorso: OrganHumanoidFoxChest
+OrganHumanTorso: OrganHumanChest
+OrganIPCTorso: OrganIPCChest
+OrganKoboldTorso: OrganKoboldChest
+OrganMobNpcTorso: OrganMobNpcChest
+OrganMonkeyTorso: OrganMonkeyChest
+OrganMothTorso: OrganMothChest
+OrganMouseOpsTorso: OrganMouseOpsChest
+OrganReptilianTorso: OrganReptilianChest
+OrganShadowkinTorso: OrganShadowkinChest
+OrganSharkTorso: OrganSharkChest
+OrganSkeletonPersonTorso: OrganSkeletonPersonChest
+OrganSlimePersonTorso: OrganSlimePersonChest
+OrganVoxTorso: OrganVoxChest
+OrganVulpkaninTorso: OrganVulpkaninChest
+OrganXenoTGMCTorso: OrganXenoTGMCChest
+# end-backmen: chest-organ
 
 # 2026-01-19
 TowelColorPurple: null

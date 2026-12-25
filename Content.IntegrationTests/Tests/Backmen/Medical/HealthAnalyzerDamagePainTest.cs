@@ -6,6 +6,7 @@ using Content.Server.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Pain.Components;
+using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
@@ -53,10 +54,9 @@ public sealed class HealthAnalyzerDamagePainTest : GameTest
             var severity = woundSys.GetBodySeverityPoint(human);
             Assert.That(severity, Is.EqualTo(FixedPoint2.New(9)));
 
-            Assert.That(Server.EntMan.TryGetComponent(human, out ConsciousnessComponent? consciousness), Is.True);
-            Assert.That(consciousness!.NerveSystem, Is.Not.Null);
-
-            var nerveSys = Server.EntMan.GetComponent<NerveSystemComponent>(consciousness.NerveSystem.Value);
+            var nerveSysEnt = Server.EntMan.System<ServerConsciousnessSystem>().GetNerveSystem(human);
+            Assert.That(nerveSysEnt, Is.Not.Null);
+            var nerveSys = nerveSysEnt!.Value.Comp;
             Assert.That((float) nerveSys.Pain, Is.LessThanOrEqualTo((float) severity * 2f),
                 "Pain should stay in the same order of magnitude as wound severity.");
 
@@ -82,16 +82,32 @@ public sealed class HealthAnalyzerDamagePainTest : GameTest
         {
             var human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
             var damageSys = Server.EntMan.System<DamageableSystem>();
-            var piercing = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(50) } };
-
-            for (var i = 0; i < 20; i++)
-                damageSys.ChangeDamage(human, piercing, targetPart: TargetBodyPart.Head);
+            // Keep the head below WoundableSeverity.Loss so this test checks the per-wound pain
+            // cap instead of the head being destroyed by a thousand points of piercing damage.
+            var piercing = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(10) } };
 
             var woundSys = Server.EntMan.System<WoundSystem>();
+            var body = Server.EntMan.GetComponent<BodyComponent>(human);
+
+            for (var i = 0; i < 20; i++)
+            {
+                damageSys.ChangeDamage(human, piercing, targetPart: TargetBodyPart.Head);
+
+                // This test covers the pain cap, not organ-trauma accumulation.
+                if (i != 0)
+                    continue;
+
+                foreach (var wound in woundSys.GetBodyWounds(human, body))
+                {
+                    if (Server.EntMan.TryGetComponent<TraumaInflicterComponent>(wound, out var traumaInflicter))
+                        traumaInflicter.AllowedTraumas.Clear();
+                }
+            }
+
             Assert.That(woundSys.GetBodySeverityPoint(human), Is.GreaterThanOrEqualTo(FixedPoint2.New(200)),
                 "Repeated head piercing should accumulate substantial wound severity.");
 
-            foreach (var wound in woundSys.GetBodyWounds(human, Server.EntMan.GetComponent<BodyComponent>(human)))
+            foreach (var wound in woundSys.GetBodyWounds(human, body))
             {
                 if (!Server.EntMan.TryGetComponent<PainInflicterComponent>(wound, out var inflicter))
                     continue;

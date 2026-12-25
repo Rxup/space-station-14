@@ -1,4 +1,4 @@
-﻿using Robust.Shared.Configuration;
+using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
 
@@ -9,7 +9,7 @@ public sealed partial class CCVars
      */
 
     /// <summary>
-    ///    Whether glimmer is enabled.
+    ///     Whether glimmer and glimmer-powered research are enabled.
     /// </summary>
     public static readonly CVarDef<bool> GlimmerEnabled =
         CVarDef.Create("glimmer.enabled", true, CVar.REPLICATED);

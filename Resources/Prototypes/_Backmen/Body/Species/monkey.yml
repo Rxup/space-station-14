@@ -43,7 +43,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganMonkeyTorso
+      Chest: OrganMonkeyChest
       Head: OrganMonkeyHead
       ArmLeft: OrganMonkeyArmLeft
       ArmRight: OrganMonkeyArmRight
@@ -168,8 +168,8 @@
       group: Monkey
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganMonkeyExternal ]
-  id: OrganMonkeyTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganMonkeyExternal ]
+  id: OrganMonkeyChest
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganMonkeyExternal ]

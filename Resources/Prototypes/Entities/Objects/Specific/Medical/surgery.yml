@@ -14,6 +14,14 @@
     tags:
     - SurgeryTool
   - type: SurgeryTool
+  # start-backmen: surgery-guide
+  - type: SurgeryGuideTool
+    slotsToCheck: [INNERCLOTHING, OUTERCLOTHING]
+    slotsDenialPopup: surgery-must-be-stripped
+    downDenialPopup: surgery-must-be-down
+    whitelist:
+      tags: [OperatableClothing]
+  # end-backmen: surgery-guide
 
 # Cautery
 
@@ -43,6 +51,11 @@
       path: /Audio/Medical/Surgery/cautery2.ogg
   - type: Cautery
   # end-backmen: surgery
+  # start-backmen: surgery-guide
+  - type: Tool
+    qualities:
+    - Cauterizing
+  # end-backmen: surgery-guide
 
 - type: entity
   name: medical stitches
@@ -105,6 +118,9 @@
   - type: Tool
     qualities:
     - Slicing
+    # start-backmen: surgery-guide
+    - Incising
+    # end-backmen: surgery-guide
     speedModifier: 0.67 # pretend the sixes go on forever :) no nigga
   - type: Utensil
     types:
@@ -219,6 +235,11 @@
       path: /Audio/Medical/Surgery/retractor2.ogg
   - type: Retractor
   # end-backmen: surgery
+  # start-backmen: surgery-guide
+  - type: Tool
+    qualities:
+    - Retracting
+  # end-backmen: surgery-guide
 
 # Hemostat
 
@@ -244,6 +265,11 @@
   - type: Hemostat
   - type: Tweezers # Shitmed
   - type: Tending # Shitmed
+  # start-backmen: surgery-guide
+  - type: Tool
+    qualities:
+    - Clamping
+  # end-backmen: surgery-guide
 
 # Bone setter
 - type: entity
@@ -487,6 +513,12 @@
     speed: 1.5
   - type: Tending
     speed: 1.5
+  # start-backmen: surgery-guide
+  - type: Tool
+    qualities:
+    - Retracting
+    - Clamping
+  # end-backmen: surgery-guide
 
 - type: entity
   name: medical multitool
@@ -523,3 +555,11 @@
     speed: 2
   - type: Stitches
     speed: 2
+  # start-backmen: surgery-guide
+  - type: Tool
+    qualities:
+    - Incising
+    - Clamping
+    - Retracting
+    - Cauterizing
+  # end-backmen: surgery-guide

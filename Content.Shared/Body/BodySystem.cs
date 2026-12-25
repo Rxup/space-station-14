@@ -77,13 +77,14 @@ public sealed partial class BodySystem : EntitySystem
         if (!_organQuery.TryComp(args.Entity, out var organ))
             return;
 
+        var previousBody = organ.Body; // backmen: body-rehome
         var body = new OrganRemovedFromEvent(args.Entity);
         RaiseLocalEvent(ent, ref body);
 
         var ev = new OrganGotRemovedEvent(ent);
         RaiseLocalEvent(args.Entity, ref ev);
 
-        if (organ.Body == null)
+        if (organ.Body == null || organ.Body != previousBody) // backmen: body-rehome
             return;
 
         organ.Body = null;

@@ -78,6 +78,12 @@
   parent: [ MutedStatusEffectBase, MobStatusEffectDebuff ]
   id: StatusEffectMuted
 
+# start-backmen: tongue
+- type: entity
+  parent: [ MutedStatusEffectBase, MobStatusEffectDebuff ]
+  id: StatusEffectNoTongue
+# end-backmen: tongue
+
 - type: entity
   parent: MutedStatusEffectBase
   id: StatusEffectMimeMuted

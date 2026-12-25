@@ -80,6 +80,13 @@ namespace Content.Client.Construction
         {
             foreach (var constructionProto in ProtoMan.EnumeratePrototypes<ConstructionPrototype>())
             {
+                // start-backmen: surgery-guide
+                // NodeToNode graphs describe in-place procedures and have no entity nodes.
+                // Expanding their cycles looking for an entity prototype never terminates.
+                if (constructionProto.Type == ConstructionType.NodeToNode)
+                    continue;
+                // end-backmen: surgery-guide
+
                 if (!ProtoMan.Resolve(constructionProto.Graph, out var graphProto))
                     continue;
 

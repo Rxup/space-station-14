@@ -1,5 +1,8 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Text;
+// start-backmen: armor-balance
+using Content.Shared.Backmen.Armor;
+// end-backmen: armor-balance
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Clothing.Components;
@@ -44,7 +47,10 @@ public abstract partial class SharedArmorSystem : EntitySystem
 
         foreach (var armorCoefficient in ent.Comp.Modifiers.Coefficients)
         {
-            args.Args.DamageModifiers.Coefficients[armorCoefficient.Key] = args.Args.DamageModifiers.Coefficients.TryGetValue(armorCoefficient.Key, out var coefficient) ? coefficient * armorCoefficient.Value : armorCoefficient.Value;
+            // start-backmen: armor-balance
+            var value = ArmorBalance.GetEffectiveCoefficient(armorCoefficient.Value);
+            args.Args.DamageModifiers.Coefficients[armorCoefficient.Key] = args.Args.DamageModifiers.Coefficients.TryGetValue(armorCoefficient.Key, out var coefficient) ? coefficient * value : value;
+            // end-backmen: armor-balance
         }
     }
 
@@ -56,7 +62,10 @@ public abstract partial class SharedArmorSystem : EntitySystem
         if (!CoversTargetPart(component, args.Args.TargetPart))
             return;
 
-        args.Args.Damage = DamageSpecifier.ApplyModifierSet(args.Args.Damage, component.Modifiers);
+        // start-backmen: armor-balance
+        args.Args.Damage = DamageSpecifier.ApplyModifierSet(args.Args.Damage,
+            ArmorBalance.GetEffectiveModifiers(component.Modifiers));
+        // end-backmen: armor-balance
     }
 
     private void OnBorgDamageModify(EntityUid uid, ArmorComponent component,
@@ -65,7 +74,10 @@ public abstract partial class SharedArmorSystem : EntitySystem
         if (TryComp<MaskComponent>(uid, out var mask) && mask.IsToggled)
             return;
 
-        args.Args.Damage = DamageSpecifier.ApplyModifierSet(args.Args.Damage, component.Modifiers);
+        // start-backmen: armor-balance
+        args.Args.Damage = DamageSpecifier.ApplyModifierSet(args.Args.Damage,
+            ArmorBalance.GetEffectiveModifiers(component.Modifiers));
+        // end-backmen: armor-balance
     }
 
     private bool CoversTargetPart(ArmorComponent component, TargetBodyPart? targetPart)
@@ -145,7 +157,9 @@ public abstract partial class SharedArmorSystem : EntitySystem
                 var armorType = Loc.GetString("armor-damage-type-" + coefficientArmor.Key.ToLower());
                 msg.AddMarkupOrThrow(Loc.GetString("armor-coefficient-value",
                     ("type", armorType),
-                    ("value", MathF.Round((1f - coefficientArmor.Value) * 100, 1))
+                    // start-backmen: armor-balance
+                    ("value", MathF.Round((1f - ArmorBalance.GetEffectiveCoefficient(coefficientArmor.Value)) * 100, 1))
+                    // end-backmen: armor-balance
                 ));
             }
 
@@ -156,7 +170,9 @@ public abstract partial class SharedArmorSystem : EntitySystem
                 var armorType = Loc.GetString("armor-damage-type-" + flatArmor.Key.ToLower());
                 msg.AddMarkupOrThrow(Loc.GetString("armor-reduction-value",
                     ("type", armorType),
-                    ("value", flatArmor.Value)
+                    // start-backmen: armor-balance
+                    ("value", ArmorBalance.GetEffectiveFlatReduction(flatArmor.Value))
+                    // end-backmen: armor-balance
                 ));
             }
         }

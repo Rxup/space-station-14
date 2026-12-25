@@ -30,6 +30,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Containers;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
+using Robust.Shared.Network;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
@@ -53,6 +54,7 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedAudioSystem _audioSystem = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private INetManager _net = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
 
@@ -122,6 +124,7 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
             CancelStandingUpDoAfters(ent);
             if (TryComp<KnockedDownComponent>(ent, out var knocked))
             {
+                ent.Comp.AutoStandBeforeNonAlive ??= knocked.AutoStand;
                 _stun.CancelKnockdownDoAfter((ent, knocked));
                 _stun.SetAutoStand((ent, knocked), false);
             }
@@ -129,9 +132,20 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
             return;
         }
 
+        // Entering a non-alive state disables AutoStand to keep the patient down.
+        // Restore the previous value once the patient is healed back to Alive;
+        // otherwise a patient knocked down by injury stays with AutoStand=false
+        // and never tries to stand again after the knockdown timer expires.
+        var autoStandToRestore = ent.Comp.AutoStandBeforeNonAlive;
+        ent.Comp.AutoStandBeforeNonAlive = null;
+
         if (!TryComp<StandingStateComponent>(ent, out var standingStateComponent) ||
             standingStateComponent.Standing)
             return;
+
+        if (autoStandToRestore is { } autoStand
+            && TryComp<KnockedDownComponent>(ent, out var knockedDown))
+            _stun.SetAutoStand((ent, knockedDown), autoStand);
 
         if (HasComp<ActiveNPCComponent>(ent))
         {
@@ -200,7 +214,10 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
 
         if (HasComp<LayingDownComponent>(uid) && !_gravity.IsWeightless(uid))
         {
-            if (!_timing.IsFirstTimePredicted)
+            // The input command callback runs on both sides. Raising a predictive event from
+            // the server trips EntityManager.RaisePredictiveEvent's debug assertion; the client
+            // sends ChangeLayingDownEvent and the server applies it in OnChangeState.
+            if (!_timing.IsFirstTimePredicted || !_net.IsClient)
                 return;
 
             RaisePredictiveEvent(new ChangeLayingDownEvent());

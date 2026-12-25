@@ -1,4 +1,4 @@
-﻿[game]
+[game]
 hostname = "[RU][TTS] Groose: BACKMEN🌆 [MRP]"
 maxplayers = 70
 soft_max_players = 60
@@ -12,6 +12,8 @@ cryo_sleep_rejoining = true
 lobbyduration=300
 contraband_examine = true
 role_timers = false
+# Отключение системы болезней.
+disease = false
 
 # IPIntel stuff
 ipintel_enabled = true
@@ -138,3 +140,11 @@ tags = "lang:ru,rp:med,region:eu_e,tts"
 [hunger]
 # Cap starving pain below SoftPainCap (105) so hunger alone does not soft-crit.
 starving_pain_max = 95
+
+[glimmer]
+# Отключение ноосферы/псионического фона на сервере.
+enabled = false
+
+[research]
+# 60% урезание положительных начислений очков RnD.
+points_multiplier = 0.4

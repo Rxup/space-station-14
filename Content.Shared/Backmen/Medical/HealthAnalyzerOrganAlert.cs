@@ -11,5 +11,7 @@ public struct HealthAnalyzerOrganAlert
 {
     public ProtoId<OrganCategoryPrototype> Category;
     public OrganSeverity Severity;
+    public float IntegrityPercent;
+    public bool IsInternal;
 }
 // end-backmen: organ-damage-alerts

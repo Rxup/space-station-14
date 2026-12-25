@@ -15,7 +15,7 @@ using Robust.Shared.Prototypes;
 namespace Content.IntegrationTests.Tests.Backmen.Body;
 
 /// <summary>
-/// Ensures grafted and roundstart arachne draw spider body segments behind the humanoid torso layer,
+/// Ensures grafted and roundstart arachne draw spider body segments behind the humanoid chest layer,
 /// including when the patient is buckled to an operating table (surgery pose).
 /// </summary>
 [TestFixture]
@@ -26,7 +26,7 @@ public sealed class ArachneSpriteLayerTest : GameTest
     /// <summary>
     /// Lower sprite layer index = drawn earlier = behind. Spider segments must sit below chest in the stack.
     /// </summary>
-    private static void AssertSpiderSegmentsDrawBeforeTorso(IEntityManager entMan, EntityUid body)
+    private static void AssertSpiderSegmentsDrawBeforeChest(IEntityManager entMan, EntityUid body)
     {
         var spriteSys = entMan.System<SpriteSystem>();
         Assert.That(entMan.TryGetComponent(body, out SpriteComponent? sprite), Is.True);
@@ -41,9 +41,9 @@ public sealed class ArachneSpriteLayerTest : GameTest
 
         var indices = $"LLeg={lLeg}, RLeg={rLeg}, Chest={chest}";
         Assert.That(lLeg, Is.LessThan(chest),
-            $"Abdomen (LLeg) must draw before torso (lower index = behind). Layer indices: {indices}");
+            $"Abdomen (LLeg) must draw before chest (lower index = behind). Layer indices: {indices}");
         Assert.That(rLeg, Is.LessThan(chest),
-            $"Cephalothorax (RLeg) must draw before torso (lower index = behind). Layer indices: {indices}");
+            $"Cephalothorax (RLeg) must draw before chest (lower index = behind). Layer indices: {indices}");
     }
 
     private static void AssertBuckledToOperatingTable(IEntityManager entMan, EntityUid body)
@@ -105,7 +105,7 @@ public sealed class ArachneSpriteLayerTest : GameTest
     }
 
     [Test]
-    public async Task RoundstartArachneClassic_SpiderLayersBeforeTorso_OnOperatingTable()
+    public async Task RoundstartArachneClassic_SpiderLayersBeforeChest_OnOperatingTable()
     {
         var map = await Pair.CreateTestMap();
         NetEntity netMob = default;
@@ -126,14 +126,14 @@ public sealed class ArachneSpriteLayerTest : GameTest
             var mob = Client.EntMan.GetEntity(netMob);
             AssertFacingSouth(Client.EntMan, mob);
             AssertBuckledToOperatingTable(Client.EntMan, mob);
-            AssertSpiderSegmentsDrawBeforeTorso(Client.EntMan, mob);
+            AssertSpiderSegmentsDrawBeforeChest(Client.EntMan, mob);
         });
     }
 
     [TestCase("MobHuman")]
     [TestCase("MobDwarf")]
     [TestCase("MobVulpkanin")]
-    public async Task GraftedSpecies_SpiderLayersBeforeTorso_OnOperatingTable(string mobPrototype)
+    public async Task GraftedSpecies_SpiderLayersBeforeChest_OnOperatingTable(string mobPrototype)
     {
         var map = await Pair.CreateTestMap();
         NetEntity netMob = default;
@@ -157,7 +157,7 @@ public sealed class ArachneSpriteLayerTest : GameTest
             var mob = Client.EntMan.GetEntity(netMob);
             AssertFacingSouth(Client.EntMan, mob);
             AssertBuckledToOperatingTable(Client.EntMan, mob);
-            AssertSpiderSegmentsDrawBeforeTorso(Client.EntMan, mob);
+            AssertSpiderSegmentsDrawBeforeChest(Client.EntMan, mob);
         });
 
         await Server.WaitAssertion(() =>
@@ -173,7 +173,7 @@ public sealed class ArachneSpriteLayerTest : GameTest
             var mob = Client.EntMan.GetEntity(netMob);
             AssertFacingSouth(Client.EntMan, mob);
             AssertBuckledToOperatingTable(Client.EntMan, mob);
-            AssertSpiderSegmentsDrawBeforeTorso(Client.EntMan, mob);
+            AssertSpiderSegmentsDrawBeforeChest(Client.EntMan, mob);
         });
     }
 }

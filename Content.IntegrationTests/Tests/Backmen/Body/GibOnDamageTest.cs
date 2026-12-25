@@ -53,7 +53,7 @@ public sealed class GibOnDamageTest : GameTest
 
         var testMap = await Pair.CreateTestMap();
 
-        var torsoCategory = new ProtoId<OrganCategoryPrototype>("Torso");
+        var chestCategory = new ProtoId<OrganCategoryPrototype>("Chest");
         var headCategory = new ProtoId<OrganCategoryPrototype>("Head");
 
         await Server.WaitAssertion(() =>
@@ -78,22 +78,22 @@ public sealed class GibOnDamageTest : GameTest
                     var initialLegCount = bodySystem.GetBodyPartCount(mob, BodyPartType.Leg);
 
                     Assert.That(
-                        bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out var torsoForDamage),
-                        $"Torso should exist before damage: {speciesId}");
+                        bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out var chestForDamage),
+                        $"Chest should exist before damage: {speciesId}");
                     Assert.That(
-                        entMan.TryGetComponent(torsoForDamage, out WoundableComponent? torsoWoundable),
-                        $"Torso woundable should exist before damage: {speciesId}");
+                        entMan.TryGetComponent(chestForDamage, out WoundableComponent? chestWoundable),
+                        $"Chest woundable should exist before damage: {speciesId}");
 
                     // spawn → damage → checks
                     for (var i = 0; i < 5 && !entMan.Deleted(mob); i++)
-                        woundSystem.TryInduceWound(torsoForDamage, "Blunt", 25f, out _, torsoWoundable);
+                        woundSystem.TryInduceWound(chestForDamage, "Blunt", 25f, out _, chestWoundable);
 
                     AssertDamagedButIntact(
                         entMan,
                         bodySystem,
                         woundSystem,
                         mob,
-                        torsoForDamage,
+                        chestForDamage,
                         speciesId,
                         initialWoundables,
                         initialArmCount,
@@ -135,14 +135,14 @@ public sealed class GibOnDamageTest : GameTest
                     var hasBrain = nubodySystem.TryGetOrganByCategory((mob, null), "Brain", out var brain);
 
                     // selective gib → rejuvenate
-                    SelectiveGibExceptTorsoAndHead(
+                    SelectiveGibExceptChestAndHead(
                         entMan,
                         bodySystem,
                         woundSystem,
                         mob,
-                        torsoCategory,
+                        chestCategory,
                         headCategory);
-                    AssertOnlyTorsoAndHeadRemain(
+                    AssertOnlyChestAndHeadRemain(
                         bodySystem,
                         nubodySystem,
                         mob,
@@ -208,7 +208,7 @@ public sealed class GibOnDamageTest : GameTest
                     Assert.That(
                         bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out _),
                         Is.True,
-                        $"Torso should remain after head gib: {speciesId}");
+                        $"Chest should remain after head gib: {speciesId}");
                 }
                 finally
                 {
@@ -224,7 +224,7 @@ public sealed class GibOnDamageTest : GameTest
         BkmBodySystem bodySystem,
         WoundSystem woundSystem,
         EntityUid mob,
-        EntityUid torsoForDamage,
+        EntityUid chestForDamage,
         string speciesId,
         int initialWoundables,
         int initialArmCount,
@@ -250,10 +250,10 @@ public sealed class GibOnDamageTest : GameTest
             $"Head should remain after damage: {speciesId}");
         Assert.That(
             bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out _),
-            $"Torso should remain after damage: {speciesId}");
+            $"Chest should remain after damage: {speciesId}");
 
         Assert.That(
-            woundSystem.GetWoundableSeverityPoint(torsoForDamage),
+            woundSystem.GetWoundableSeverityPoint(chestForDamage),
             Is.GreaterThan(FixedPoint2.Zero),
             $"Mob should have damage after blunt hits: {speciesId}");
     }
@@ -287,7 +287,7 @@ public sealed class GibOnDamageTest : GameTest
             $"Rejuvenate should restore head: {speciesId}");
         Assert.That(
             bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out _),
-            $"Rejuvenate should restore torso: {speciesId}");
+            $"Rejuvenate should restore chest: {speciesId}");
 
         if (entMan.TryGetComponent(mob, out ConsciousnessComponent? consciousness))
             Assert.That(
@@ -323,7 +323,7 @@ public sealed class GibOnDamageTest : GameTest
                 $"Legs should be destroyed after limb gib: {speciesId}");
     }
 
-    private static void AssertOnlyTorsoAndHeadRemain(
+    private static void AssertOnlyChestAndHeadRemain(
         BkmBodySystem bodySystem,
         BodySystem nubodySystem,
         EntityUid mob,
@@ -335,13 +335,13 @@ public sealed class GibOnDamageTest : GameTest
         Assert.That(
             remainingExternal.Count,
             Is.EqualTo(2),
-            $"Only head and torso should remain after selective gib: {speciesId}");
+            $"Only head and chest should remain after selective gib: {speciesId}");
         Assert.That(
             bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Head, null, out _),
             $"Head should remain after selective gib: {speciesId}");
         Assert.That(
             bodySystem.TryGetWoundableTargetByType(mob, BodyPartType.Chest, null, out _),
-            $"Torso should remain after selective gib: {speciesId}");
+            $"Chest should remain after selective gib: {speciesId}");
 
         if (hasBrain)
         {
@@ -384,12 +384,12 @@ public sealed class GibOnDamageTest : GameTest
         }
     }
 
-    private static void SelectiveGibExceptTorsoAndHead(
+    private static void SelectiveGibExceptChestAndHead(
         IEntityManager entMan,
         BkmBodySystem bodySystem,
         WoundSystem woundSystem,
         EntityUid mob,
-        ProtoId<OrganCategoryPrototype> torsoCategory,
+        ProtoId<OrganCategoryPrototype> chestCategory,
         ProtoId<OrganCategoryPrototype> headCategory)
     {
         foreach (var woundable in bodySystem.GetWoundableTargets(mob).ToList())
@@ -397,7 +397,7 @@ public sealed class GibOnDamageTest : GameTest
             if (!entMan.TryGetComponent(woundable, out OrganComponent? organ))
                 continue;
 
-            if (organ.Category == torsoCategory || organ.Category == headCategory)
+            if (organ.Category == chestCategory || organ.Category == headCategory)
                 continue;
 
             if (!entMan.TryGetComponent(woundable, out WoundableComponent? woundableComp))

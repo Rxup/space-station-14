@@ -47,7 +47,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganHumanTorso
+      Chest: OrganHumanChest
       Head: OrganHumanHead
       ArmLeft: OrganHumanArmLeft
       ArmRight: OrganHumanArmRight

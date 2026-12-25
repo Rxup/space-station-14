@@ -99,18 +99,18 @@ public partial class TraumaSystem
                     nerveSys.Value,
                     nerveSys.Value,
                     $"{OrganDestroyedPainIdentifier}-{args.Organ.Owner}",
-                    args.Organ.Comp.IntegrityCap * 1.6f,
+                    args.Organ.Comp.IntegrityCap * 0.5f,
                     nerveSys.Value.Comp,
-                    TimeSpan.FromMinutes(4f)))
+                    TimeSpan.FromMinutes(1f)))
             {
                 Pain.TryAddPainModifier(
                     nerveSys.Value,
                     nerveSys.Value,
                     $"{OrganDestroyedPainIdentifier}-{args.Organ.Owner}",
-                    args.Organ.Comp.IntegrityCap * 1.6f,
+                    args.Organ.Comp.IntegrityCap * 0.5f,
                     PainType.TraumaticPain,
                     nerveSys.Value.Comp,
-                    TimeSpan.FromMinutes(4f));
+                    TimeSpan.FromMinutes(1f));
             }
 
             _stun.TryAddParalyzeDuration(body.Value, nerveSys.Value.Comp.OrganDamageStunTime);

@@ -59,7 +59,7 @@ public sealed class ClientPainSystem : PainSystem
 
     private void CleanupSounds(NerveSystemComponent nerveSys)
     {
-        foreach (var (id, _) in nerveSys.PlayedPainSounds.Where(sound => !TerminatingOrDeleted(sound.Key)))
+        foreach (var (id, _) in nerveSys.PlayedPainSounds.Where(sound => !TerminatingOrDeleted(sound.Key)).ToArray())
         {
             IHaveNoMouthAndIMustScream.Stop(id);
             nerveSys.PlayedPainSounds.Remove(id);

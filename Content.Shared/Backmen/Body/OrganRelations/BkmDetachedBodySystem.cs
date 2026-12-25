@@ -197,6 +197,12 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
         if (args.Container.ID != BodyComponent.ContainerID)
             return;
 
+        // A destroyed bundle reaches organ-trauma processing before it can eject its brain.
+        // Protect brains as soon as they enter a detached bundle, so a large hit cannot
+        // destroy the preserved brain before GibDetachedBundle has a chance to save it.
+        if (_net.IsServer && HasComp<BrainComponent>(args.Entity))
+            EnsureComp<BkmDetachedBrainProtectionComponent>(args.Entity);
+
         if (!_net.IsServer || ent.Comp.RootOrgan != null)
             return;
 
@@ -240,7 +246,18 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
 
         var partName = Name(root);
         _metaData.SetEntityName(ent, partName);
-        _metaData.SetEntityDescription(ent, Loc.GetString("bkm-detached-body-desc", ("part", partName)));
+        var destroyed = TryComp<BodyComponent>(ent, out var body)
+            && body.Organs != null
+            && body.Organs.ContainedEntities.Any(EntityManager.System<DestroyedOrganSystem>().IsDestroyed);
+        _metaData.SetEntityDescription(ent,
+            Loc.GetString(destroyed ? "bkm-detached-body-desc-destroyed" : "bkm-detached-body-desc",
+                ("part", partName)));
+    }
+
+    public void RefreshMetadata(EntityUid bundle)
+    {
+        if (TryComp(bundle, out BkmDetachedBodyComponent? detached))
+            UpdateMetadata((bundle, detached));
     }
 
     private void OnExamined(Entity<BkmDetachedBodyComponent> ent, ref ExaminedEvent args)
@@ -248,14 +265,21 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
         if (!args.IsInDetailsRange)
             return;
 
-        args.PushMarkup(Loc.GetString("bkm-detached-body-examine-intro"));
-
         if (!TryComp<BodyComponent>(ent, out var body) || body.Organs == null)
             return;
 
+        var destroyedOrgans = EntityManager.System<DestroyedOrganSystem>();
+        var anyDestroyed = body.Organs.ContainedEntities.Any(destroyedOrgans.IsDestroyed);
+        args.PushMarkup(Loc.GetString(anyDestroyed
+            ? "bkm-detached-body-examine-intro-destroyed"
+            : "bkm-detached-body-examine-intro"));
+
         foreach (var organ in body.Organs.ContainedEntities)
         {
-            args.PushMarkup(Loc.GetString("bkm-detached-body-examine-organ-line", ("organ", Name(organ))));
+            var loc = destroyedOrgans.IsDestroyed(organ)
+                ? "bkm-detached-body-examine-organ-line-destroyed"
+                : "bkm-detached-body-examine-organ-line";
+            args.PushMarkup(Loc.GetString(loc, ("organ", Name(organ))));
         }
     }
 

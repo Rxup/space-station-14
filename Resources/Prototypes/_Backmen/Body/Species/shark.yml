@@ -56,7 +56,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganSharkTorso
+      Chest: OrganSharkChest
       Head: OrganSharkHead
       ArmLeft: OrganSharkArmLeft
       ArmRight: OrganSharkArmRight
@@ -179,8 +179,8 @@
     sprite: _ADT/Mobs/Shark/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganSharkExternal ]
-  id: OrganSharkTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganSharkExternal ]
+  id: OrganSharkChest
   components:
   - type: Sprite
     state: torso_m

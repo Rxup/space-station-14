@@ -166,17 +166,35 @@ public sealed partial class BodyMapControl : Control
         switch (state)
         {
             case RegionState.Normal:
-                DrawPolygonOutline(handle, points, outline.WithAlpha(0.55f), 1f);
+                // A thin outline is easy to miss on the dark silhouette: fill damaged
+                // regions so the scanner clearly marks them before hover/selection.
+                if (node.Entry.Severity is { } severity && severity != WoundableSeverity.Healthy)
+                {
+                    var fillAlpha = severity switch
+                    {
+                        WoundableSeverity.Minor => 0.5f,
+                        WoundableSeverity.Moderate => 0.58f,
+                        WoundableSeverity.Severe or WoundableSeverity.Critical => 0.68f,
+                        WoundableSeverity.Loss => 0.55f,
+                        _ => 0.3f,
+                    };
+                    DrawFilledPolygon(handle, points, fill.WithAlpha(fillAlpha));
+                    DrawPolygonOutline(handle, points, outline.WithAlpha(0.95f), 1.5f);
+                }
+                else
+                {
+                    DrawPolygonOutline(handle, points, outline.WithAlpha(0.4f), 1f);
+                }
                 break;
 
             case RegionState.Hovered:
-                DrawFilledPolygon(handle, points, fill.WithAlpha(0.32f));
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.5f));
                 DrawPolygonOutline(handle, points, Color.FromHex("#B58CE6"), 2f);
                 break;
 
             case RegionState.Selected:
                 var pulse = (MathF.Sin(_time * 4f) + 1f) * 0.5f;
-                DrawFilledPolygon(handle, points, fill.WithAlpha(0.30f + 0.12f * pulse));
+                DrawFilledPolygon(handle, points, fill.WithAlpha(0.48f + 0.15f * pulse));
                 DrawPolygonOutline(handle, points, Color.FromHex("#663399").WithAlpha(0.22f), 7f);
                 DrawPolygonOutline(handle, points, Color.FromHex("#C9A8F0"), 2f + pulse);
                 break;
@@ -332,9 +350,10 @@ public sealed partial class BodyMapControl : Control
     {
         return severity switch
         {
-            WoundableSeverity.Moderate => (Color.FromHex("#3A2A1E"), Color.FromHex("#B07A3A"), Color.FromHex("#E0B070")),
-            WoundableSeverity.Severe or WoundableSeverity.Critical => (Color.FromHex("#3A1A1E"), Color.FromHex("#D06A73"), Color.FromHex("#E9A0A8")),
-            WoundableSeverity.Loss => (Color.FromHex("#15151B"), Color.FromHex("#6F6F82"), Color.FromHex("#A8A8B8")),
+            WoundableSeverity.Minor => (Color.FromHex("#C9A227"), Color.FromHex("#F2D16B"), Color.FromHex("#FFF0A8")),
+            WoundableSeverity.Moderate => (Color.FromHex("#C66A1C"), Color.FromHex("#FFB454"), Color.FromHex("#FFE0B2")),
+            WoundableSeverity.Severe or WoundableSeverity.Critical => (Color.FromHex("#C9343F"), Color.FromHex("#FF7A85"), Color.FromHex("#FFD0D5")),
+            WoundableSeverity.Loss => (Color.FromHex("#555560"), Color.FromHex("#D7D7E2"), Color.FromHex("#FFFFFF")),
             _ => (Color.FromHex("#4A2473"), Color.FromHex("#663399"), Color.FromHex("#B58CE6")),
         };
     }
@@ -414,7 +433,7 @@ public sealed partial class BodyMapControl : Control
                 {
                     case "Head":
                         return (0.5f, 0.11f);
-                    case "Torso":
+                    case "Chest":
                         return (0.5f, 0.32f);
                     case "ArmLeft":
                         return (0.25f, 0.31f);
@@ -467,8 +486,8 @@ public sealed partial class BodyMapControl : Control
                         return ArachneAbdomenShape;
                     case "Head":
                         return ArachneHeadShape;
-                    case "Torso":
-                        return ArachneTorsoShape;
+                    case "Chest":
+                        return ArachneChestShape;
                     case "ArmLeft":
                         return ArachneArmLeftShape;
                     case "ArmRight":
@@ -488,7 +507,7 @@ public sealed partial class BodyMapControl : Control
             return entry.PartType switch
             {
                 BodyPartType.Head => ArachneHeadShape,
-                BodyPartType.Chest or BodyPartType.Groin => ArachneTorsoShape,
+                BodyPartType.Chest or BodyPartType.Groin => ArachneChestShape,
                 BodyPartType.Arm => entry.Symmetry == BodyPartSymmetry.Right
                     ? ArachneArmRightShape
                     : ArachneArmLeftShape,
@@ -503,7 +522,7 @@ public sealed partial class BodyMapControl : Control
         return entry.PartType switch
         {
             BodyPartType.Head => HumanHeadShape,
-            BodyPartType.Chest or BodyPartType.Groin => HumanTorsoShape,
+            BodyPartType.Chest or BodyPartType.Groin => HumanChestShape,
             BodyPartType.Arm => right ? HumanArmRightShape : HumanArmLeftShape,
             BodyPartType.Hand => right ? HumanHandRightShape : HumanHandLeftShape,
             BodyPartType.Leg => right ? HumanLegRightShape : HumanLegLeftShape,
@@ -560,7 +579,7 @@ public sealed partial class BodyMapControl : Control
         (0.610f, 0.130f), (0.570f, 0.160f), (0.600f, 0.185f), (0.400f, 0.185f),
         (0.430f, 0.160f), (0.390f, 0.130f), (0.380f, 0.090f), (0.400f, 0.045f));
 
-    private static readonly Vector2[] HumanTorsoShape = Polygon(
+    private static readonly Vector2[] HumanChestShape = Polygon(
         (0.400f, 0.185f), (0.330f, 0.190f), (0.300f, 0.225f), (0.320f, 0.280f),
         (0.345f, 0.340f), (0.360f, 0.400f), (0.360f, 0.455f), (0.300f, 0.520f),
         (0.290f, 0.575f), (0.420f, 0.590f), (0.500f, 0.560f), (0.580f, 0.590f),
@@ -599,7 +618,7 @@ public sealed partial class BodyMapControl : Control
 
     private static readonly Vector2[] ArachneHeadShape = Ellipse(0.500f, 0.120f, 0.097f, 0.078f);
 
-    private static readonly Vector2[] ArachneTorsoShape = Polygon(
+    private static readonly Vector2[] ArachneChestShape = Polygon(
         (0.400f, 0.205f), (0.350f, 0.230f), (0.340f, 0.290f), (0.365f, 0.370f),
         (0.360f, 0.425f), (0.410f, 0.445f), (0.500f, 0.435f), (0.590f, 0.445f),
         (0.640f, 0.425f), (0.635f, 0.370f), (0.660f, 0.290f), (0.650f, 0.230f),

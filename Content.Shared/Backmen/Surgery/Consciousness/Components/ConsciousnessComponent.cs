@@ -1,4 +1,3 @@
-﻿using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs;
@@ -94,11 +93,17 @@ public sealed partial class ConsciousnessComponent : Component
     [ViewVariables(VVAccess.ReadOnly)]
     public Dictionary<string, (EntityUid?, bool, bool)> RequiredConsciousnessParts = new();
 
-    [ViewVariables(VVAccess.ReadOnly)]
-    public Entity<NerveSystemComponent>? NerveSystem;
-
     [DataField] // whoops.
     public TimeSpan ConsciousnessUpdateTime = TimeSpan.FromSeconds(0.8f);
+
+    /// <summary>
+    /// How much consciousness is lost per point of total physical wound severity.
+    /// This is the somatic damage channel: without it, Consciousness mobs only go down
+    /// through pain, organ loss, blood loss or asphyxiation, and raw damage never reaches
+    /// the Critical/Dead thresholds.
+    /// </summary>
+    [DataField]
+    public FixedPoint2 WoundShockMultiplier = 0.8f;
 
     [ViewVariables(VVAccess.ReadOnly)]
     public TimeSpan NextConsciousnessUpdate;

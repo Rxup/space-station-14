@@ -336,7 +336,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
 
             void TryAddOrganAlert(EntityUid organId, OrganComponent organ)
             {
-                if (organ.OrganSeverity != OrganSeverity.Destroyed || organ.Category is not { } category)
+                if (organ.Category is not { } category)
+                    return;
+
+                if (organ.OrganSeverity == OrganSeverity.Normal
+                    && organ.OrganIntegrity >= organ.IntegrityCap)
                     return;
 
                 if (!seen.Add(category))
@@ -346,6 +350,10 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 {
                     Category = category,
                     Severity = organ.OrganSeverity,
+                    IntegrityPercent = organ.IntegrityCap > 0
+                        ? (float) (organ.OrganIntegrity / organ.IntegrityCap * 100)
+                        : 0f,
+                    IsInternal = !SurgeryBodyPartMapping.IsExternalCategory(category),
                 });
             }
 
@@ -514,7 +522,17 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         }
 
         var total = groups.Values.Sum();
-        return new HealthAnalyzerDamageDisplay(total, groups, types);
+        var display = new HealthAnalyzerDamageDisplay(total, groups, types);
+
+        if (painCauses != null
+            && painCauses.TryGetValue("Bloodloss", out var bloodloss)
+            && bloodloss > 0)
+        {
+            // Bloodloss is a consciousness modifier, not Airloss damage.
+            display.BloodlossConsciousness = bloodloss;
+        }
+
+        return display;
     }
 
     private static void AddWoundDamage(
@@ -556,14 +574,8 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                 damageTypes[ConsciousnessModifierIds.Asphyxiation] += asphyxiation;
         }
 
-        if (painCauses.TryGetValue("Bloodloss", out var bloodloss) && bloodloss > 0)
-        {
-            if (!damageGroups.TryAdd(airlossGroup, bloodloss))
-                damageGroups[airlossGroup] += bloodloss;
-
-            if (!damageTypes.TryAdd("Bloodloss", bloodloss))
-                damageTypes["Bloodloss"] += bloodloss;
-        }
+        // Bloodloss is reported separately on HealthAnalyzerDamageDisplay.BloodlossConsciousness;
+        // it is a consciousness modifier and must not be counted as Airloss damage.
     }
     // end-backmen: analyzer-authoritative-damage
 

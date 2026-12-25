@@ -1,8 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Armor;
+using Content.Shared.Backmen.Armor;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
+using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
@@ -281,7 +283,7 @@ public partial class TraumaSystem
 
             if (armour.ArmorCoverage.Contains(coverage))
             {
-                deduction += armour.TraumaDeductions[traumaType];
+                deduction += ArmorBalance.GetEffectiveTraumaDeduction(armour.TraumaDeductions[traumaType]);
             }
         }
 
@@ -349,17 +351,34 @@ public partial class TraumaSystem
         return Random.Prob((float) chance);
     }
 
-    /// <summary>
-    /// Soon to be removed
-    /// </summary>
-    [Obsolete]
     [PublicAPI]
-    private bool RandomNerveDamageChance(
+    public bool RandomNerveDamageChance(
         Entity<WoundableComponent> target,
         Entity<TraumaInflicterComponent> woundInflicter)
     {
-        // no fuck you
-        return false;
+        if (!Body.TryGetWoundableBodyPartInfo(target, out var bodyUid, out var partType, out _))
+            return false;
+
+        if (!TryComp<NerveOrganComponent>(target, out var nerve) || nerve.PainFeels < 0.2f)
+            return false;
+
+        var deduction = GetTraumaChanceDeduction(
+            woundInflicter,
+            bodyUid,
+            target,
+            Comp<WoundComponent>(woundInflicter).WoundSeverityPoint,
+            TraumaType.NerveDamage,
+            partType);
+
+        // Same shape as the original ReBELL chance, but addressed through the nubody host.
+        var chance = FixedPoint2.Clamp(
+            target.Comp.WoundableIntegrity / target.Comp.IntegrityCap / 20
+            - deduction
+            + woundInflicter.Comp.TraumasChances[TraumaType.NerveDamage],
+            0,
+            1);
+
+        return Random.Prob((float) chance);
     }
 
     [PublicAPI]

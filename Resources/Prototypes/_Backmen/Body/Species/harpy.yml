@@ -52,7 +52,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganHarpyTorso
+      Chest: OrganHarpyChest
       Head: OrganHarpyHead
       ArmLeft: OrganHarpyArmLeft
       ArmRight: OrganHarpyArmRight

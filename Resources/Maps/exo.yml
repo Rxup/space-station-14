@@ -90330,7 +90330,7 @@ entities:
     - type: Transform
       pos: 82.48561,-72.595604
       parent: 2
-- proto: OrganSkeletonPersonTorso
+- proto: OrganSkeletonPersonChest # backmen: chest-organ
   entities:
   - uid: 7331
     components:

@@ -42,9 +42,12 @@
   id: BackmenSynthBodyParts
   recipes:
   - SynthLiver
+  - SynthKidneys
   - SynthHeart
   - SynthLungs
   - SynthEyes
+  - SynthEars
+  - SynthTongue
   - SynthLeftLeg
   - SynthRightLeg
   - SynthLeftFoot

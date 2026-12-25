@@ -9,6 +9,8 @@
   id: MobDamageableSurgery
   abstract: true
   components:
+  # store last body damage on the mind for ghost sprite and death recap
+  - type: StoreDamageTakenOnMind
   - type: Damageable
   - type: Destructible
     thresholds:

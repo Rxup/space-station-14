@@ -207,9 +207,10 @@ public partial class MobStateSystem
         {
             case MobState.Dead:
             case MobState.Critical:
-            case MobState.SoftCritical:
                 args.Cancel();
                 break;
+            // SoftCritical is pain shock: the patient is conscious and must remain
+            // able to crawl, while still being blocked from standing up.
         }
     }
     // backmen edit end

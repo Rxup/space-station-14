@@ -26,9 +26,9 @@ public sealed class InternalOrganSurgeryTest : GameTest
             var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
 
             Assert.That(
-                bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var torso),
+                bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest),
                 Is.True,
-                "Human should have a torso woundable target");
+                "Human should have a chest woundable target");
 
             Assert.That(
                 bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Head, null, out var head),
@@ -36,19 +36,19 @@ public sealed class InternalOrganSurgeryTest : GameTest
                 "Human should have a head woundable target");
 
             Assert.That(
-                bodySys.TryGetInternalOrgansForHostPart(patient, torso, typeof(HeartComponent), out var heartOnTorso),
+                bodySys.TryGetInternalOrgansForHostPart(patient, chest, typeof(HeartComponent), out var heartOnChest),
                 Is.True);
-            Assert.That(heartOnTorso, Has.Count.EqualTo(1));
+            Assert.That(heartOnChest, Has.Count.EqualTo(1));
 
             Assert.That(
-                bodySys.TryGetInternalOrgansForHostPart(patient, torso, typeof(LungComponent), out var lungsOnTorso),
+                bodySys.TryGetInternalOrgansForHostPart(patient, chest, typeof(LungComponent), out var lungsOnChest),
                 Is.True);
-            Assert.That(lungsOnTorso, Has.Count.EqualTo(1));
+            Assert.That(lungsOnChest, Has.Count.EqualTo(1));
 
             Assert.That(
-                bodySys.TryGetInternalOrgansForHostPart(patient, torso, typeof(LiverComponent), out var liverOnTorso),
+                bodySys.TryGetInternalOrgansForHostPart(patient, chest, typeof(LiverComponent), out var liverOnChest),
                 Is.True);
-            Assert.That(liverOnTorso, Has.Count.EqualTo(1));
+            Assert.That(liverOnChest, Has.Count.EqualTo(1));
 
             Assert.That(
                 bodySys.TryGetInternalOrgansForHostPart(patient, head, typeof(BrainComponent), out var brainOnHead),
@@ -61,9 +61,9 @@ public sealed class InternalOrganSurgeryTest : GameTest
                 "Heart should not resolve when operating on the head");
 
             Assert.That(
-                bodySys.TryGetInternalOrgansForHostPart(patient, torso, typeof(BrainComponent), out _),
+                bodySys.TryGetInternalOrgansForHostPart(patient, chest, typeof(BrainComponent), out _),
                 Is.False,
-                "Brain should not resolve when operating on the torso");
+                "Brain should not resolve when operating on the chest");
         });
     }
 }

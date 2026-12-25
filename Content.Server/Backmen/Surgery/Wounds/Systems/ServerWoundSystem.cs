@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Server.Backmen.Body;
 using Content.Server.Backmen.Surgery.Pain.Systems; // backmen: phantom-pain-fix
 using Content.Shared.Backmen.CCVar;
+using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds;
@@ -29,6 +30,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
 
     private float _woundScarChance;
     private float _woundTransferPart;
+    private int _destroyWoundableDepth;
 
     private readonly EntProtoId BluntWoundId = "Blunt";
 
@@ -274,6 +276,9 @@ public sealed partial class ServerWoundSystem : WoundSystem
         if (wound.WoundSeverityPoint == old)
             return;
 
+        if (wound.WoundSeverityPoint > old)
+            wound.DamagedLastTime = Timing.CurTime;
+
         Entity<WoundableComponent> holdingWoundable = (wound.HoldingWoundable, holdingComp);
 
         RaiseWoundEvents(uid, holdingWoundable, wound, old, holdingWoundable);
@@ -302,6 +307,9 @@ public sealed partial class ServerWoundSystem : WoundSystem
 
         if (wound.WoundSeverityPoint == old)
             return;
+
+        if (wound.WoundSeverityPoint > old)
+            wound.DamagedLastTime = Timing.CurTime;
 
         Entity<WoundableComponent> holdingWoundable = (wound.HoldingWoundable, holdingComp);
 
@@ -433,6 +441,44 @@ public sealed partial class ServerWoundSystem : WoundSystem
         WoundableComponent? woundableComp = null,
         WoundableComponent? parentWoundableComp = null)
     {
+        var topLevel = _destroyWoundableDepth == 0;
+        EntityUid chestBody = default;
+
+        if (topLevel
+            && Body.TryGetWoundableBodyPartInfo(woundableEntity, out var bodyUid, out var partType, out _)
+            && partType == BodyPartType.Chest)
+        {
+            chestBody = bodyUid;
+        }
+
+        _destroyWoundableDepth++;
+        try
+        {
+            DestroyWoundableCore(parentWoundableEntity, woundableEntity, woundableComp, parentWoundableComp);
+        }
+        finally
+        {
+            _destroyWoundableDepth--;
+        }
+
+        if (topLevel
+            && chestBody != default
+            && !TerminatingOrDeleted(chestBody)
+            && Body.IsOrganlessBody(chestBody))
+        {
+            // A direct chest destruction has removed all of the patient's organs. The
+            // detachable-organ scatter path skips zero-external chest cascades, so clean
+            // up the organless shell once the complete destruction has finished.
+            Body.CleanupGibbedBodyShell(chestBody);
+        }
+    }
+
+    private void DestroyWoundableCore(
+        EntityUid parentWoundableEntity,
+        EntityUid woundableEntity,
+        WoundableComponent? woundableComp = null,
+        WoundableComponent? parentWoundableComp = null)
+    {
         if (!WoundableQuery.Resolve(woundableEntity, ref woundableComp)
             || !TryResolveDestroyParent(parentWoundableEntity, ref parentWoundableComp, out parentWoundableEntity))
             return;
@@ -470,6 +516,10 @@ public sealed partial class ServerWoundSystem : WoundSystem
             return;
         }
 
+        // This woundable reached full loss from damage; the detached remainder is
+        // ruined tissue, not a surgically amputated part suitable for reattachment.
+        EnsureComp<DestroyedOrganComponent>(woundableEntity);
+
         // if wounds amount somehow changes it triggers an enumeration error. owch
         woundableComp.AllowWounds = false;
         woundableComp.WoundableSeverity = WoundableSeverity.Loss;
@@ -487,7 +537,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
         if (IsWoundableRoot(woundableEntity, woundableComp))
         {
             DropWoundableOrgans(woundableEntity, woundableComp);
-            DestroyWoundableChildren(woundableEntity, woundableComp);
+            DestroyWoundableChildren(woundableEntity, woundableComp, markChildrenDestroyed: true);
 
             if (TryComp<OrganComponent>(woundableEntity, out var rootOrgan))
                 TryViolentlyRemoveOrgan(woundableEntity, rootOrgan);
@@ -518,7 +568,7 @@ public sealed partial class ServerWoundSystem : WoundSystem
             }
 
             DropWoundableOrgans(woundableEntity, woundableComp);
-            DestroyWoundableChildren(woundableEntity, woundableComp);
+            DestroyWoundableChildren(woundableEntity, woundableComp, markChildrenDestroyed: true);
 
             foreach (var wound in GetWoundableWounds(woundableEntity, woundableComp))
             {
@@ -553,10 +603,21 @@ public sealed partial class ServerWoundSystem : WoundSystem
         }
     }
 
+    private bool TryGetDetachedBodyBundle(EntityUid entity, [NotNullWhen(true)] out EntityUid bundle)
+    {
+        bundle = default;
+
+        if (!Containers.TryGetContainingContainer(entity, out var container)
+            || !HasComp<BkmDetachedBodyComponent>(container.Owner))
+            return false;
+
+        bundle = container.Owner;
+        return true;
+    }
+
     private bool IsInDetachedBodyBundle(EntityUid entity)
     {
-        return Containers.TryGetContainingContainer(entity, out var container)
-            && HasComp<BkmDetachedBodyComponent>(container.Owner);
+        return TryGetDetachedBodyBundle(entity, out _);
     }
 
     private void TryDeleteWoundableAfterDetach(EntityUid woundableEntity)
@@ -631,7 +692,17 @@ public sealed partial class ServerWoundSystem : WoundSystem
         }
 
         AmputateWoundableSafely(parentWoundableEntity, woundableEntity, woundableComp, parentWoundableComp);
-        Throwing.TryThrow(woundableEntity, Random.NextAngle().ToWorldVec() * 7f, Random.Next(8, 24));
+
+        if (!TerminatingOrDeleted(woundableEntity))
+        {
+            // Detachable limbs are moved into a detached-body bundle at the patient's position by
+            // DetachableOrganSystem. The bundle is the visible part, so it must receive the impulse;
+            // throwing the organ now contained inside it does nothing (and would double-throw it).
+            var thrownEntity = TryGetDetachedBodyBundle(woundableEntity, out var bundle)
+                ? bundle
+                : woundableEntity;
+            Throwing.TryThrow(thrownEntity, Random.NextAngle().ToWorldVec() * 7f, Random.Next(8, 24));
+        }
 
         DirtyFields(woundableEntity, woundableComp, null,
             nameof(WoundableComponent.WoundableSeverity),

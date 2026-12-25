@@ -55,27 +55,27 @@ public sealed class ArachneClassicSurgeryGraphTest : GameTest
                 targeting.TryGetEntityByBodyPartType(body, BodyPartType.Leg, BodyPartSymmetry.Right, out var rightLeg),
                 Is.True);
             Assert.That(
-                bodySys.TryGetWoundableTargetByType(body, BodyPartType.Chest, null, out var torso),
+                bodySys.TryGetWoundableTargetByType(body, BodyPartType.Chest, null, out var chest),
                 Is.True);
 
             AssertSurgeryValid(entMan, surgerySys, body, leftLeg, SurgeryRemovePart, expected: true);
             AssertSurgeryValid(entMan, surgerySys, body, rightLeg, SurgeryRemovePart, expected: true);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftArachneFront, expected: false);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftArachneFront, expected: false);
 
             bodySys.RemoveOrgan(leftLeg);
             bodySys.RemoveOrgan(rightLeg);
             Assert.That(IsBothHumanLegsMissing(organBody, body), Is.True);
 
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftArachneFront, expected: true);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftArachneAbdomen, expected: false);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftArachneFront, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftArachneAbdomen, expected: false);
 
             InsertGraft(entMan, bodySys, organBody, organRelations, body, "BioSynthArachneFront", "ArachneFront");
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftArachneFront, expected: false);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftArachneAbdomen, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftArachneFront, expected: false);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftArachneAbdomen, expected: true);
 
             InsertGraft(entMan, bodySys, organBody, organRelations, body, "BioSynthArachneAbdomen", "ArachneAbdomen");
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftSpiderLegLeft, expected: true);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryGraftSpiderLegRight, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftSpiderLegLeft, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryGraftSpiderLegRight, expected: true);
 
             foreach (var slot in SurgeryBodyPartMapping.SpiderLegLeftSlots)
                 InsertGraft(entMan, bodySys, organBody, organRelations, body, "BioSynthSpiderLegLeft", slot);
@@ -87,8 +87,8 @@ public sealed class ArachneClassicSurgeryGraphTest : GameTest
             foreach (var category in SurgeryBodyPartMapping.ArachneGraftInstallOrder)
                 Assert.That(organBody.TryGetOrganByCategory(body, category, out _), Is.True, category.ToString());
 
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryAttachLeftLeg, expected: false);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryAttachRightLeg, expected: false);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryAttachLeftLeg, expected: false);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryAttachRightLeg, expected: false);
 
             foreach (var category in SurgeryBodyPartMapping.ArachneGraftInstallOrder.Reverse())
             {
@@ -114,8 +114,8 @@ public sealed class ArachneClassicSurgeryGraphTest : GameTest
             Assert.That(bodySys.BodyHasArachneOrgan(body), Is.False);
             Assert.That(IsBothHumanLegsMissing(organBody, body), Is.True);
 
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryAttachLeftLeg, expected: true);
-            AssertSurgeryValid(entMan, surgerySys, body, torso, SurgeryAttachRightLeg, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryAttachLeftLeg, expected: true);
+            AssertSurgeryValid(entMan, surgerySys, body, chest, SurgeryAttachRightLeg, expected: true);
         });
     }
 

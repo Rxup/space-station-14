@@ -17,6 +17,15 @@ public sealed partial class BodyComponent : Component
     /// </summary>
     [ViewVariables]
     public Container? Organs;
+
+    // start-backmen: nerve-organ-reference
+    /// <summary>
+    /// The organ that currently provides this body's nerve system, usually the brain.
+    /// Maintained alongside organ container insertion/removal so nerve lookups stay O(1).
+    /// </summary>
+    [AutoNetworkedField, ViewVariables]
+    public EntityUid? NerveOrgan;
+    // end-backmen: nerve-organ-reference
 }
 
 /// <summary>

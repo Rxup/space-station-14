@@ -249,7 +249,9 @@ public abstract partial class SharedToolSystem : EntitySystem
             return false;
 
         // check if the tool allows being used
-        var beforeAttempt = new ToolUseAttemptEvent(user, fuel);
+        // start-backmen: surgery-guide
+        var beforeAttempt = new ToolUseAttemptEvent(user, fuel, target);
+        // end-backmen: surgery-guide
         RaiseLocalEvent(tool, beforeAttempt);
         if (beforeAttempt.Cancelled)
             return false;

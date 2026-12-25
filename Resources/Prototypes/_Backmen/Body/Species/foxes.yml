@@ -60,7 +60,7 @@
   components:
   - type: InitialBody
     organs:
-      Torso: OrganHumanoidFoxTorso
+      Chest: OrganHumanoidFoxChest
       Head: OrganHumanoidFoxHead
       ArmLeft: OrganHumanoidFoxArmLeft
       ArmRight: OrganHumanoidFoxArmRight
@@ -198,8 +198,8 @@
     sprite: Backmen/Mobs/Species/HumanoidFox/parts.rsi
 
 - type: entity
-  parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganHumanoidFoxExternal ]
-  id: OrganHumanoidFoxTorso
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganHumanoidFoxExternal ]
+  id: OrganHumanoidFoxChest
   components:
   - type: Sprite
     state: torso_m

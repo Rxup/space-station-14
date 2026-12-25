@@ -1,0 +1,7 @@
+- type: entity
+  parent: MobHuman
+  id: McUrist
+  name: McUrist
+  description: A human with random organ and limb injuries under 200 total damage.
+  components:
+  - type: McUrist

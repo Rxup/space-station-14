@@ -5,9 +5,11 @@ using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 using System.Linq;
 using Content.Shared.Atmos;
+using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Research;
 using Content.Shared.Examine;
 using Content.Shared.Power.EntitySystems;
+using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 
 // ReSharper disable once CheckNamespace
@@ -17,12 +19,29 @@ public sealed partial class ResearchSystem
 {
     [Dependency] private SharedPowerReceiverSystem _powerReceiver = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private IConfigurationManager _configurationManager = default!;
+
+    private float _researchPointsMultiplier = 1f;
 
     private void InitializeBkm()
     {
         SubscribeLocalEvent<ResearchServerComponent, MapInitEvent>(OnServerInit);
         SubscribeLocalEvent<ResearchServerScalingPowerComponent, ExaminedEvent>(OnServerPowerExamined);
         SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnPrototypesReloaded);
+        _configurationManager.OnValueChanged(CCVars.ResearchPointsMultiplier,
+            value => _researchPointsMultiplier = Math.Max(0f, value), true);
+    }
+
+    /// <summary>
+    /// Applies the configured multiplier to a positive R&amp;D point gain.
+    /// Spending and other negative deltas are left untouched.
+    /// </summary>
+    public int ApplyResearchPointGainMultiplier(int points)
+    {
+        if (points <= 0)
+            return points;
+
+        return (int) Math.Round(points * (double) _researchPointsMultiplier, MidpointRounding.AwayFromZero);
     }
 
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)

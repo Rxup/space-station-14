@@ -28,29 +28,27 @@ public sealed partial class AdjustPainFeelsEntityEffectSystem : EntityEffectSyst
 
         foreach (var bodyPartId in _body.GetWoundableTargets(entity))
         {
-            if (!_pain.TryGetPainFeelsModifier(bodyPartId, nerveSys.Value, args.Effect.ModifierIdentifier, out var modifier))
-            {
-                var add = args.Effect.Amount;
-                if (args.Effect.RandomiseAmount && _random.Prob(0.3f))
-                    add = -add;
+            var add = args.Effect.Amount * scale;
+            if (args.Effect.RandomiseAmount && _random.Prob(0.3f))
+                add = -add;
 
+            if (!_pain.TryGetPainFeelsModifier(bodyPartId, nerveSys.Value, args.Effect.ModifierIdentifier, out _))
+            {
                 _pain.TryAddPainFeelsModifier(
                         nerveSys.Value,
                         args.Effect.ModifierIdentifier,
                         bodyPartId,
-                        add);
+                        add,
+                        time: args.Effect.Time);
             }
             else
             {
-                var add = args.Effect.Amount;
-                if (args.Effect.RandomiseAmount && _random.Prob(0.3f))
-                    add = -add;
-
-                _pain.TryChangePainFeelsModifier(
+                _pain.TrySetPainFeelsModifier(
                         nerveSys.Value,
                         args.Effect.ModifierIdentifier,
                         bodyPartId,
-                        add * scale);
+                        add,
+                        time: args.Effect.Time);
             }
         }
     }
@@ -64,6 +62,12 @@ public sealed partial class AdjustPainFeels : EntityEffectBase<AdjustPainFeels>
 
     [DataField("randomise")]
     public bool RandomiseAmount = true;
+
+    /// <summary>
+    /// How long the modifier lasts after its last application.
+    /// </summary>
+    [DataField]
+    public TimeSpan Time = TimeSpan.FromSeconds(10);
 
     [DataField]
     public string ModifierIdentifier = "PainSuppressant";

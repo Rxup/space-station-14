@@ -5,6 +5,7 @@ using Content.Server.Temperature.Components;
 using Content.Shared.Construction;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.EntitySystems;
+using Content.Shared.Construction.Prototypes; // backmen: surgery-guide
 using Content.Shared.Construction.Steps;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
@@ -66,11 +67,20 @@ namespace Content.Server.Construction
             // If we're currently in an edge, we'll let the edge handle or validate the interaction.
             if (GetCurrentEdge(uid, construction) is {} edge)
             {
-                var result = HandleEdge(uid, ev, edge, validation, construction);
+                // start-backmen: surgery-guide
+                var result = HandleEdge(uid, ev, edge, validation, construction, out _);
 
-                // Reset edge index to none if this failed...
-                if (!validation && result is HandleResult.False && construction.StepIndex == 0)
-                    construction.EdgeIndex = null;
+                // If the current edge did not accept the interaction at its first step, fall back to the node.
+                // This allows switching to another edge (e.g. a different surgery procedure) without losing the interaction.
+                if (result is HandleResult.False && construction.StepIndex == 0
+                    && IsNodeToNodeGraph(construction.Graph))
+                {
+                    if (!validation)
+                        construction.EdgeIndex = null;
+
+                    return HandleNode(uid, ev, node, validation, construction);
+                }
+                // end-backmen: surgery-guide
 
                 return result;
             }
@@ -78,6 +88,19 @@ namespace Content.Server.Construction
             // If we're not on an edge, let the node handle or validate the interaction.
             return HandleNode(uid, ev, node, validation, construction);
         }
+
+        // start-backmen: surgery-guide
+        private bool IsNodeToNodeGraph(string graphId)
+        {
+            foreach (var prototype in ProtoMan.EnumeratePrototypes<ConstructionPrototype>())
+            {
+                if (prototype.Graph == graphId && prototype.Type == ConstructionType.NodeToNode)
+                    return true;
+            }
+
+            return false;
+        }
+        // end-backmen: surgery-guide
 
         /// <summary>
         ///     Takes in an entity, a <see cref="ConstructionGraphNode"/> and an object event, and handles any
@@ -100,7 +123,9 @@ namespace Content.Server.Construction
             for (var i = 0; i < node.Edges.Count; i++)
             {
                 var edge = node.Edges[i];
-                if (HandleEdge(uid, ev, edge, validation, construction) is var result and not HandleResult.False)
+                // start-backmen: surgery-guide
+                if (HandleEdge(uid, ev, edge, validation, construction, out var completed) is var result and not HandleResult.False)
+                // end-backmen: surgery-guide
                 {
                     // Only a True result may modify the state.
                     // In the case of DoAfter, it's only allowed to modify the waiting flag and the current edge index.
@@ -116,8 +141,10 @@ namespace Content.Server.Construction
                     }
 
                     // If we're not on the same edge as we were before, that means handling that edge changed the node.
-                    if (construction.Node != node.Name)
+                    // start-backmen: surgery-guide
+                    if (completed)
                         return result;
+                    // end-backmen: surgery-guide
 
                     // If we're still in the same node, that means we entered the edge and it's still not done.
                     construction.EdgeIndex = i;
@@ -138,8 +165,13 @@ namespace Content.Server.Construction
         /// <remarks>When <see cref="validation"/> is true, this method will simply return whether the interaction
         ///          would be handled by the entity or not. It essentially becomes a pure method that modifies nothing.</remarks>
         /// <returns>The result of this interaction with the entity.</returns>
-        private HandleResult HandleEdge(EntityUid uid, object ev, ConstructionGraphEdge edge, bool validation, ConstructionComponent? construction = null)
+        // start-backmen: surgery-guide
+        private HandleResult HandleEdge(EntityUid uid, object ev, ConstructionGraphEdge edge, bool validation, ConstructionComponent? construction, out bool completed)
+        // end-backmen: surgery-guide
         {
+            // start-backmen: surgery-guide
+            completed = false;
+            // end-backmen: surgery-guide
             if (!Resolve(uid, ref construction))
                 return HandleResult.False;
 
@@ -180,6 +212,9 @@ namespace Content.Server.Construction
 
                 // We change the node now.
                 ChangeNode(uid, user, edge.Target, true, construction);
+                // start-backmen: surgery-guide
+                completed = true;
+                // end-backmen: surgery-guide
             }
 
             return HandleResult.True;

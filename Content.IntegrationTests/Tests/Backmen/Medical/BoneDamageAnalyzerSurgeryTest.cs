@@ -6,10 +6,14 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
+using Content.Shared.Body;
 using Content.Shared.Body.Part;
+using Content.Shared.Damage.Components;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical.Surgery.Conditions;
+using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -121,6 +125,118 @@ public sealed class BoneDamageAnalyzerSurgeryTest : GameTest
             Server.EntMan.EventBus.RaiseLocalEvent(surgery, ref validEv);
             Assert.That(validEv.Cancelled, Is.False,
                 "Mend Bones must remain available when bone integrity is low even after trauma entities are gone.");
+        });
+    }
+
+    [Test]
+    public async Task DamagedBone_RegeneratesPassivelyOnNubody()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid human = default;
+        EntityUid bone = default;
+        FixedPoint2 before = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            var trauma = entMan.System<ServerTraumaSystem>();
+
+            human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Assert.That(
+                TryGetBone(entMan, bodySys, human, BodyPartType.Leg, BodyPartSymmetry.Left, out _, out bone),
+                Is.True);
+            Assert.That(trauma.SetBoneIntegrity(bone, FixedPoint2.New(40)), Is.True);
+            before = entMan.GetComponent<BoneComponent>(bone).BoneIntegrity;
+            Assert.That(before, Is.LessThan(entMan.GetComponent<BoneComponent>(bone).IntegrityCap));
+        });
+
+        await Pair.RunTicksSync(60);
+
+        await Server.WaitAssertion(() =>
+        {
+            var after = Server.EntMan.GetComponent<BoneComponent>(bone).BoneIntegrity;
+            Assert.That(after, Is.GreaterThan(before),
+                "A damaged nubody bone must regenerate passively outside critical/loss severity.");
+        });
+    }
+
+    [Test]
+    public async Task DamagedInternalOrgan_RegeneratesPassivelyOnNubody()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid heart = default;
+        FixedPoint2 before = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Assert.That(entMan.System<BodySystem>().TryGetOrganByCategory(human, "Heart", out var heartOrgan), Is.True);
+            heart = heartOrgan.Owner;
+
+            var organ = entMan.GetComponent<OrganComponent>(heart);
+#pragma warning disable RA0002
+            organ.OrganRegenerationRate = FixedPoint2.New(0.1);
+#pragma warning restore RA0002
+            var trauma = entMan.System<ServerTraumaSystem>();
+            Assert.That(trauma.TryAddOrganDamageModifier(heart, FixedPoint2.New(5), heart, "test"), Is.True);
+            before = organ.OrganIntegrity;
+            Assert.That(before, Is.LessThan(organ.IntegrityCap));
+        });
+
+        await Pair.RunTicksSync(60);
+
+        await Server.WaitAssertion(() =>
+        {
+            var after = Server.EntMan.GetComponent<OrganComponent>(heart).OrganIntegrity;
+            Assert.That(after, Is.GreaterThan(before),
+                "A damaged nubody internal organ must regenerate passively through its host woundable.");
+        });
+    }
+
+    [Test]
+    public async Task FreshWound_WaitsCanHealAfterBeforePassiveHealing()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid chest = default;
+        FixedPoint2 initialSeverity = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            // Isolate the wound system's CanHealAfter gate from unrelated species regen and ambient cold.
+            entMan.RemoveComponent<PassiveDamageComponent>(human);
+            entMan.RemoveComponent<TemperatureDamageComponent>(human);
+            Assert.That(
+                bodySys.TryGetWoundableTargetByType(human, BodyPartType.Chest, null, out chest),
+                Is.True);
+
+            var woundSys = entMan.System<WoundSystem>();
+            Assert.That(
+                woundSys.TryInduceWound(chest, "Blunt", FixedPoint2.New(5), out var wound),
+                Is.True);
+            initialSeverity = wound!.Value.Comp.WoundSeverityPoint;
+        });
+
+        await Pair.RunTicksSync(60 * 5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var wound = Server.EntMan.System<WoundSystem>().GetWoundableWounds(chest).First();
+            Assert.That(wound.Comp.WoundSeverityPoint, Is.EqualTo(initialSeverity),
+                "A fresh wound must not begin passive healing before CanHealAfter.");
+        });
+
+        await Pair.RunTicksSync(60 * 5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var wound = Server.EntMan.System<WoundSystem>().GetWoundableWounds(chest).First();
+            Assert.That(wound.Comp.WoundSeverityPoint, Is.LessThan(initialSeverity),
+                "A fresh wound should resume slow passive healing after CanHealAfter.");
         });
     }
 }

@@ -199,7 +199,9 @@ public sealed class HealingFallbackTest : GameTest
         });
     }
 
+    // Force a scar so the healed head remains as a non-healable wound and must not be treated as a heal target.
     [Test]
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.WoundScarChance), 1f)]
     public async Task Ointment_ReResolves_WhenCachedWoundableAlreadyHealed()
     {
         var map = await Pair.CreateTestMap();

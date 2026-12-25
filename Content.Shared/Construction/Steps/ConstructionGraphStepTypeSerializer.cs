@@ -46,6 +46,13 @@ namespace Content.Shared.Construction.Steps
                 return typeof(PartAssemblyConstructionGraphStep);
             }
 
+            // start-backmen: surgery-guide
+            if (node.Has("whitelist") || node.Has("blacklist"))
+            {
+                return typeof(Content.Shared.Backmen.Surgery.Graph.WhitelistConstructionGraphStep);
+            }
+            // end-backmen: surgery-guide
+
             return null;
         }
 

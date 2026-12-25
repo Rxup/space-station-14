@@ -37,12 +37,15 @@ public sealed partial class BloodstreamComponent : Component
     [DataField, AutoNetworkedField]
     public TimeSpan UpdateInterval = TimeSpan.FromSeconds(3);
 
+    // start-backmen: bloodloss-threshold
     /// <summary>
-    ///     Based on percents, how much of blood lost will equal to this entity dying?
-    ///     Backmen edit: This is used for consciousness based entities
+    ///     Blood level, as a fraction of the reference volume, at which blood loss
+    ///     fully suppresses consciousness for consciousness-based entities.
+    ///     Together with <see cref="BloodlossThreshold"/> this defines the Critical-to-death window.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
-    public FixedPoint2 LethalBloodlossThreshold = 0.67;
+    public FixedPoint2 LethalBloodlossThreshold = 0.50;
+    // end-backmen: bloodloss-threshold
 
     /// <summary>
     /// Multiplier applied to <see cref="UpdateInterval"/> for adjusting based on metabolic rate multiplier.

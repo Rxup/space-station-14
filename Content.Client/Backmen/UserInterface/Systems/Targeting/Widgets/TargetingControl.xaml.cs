@@ -38,7 +38,7 @@ public sealed partial class TargetingControl : UIWidget
         _partStatusControls = new Dictionary<TargetBodyPart, TextureRect>
         {
             { TargetBodyPart.Head, DollHead },
-            { TargetBodyPart.Chest, DollTorso },
+            { TargetBodyPart.Chest, DollChest },
             { TargetBodyPart.LeftArm, DollLeftArm },
             { TargetBodyPart.LeftHand, DollLeftHand },
             { TargetBodyPart.RightArm, DollRightArm },

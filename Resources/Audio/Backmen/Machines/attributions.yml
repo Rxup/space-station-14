@@ -37,3 +37,8 @@
   license: "CC-BY-SA-3.0"
   copyright: "Taken from Paradise SS13"
   source: "https://github.com/ss220-space/Paradise/blob/master220/sound/machines/airlock_ext_open.ogg"
+
+- files: ["health_analyzer_flatline.wav"]
+  license: "CC0-1.0"
+  copyright: "Generated in-house for the Backmen health analyzer flatline tone."
+  source: "https://github.com/Rxup/space-station-14/pull/1513"

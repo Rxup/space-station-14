@@ -167,7 +167,7 @@ public sealed partial class AdjustTraumasEntityEffectSystem : EntityEffectSystem
                             if (!_nerveQuery.TryComp(woundable, out var nerve))
                                 continue;
 
-                            foreach (var painFeelsMod in nerve.PainFeelingModifiers)
+                            foreach (var painFeelsMod in nerve.PainFeelingModifiers.ToArray())
                             {
                                 var change = FixedPoint2.Abs(painFeelsMod.Value.Change);
                                 if (change > available)

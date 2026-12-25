@@ -3,43 +3,43 @@
   abstract: true
   spread:
     Head:
-      Head: 0.17
-      Chest: 0.33
-      LeftArm: 0.25
-      RightArm: 0.25
+      Head: 0.52
+      Chest: 0.38
+      LeftArm: 0.05
+      RightArm: 0.05
     Chest:
-      Chest: 0.17
-      Head: 0.08
-      RightArm: 0.375
-      LeftArm: 0.375
+      Chest: 0.62
+      Head: 0.04
+      RightArm: 0.17
+      LeftArm: 0.17
     RightArm:
-      RightArm: 0.20
-      RightHand: 0.35
-      Chest: 0.45
+      RightArm: 0.55
+      RightHand: 0.15
+      Chest: 0.30
     LeftArm:
-      LeftArm: 0.20
-      LeftHand: 0.35
-      Chest: 0.45
+      LeftArm: 0.55
+      LeftHand: 0.15
+      Chest: 0.30
     RightHand:
-      RightHand: 0.20
-      RightArm: 0.80
+      RightHand: 0.60
+      RightArm: 0.40
     LeftHand:
-      LeftHand: 0.20
-      LeftArm: 0.80
+      LeftHand: 0.60
+      LeftArm: 0.40
     RightLeg:
-      RightLeg: 0.20
-      RightFoot: 0.35
-      Chest: 0.45
+      RightLeg: 0.55
+      RightFoot: 0.15
+      Chest: 0.30
     LeftLeg:
-      LeftLeg: 0.20
-      LeftFoot: 0.35
-      Chest: 0.45
+      LeftLeg: 0.55
+      LeftFoot: 0.15
+      Chest: 0.30
     RightFoot:
-      RightFoot: 0.20
-      RightLeg: 0.80
+      RightFoot: 0.60
+      RightLeg: 0.40
     LeftFoot:
-      LeftFoot: 0.20
-      LeftLeg: 0.80
+      LeftFoot: 0.60
+      LeftLeg: 0.40
 
 - type: combatTargetOdds
   id: Default
@@ -50,86 +50,86 @@
   parent: Default
   spread:
     Head:
-      Head: 0.37
-      Chest: 0.23
-      LeftArm: 0.20
-      RightArm: 0.20
+      Head: 0.65
+      Chest: 0.25
+      LeftArm: 0.05
+      RightArm: 0.05
     Chest:
-      Chest: 0.37
-      Head: 0.10
-      RightArm: 0.265
-      LeftArm: 0.265
+      Chest: 0.75
+      Head: 0.05
+      RightArm: 0.10
+      LeftArm: 0.10
     RightArm:
-      RightArm: 0.37
-      RightHand: 0.23
-      Chest: 0.40
+      RightArm: 0.70
+      RightHand: 0.10
+      Chest: 0.20
     LeftArm:
-      LeftArm: 0.37
-      LeftHand: 0.23
-      Chest: 0.40
+      LeftArm: 0.70
+      LeftHand: 0.10
+      Chest: 0.20
     RightHand:
-      RightHand: 0.37
-      RightArm: 0.63
+      RightHand: 0.75
+      RightArm: 0.25
     LeftHand:
-      LeftHand: 0.37
-      LeftArm: 0.63
+      LeftHand: 0.75
+      LeftArm: 0.25
     RightLeg:
-      RightLeg: 0.37
-      RightFoot: 0.23
-      Chest: 0.40
+      RightLeg: 0.70
+      RightFoot: 0.10
+      Chest: 0.20
     LeftLeg:
-      LeftLeg: 0.37
-      LeftFoot: 0.23
-      Chest: 0.40
+      LeftLeg: 0.70
+      LeftFoot: 0.10
+      Chest: 0.20
     RightFoot:
-      RightFoot: 0.37
-      RightLeg: 0.63
+      RightFoot: 0.75
+      RightLeg: 0.25
     LeftFoot:
-      LeftFoot: 0.37
-      LeftLeg: 0.63
+      LeftFoot: 0.75
+      LeftLeg: 0.25
 
 - type: combatTargetOdds
   id: Elite
   parent: Default
   spread:
     Head:
-      Head: 0.65
-      Chest: 0.15
-      LeftArm: 0.10
-      RightArm: 0.10
+      Head: 0.85
+      Chest: 0.10
+      LeftArm: 0.025
+      RightArm: 0.025
     Chest:
-      Chest: 0.65
-      Head: 0.10
-      RightArm: 0.125
-      LeftArm: 0.125
+      Chest: 0.85
+      Head: 0.03
+      RightArm: 0.06
+      LeftArm: 0.06
     RightArm:
-      RightArm: 0.65
-      RightHand: 0.15
-      Chest: 0.20
+      RightArm: 0.80
+      RightHand: 0.05
+      Chest: 0.15
     LeftArm:
-      LeftArm: 0.65
-      LeftHand: 0.15
-      Chest: 0.20
+      LeftArm: 0.80
+      LeftHand: 0.05
+      Chest: 0.15
     RightHand:
-      RightHand: 0.65
-      RightArm: 0.35
+      RightHand: 0.85
+      RightArm: 0.15
     LeftHand:
-      LeftHand: 0.65
-      LeftArm: 0.35
+      LeftHand: 0.85
+      LeftArm: 0.15
     RightLeg:
-      RightLeg: 0.65
-      RightFoot: 0.15
-      Chest: 0.20
+      RightLeg: 0.80
+      RightFoot: 0.05
+      Chest: 0.15
     LeftLeg:
-      LeftLeg: 0.65
-      LeftFoot: 0.15
-      Chest: 0.20
+      LeftLeg: 0.80
+      LeftFoot: 0.05
+      Chest: 0.15
     RightFoot:
-      RightFoot: 0.65
-      RightLeg: 0.35
+      RightFoot: 0.85
+      RightLeg: 0.15
     LeftFoot:
-      LeftFoot: 0.65
-      LeftLeg: 0.35
+      LeftFoot: 0.85
+      LeftLeg: 0.15
 
 - type: combatTargetOdds
   id: Admin

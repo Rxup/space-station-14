@@ -18,7 +18,7 @@
                     Stretch="KeepAspectCentered"
                     SetSize="96 96"/>
                 <TextureRect
-                    Name="DollTorso"
+                    Name="DollChest"
                     Stretch="KeepAspectCentered"
                     SetSize="96 96"/>
                 <TextureRect
@@ -150,10 +150,11 @@
                         HorizontalAlignment="Center"
                         StyleClasses="TargetDollButtonChest">
                         <TextureRect
-                            TexturePath="/Textures/Interface/Targeting/Doll/torso.png"
+                            TexturePath="/Textures/Interface/Targeting/Doll/chest.png"
                             Stretch="KeepAspectCentered"
-                            SetSize="27 48"
-                            VerticalAlignment="Center"
+                            SetSize="27 33"
+                            Margin="0 6 0 0"
+                            VerticalAlignment="Top"
                             HorizontalAlignment="Center"/>
                     </TextureButton>
                     <PanelContainer

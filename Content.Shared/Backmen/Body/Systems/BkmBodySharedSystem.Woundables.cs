@@ -1,31 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Backmen.Arachne;
+using Content.Shared.Backmen.Body.OrganRelations;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
 using Content.Shared.Gibbing.Components;
 using Content.Shared.Gibbing.Events;
-using Robust.Shared.Prototypes;
 namespace Content.Shared.Backmen.Body.Systems;
 
 public partial class BkmBodySharedSystem
 {
-    private static readonly Dictionary<ProtoId<OrganCategoryPrototype>, ProtoId<OrganCategoryPrototype>> InternalOrganHostCategory =
-      new()
-      {
-          { "Brain", "Head" },
-          { "Eyes", "Head" },
-          { "Ears", "Head" },
-          { "Tongue", "Head" },
-          { "Heart", "Torso" },
-          { "Lungs", "Torso" },
-          { "Stomach", "Torso" },
-          { "Liver", "Torso" },
-          { "Kidneys", "Torso" },
-          { "Appendix", "Torso" },
-      };
-
     /// <summary>
     /// Returns woundable surgery targets: nubody external organs.
     /// </summary>
@@ -75,7 +61,8 @@ public partial class BkmBodySharedSystem
     /// Whether this body template ever included the given external part (from <see cref="InitialBodyComponent"/>).
     /// Filters animal aggregate attach surgeries (Legs/Hands/Feet) from humanoid per-side slots.
     /// </summary>
-    public bool BodyExpectsReattachPart(EntityUid bodyId, BodyPartType part, BodyPartSymmetry? symmetry)
+    public bool BodyExpectsReattachPart(EntityUid bodyId, BodyPartType part, BodyPartSymmetry? symmetry,
+        string? connection = null)
     {
         if (!TryComp<InitialBodyComponent>(bodyId, out var initialBody))
             return false;
@@ -92,8 +79,16 @@ public partial class BkmBodySharedSystem
 
         if (part == BodyPartType.Hand && symmetry == BodyPartSymmetry.Left)
         {
-            if (organs.ContainsKey("HandLeft") || organs.ContainsKey("HandRight"))
-                return false;
+            var hasSideHands = organs.ContainsKey("HandLeft") || organs.ContainsKey("HandRight");
+
+            // SurgeryAttachHands also uses symmetry Left because of its UI icon.
+            // Only that aggregate surgery must be filtered from per-side humanoids;
+            // SurgeryAttachLeftHand is a real, separately connectable hand.
+            if (connection == "hands")
+                return !hasSideHands && organs.ContainsKey("Hand");
+
+            if (hasSideHands)
+                return organs.ContainsKey("HandLeft");
 
             return organs.ContainsKey("Hand");
         }
@@ -161,7 +156,10 @@ public partial class BkmBodySharedSystem
     {
         organs = null;
 
-        if (!TryComp<OrganComponent>(hostPart, out var hostOrgan) || hostOrgan.Category is not { } hostCategory)
+        if (!TryComp<OrganComponent>(hostPart, out var hostOrgan)
+            || hostOrgan.Body != bodyId
+            || hostOrgan.Category is not { } hostCategory
+            || !SurgeryBodyPartMapping.IsExternalCategory(hostCategory))
             return false;
 
         if (!TryGetBodyPartOrgans(bodyId, organComponentType, out var all) || all == null)
@@ -170,9 +168,7 @@ public partial class BkmBodySharedSystem
         var filtered = new List<(EntityUid Id, OrganComponent Organ)>();
         foreach (var organ in all)
         {
-            if (organ.Organ.Category is not { } category
-                || !InternalOrganHostCategory.TryGetValue(category, out var expectedHost)
-                || expectedHost != hostCategory)
+            if (!IsDirectInternalChildOf(organ.Id, hostPart, organ.Organ))
                 continue;
 
             filtered.Add(organ);
@@ -256,18 +252,32 @@ public partial class BkmBodySharedSystem
         }
 
         if (bodyUid is not { } resolvedBody
-            || !TryComp<BodyComponent>(resolvedBody, out var body)
-            || external.Category is not { } externalCategory)
+            || !TryComp<BodyComponent>(resolvedBody, out var body))
             yield break;
 
         foreach (var organ in GetBodyOrgans(resolvedBody, body))
         {
-            if (organ.Component.Category is not { } category || SurgeryBodyPartMapping.IsExternalCategory(category))
+            if (!IsDirectInternalChildOf(organ.Id, woundableId, organ.Component))
                 continue;
 
-            if (InternalOrganHostCategory.TryGetValue(category, out var hostCategory) && hostCategory == externalCategory)
-                yield return organ;
+            yield return organ;
         }
+    }
+
+    /// <summary>
+    /// Whether an organ is a direct internal child of the given host in the runtime organ relation
+    /// graph. External/woundable children (Head, ArmLeft, HandLeft, ...) are never internal organs
+    /// of the host.
+    /// </summary>
+    private bool IsDirectInternalChildOf(EntityUid organId, EntityUid hostPart, OrganComponent organ)
+    {
+        if (!TryComp<ChildOrganComponent>(organId, out var child) || child.Parent != hostPart)
+            return false;
+
+        if (organ.Category is not { } category || SurgeryBodyPartMapping.IsExternalCategory(category))
+            return false;
+
+        return !HasComp<WoundableComponent>(organId);
     }
 
     /// <summary>

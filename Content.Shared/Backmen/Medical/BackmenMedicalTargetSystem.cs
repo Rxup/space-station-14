@@ -48,7 +48,7 @@ public sealed partial class BackmenMedicalTargetSystem : EntitySystem
             return false;
 
         healDict = healing.Damage.DamageDict
-            .Where(damage => _wounds.HasDamageOfType(candidate, damage.Key))
+            .Where(damage => _wounds.HasDamageOfType(candidate, damage.Key, healable: true))
             .ToDictionary(damage => damage.Key.Id, damage => damage.Value);
 
         var bleeds = GetTotalBleeds(candidate, woundableComp);

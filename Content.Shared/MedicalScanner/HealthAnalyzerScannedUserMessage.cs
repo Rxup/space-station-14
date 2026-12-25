@@ -8,6 +8,53 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.MedicalScanner;
 
+// start-backmen: analyzer-readability
+/// <summary>
+/// Pain bands shown by the health analyzer. The thresholds mirror the nerve-system
+/// reflex thresholds so the analyzer reports pain shock once it actually begins.
+/// </summary>
+public enum HealthAnalyzerPainStage
+{
+    None,
+    Pain,
+    Agony,
+    PainShock,
+    Extreme,
+}
+
+/// <summary>
+/// Thresholds for the health analyzer pain scale. Keep in sync with
+/// <c>NerveSystemComponent.PainThresholds</c> (PainGrunt 2.5, Agony 35,
+/// PainShock 80, PainShockAndAgony 120).
+/// </summary>
+public static class HealthAnalyzerPainScale
+{
+    public const float PainThreshold = 2.5f;
+    public const float PainFlinchThreshold = 10f;
+    public const float AgonyThreshold = 35f;
+    public const float PainShockThreshold = 80f;
+    public const float ExtremePainThreshold = 120f;
+    public const float DefaultMaxPain = 250f;
+
+    public static HealthAnalyzerPainStage GetStage(float pain)
+    {
+        if (pain >= ExtremePainThreshold)
+            return HealthAnalyzerPainStage.Extreme;
+
+        if (pain >= PainShockThreshold)
+            return HealthAnalyzerPainStage.PainShock;
+
+        if (pain >= AgonyThreshold)
+            return HealthAnalyzerPainStage.Agony;
+
+        if (pain >= PainThreshold)
+            return HealthAnalyzerPainStage.Pain;
+
+        return HealthAnalyzerPainStage.None;
+    }
+}
+// end-backmen: analyzer-readability
+
 // start-backmen: analyzer-authoritative-damage
 /// <summary>
 /// Authoritative wound/damage totals for the health analyzer UI (computed on server).
@@ -18,6 +65,13 @@ public sealed class HealthAnalyzerDamageDisplay
     public float Total;
     public Dictionary<string, float> Groups = new();
     public Dictionary<string, float> Types = new();
+
+    /// <summary>
+    /// Consciousness points currently lost to blood loss. Blood loss is a
+    /// consciousness modifier rather than Airloss damage, so it is reported here
+    /// instead of in <see cref="Groups"/> or <see cref="Types"/>.
+    /// </summary>
+    public float BloodlossConsciousness;
 
     public HealthAnalyzerDamageDisplay()
     {

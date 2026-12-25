@@ -492,6 +492,8 @@
     - type: Cautery
     remove:
     - type: IncisionOpen
+    preserveIncisionOpenWhenRetracted: true
+    tendWoundSealMarker: true
     duration: 2
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/cautery.rsi
@@ -517,6 +519,7 @@
     - type: Stitches
     remove:
     - type: IncisionOpen
+    preserveIncisionOpenWhenRetracted: true
     duration: 8
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/stitches.rsi
@@ -645,6 +648,18 @@
 
 - type: entity
   parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertEars
+  name: Add ears
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertTongue
+  name: Add tongue
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: SurgeryStepInsertOrgan
   id: SurgeryStepInsertHeart
   name: Add heart
   categories: [ HideSpawnMenu ]
@@ -658,6 +673,12 @@
   parent: SurgeryStepInsertOrgan
   id: SurgeryStepInsertStomach
   name: Add stomach
+  categories: [ HideSpawnMenu ]
+
+- type: entity
+  parent: SurgeryStepInsertOrgan
+  id: SurgeryStepInsertKidneys
+  name: Add kidneys
   categories: [ HideSpawnMenu ]
 
 - type: entity
@@ -693,10 +714,6 @@
   - type: SurgeryStep
     tool:
     - type: Drill
-    bodyStatusEffectAdd:
-    - StatusEffectSpeechOhio
-    - StatusEffectRatvarianLanguage
-    - StatusEffectSlurred
     duration: 5
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/drill.rsi
@@ -705,10 +722,9 @@
     amount: 200
     painType: TraumaticPain
     sleepModifier: 0
-  - type: SurgeryDamageChangeEffect
-    damage:
-      types:
-        Piercing: 10
+  - type: SurgeryOrganDamageEffect
+    category: Brain
+    amount: 10
 - type: entity
   parent: SurgeryStepBase
   id: SurgeryStepMendBrainTissue
@@ -719,10 +735,6 @@
     tool:
     - type: Hemostat
     duration: 5
-    bodyStatusEffectRemove:
-    - StatusEffectSpeechOhio
-    - StatusEffectRatvarianLanguage
-    - StatusEffectSlurred
   - type: Sprite
     sprite: _Shitmed/Objects/Specific/Medical/Surgery/drill.rsi
     state: drill
@@ -731,6 +743,9 @@
     painType: TraumaticPain
     painDuration: 60
     sleepModifier: 0
+  - type: SurgeryOrganDamageEffect
+    category: Brain
+    amount: -10
 
 # The lengths I go to just for a joke... I HATE HARDCODING AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 # Maybe I should modify species prototypes to include tails and ears properly...

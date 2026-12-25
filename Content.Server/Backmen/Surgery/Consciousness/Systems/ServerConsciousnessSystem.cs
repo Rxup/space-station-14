@@ -12,6 +12,7 @@ using Content.Shared.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Systems;
 using Content.Shared.Backmen.Surgery.Wounds;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body.Part;
 using Content.Shared.Body;
@@ -58,6 +59,9 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     private float _cprTraumaChance = 0.1f;
 
     private static readonly ProtoId<DamageTypePrototype> AsphyxiationDamageType = "Asphyxiation";
+    private static readonly ProtoId<DamageTypePrototype> BloodlossDamageType = "Bloodloss";
+
+    private const string WoundShockIdentifier = "WoundShock";
 
     public override void Initialize()
     {
@@ -66,6 +70,7 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         SubscribeLocalEvent<ConsciousnessComponent, ComponentInit>(OnConsciousnessInit);
         SubscribeLocalEvent<ConsciousnessComponent, MapInitEvent>(OnConsciousnessMapInit);
         SubscribeLocalEvent<ConsciousnessComponent, DamageDealtEvent>(OnConsciousnessDamageDealt);
+        SubscribeLocalEvent<WoundComponent, WoundChangedEvent>(OnWoundChanged);
 
         SubscribeLocalEvent<ConsciousnessComponent, InteractHandEvent>(OnConsciousnessInteract);
         SubscribeLocalEvent<ConsciousnessComponent, CprDoAfterEvent>(OnCprDoAfter);
@@ -84,6 +89,61 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         SubscribeLocalEvent<ConsciousnessComponent, EntityZombifiedEvent>(OnZombified);
 
         Subs.CVar(_cfg, CCVars.CprTraumaChance, value => _cprTraumaChance = value, true);
+    }
+
+    private void OnWoundChanged(Entity<WoundComponent> wound, ref WoundChangedEvent args)
+    {
+        if (args.Delta == FixedPoint2.Zero)
+            return;
+
+        if (!Body.TryGetWoundableBodyPartInfo(args.Component.HoldingWoundable, out var body, out _, out _))
+            return;
+
+        UpdateWoundShock(body);
+    }
+
+    /// <summary>
+    /// Keeps the somatic wound-shock modifier in sync with the body's current non-scar wound burden.
+    /// </summary>
+    private void UpdateWoundShock(EntityUid body)
+    {
+        if (!TryComp<ConsciousnessComponent>(body, out var consciousness))
+            return;
+
+        var severity = FixedPoint2.Zero;
+        foreach (var wound in Wound.GetBodyWounds(body))
+        {
+            if (!wound.Comp.IsScar)
+                severity += wound.Comp.WoundSeverityPoint;
+        }
+
+        var shock = severity * consciousness.WoundShockMultiplier;
+        TryGetConsciousnessModifier((body, consciousness), body, out var existing, WoundShockIdentifier);
+        if (shock <= FixedPoint2.Zero)
+        {
+            if (existing != null)
+                RemoveConsciousnessModifier((body, consciousness), body, WoundShockIdentifier);
+            return;
+        }
+
+        var change = -shock;
+        if (existing is { } current && current.Change == change)
+            return;
+
+        if (!SetConsciousnessModifier(
+                (body, consciousness),
+                body,
+                change,
+                identifier: WoundShockIdentifier,
+                type: ConsciousnessModType.Generic))
+        {
+            AddConsciousnessModifier(
+                (body, consciousness),
+                body,
+                change,
+                identifier: WoundShockIdentifier,
+                type: ConsciousnessModType.Generic);
+        }
     }
 
     private void OnZombified(Entity<ConsciousnessComponent> ent, ref EntityZombifiedEvent args)
@@ -114,6 +174,12 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
                     if (damagePair.Value < 0)
                     {
+                        // Bloodloss is a body damage pool, not a wound. Keep it in the
+                        // actually induced damage so the direct application below reduces
+                        // the stored pool instead of trying to heal a non-existent wound.
+                        if (damagePair.Key == BloodlossDamageType)
+                            continue;
+
                         if (damagePair.Key == AsphyxiationDamageType)
                         {
                             actuallyInducedDamage.DamageDict[damagePair.Key] =
@@ -277,12 +343,12 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
         if (!TryComp(consciousness.Owner, out MobStateComponent? mobState))
             return false;
 
-        if (!consciousness.Comp.NerveSystem.HasValue)
+        if (!TryGetNerveSystem(consciousness.AsNullable(), out var nerveSys))
             return false;
 
         if (!TryGetConsciousnessModifier(
                 consciousness.AsNullable(),
-                consciousness.Comp.NerveSystem.Value,
+                nerveSys.Value,
                 out _,
                 ConsciousnessModifierIds.Asphyxiation))
             return false;
@@ -334,9 +400,6 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
     private void OnCprDoAfter(Entity<ConsciousnessComponent> consciousness, ref CprDoAfterEvent args)
     {
-        if (!consciousness.Comp.NerveSystem.HasValue)
-            return;
-
         if (!CanPerformCpr(consciousness, args.User))
             return;
 
@@ -482,30 +545,32 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     {
         var (uid, component) = consciousness;
 
-        if (component.NerveSystem.HasValue)
+        if (TryGetNerveSystem(consciousness.AsNullable(), out var nerveSystem))
         {
-            foreach (var painModifier in component.NerveSystem.Value.Comp.Modifiers)
+            var nerveSystemEnt = nerveSystem.Value;
+
+            foreach (var painModifier in nerveSystemEnt.Comp.Modifiers.Keys.ToArray())
             {
                 Pain.TryRemovePainModifier(
-                    component.NerveSystem.Value.Owner,
-                    painModifier.Key.Item1,
-                    painModifier.Key.Item2,
-                    component.NerveSystem.Value.Comp);
+                    nerveSystemEnt.Owner,
+                    painModifier.Item1,
+                    painModifier.Item2,
+                    nerveSystemEnt.Comp);
             }
 
-            foreach (var painMultiplier in component.NerveSystem.Value.Comp.Multipliers)
+            foreach (var painMultiplier in nerveSystemEnt.Comp.Multipliers.Keys.ToArray())
             {
                 Pain.TryRemovePainMultiplier(
-                    component.NerveSystem.Value.Owner,
-                    painMultiplier.Key,
-                    component.NerveSystem.Value.Comp);
+                    nerveSystemEnt.Owner,
+                    painMultiplier,
+                    nerveSystemEnt.Comp);
             }
 
-            foreach (var nerve in component.NerveSystem.Value.Comp.Nerves)
+            foreach (var (nerveUid, nerve) in nerveSystemEnt.Comp.Nerves.ToArray())
             {
-                foreach (var painFeelsModifier in nerve.Value.PainFeelingModifiers)
+                foreach (var painFeelsModifier in nerve.PainFeelingModifiers.Keys.ToArray())
                 {
-                    Pain.TryRemovePainFeelsModifier(painFeelsModifier.Key.Item1, painFeelsModifier.Key.Item2, nerve.Key, nerve.Value);
+                    Pain.TryRemovePainFeelsModifier(painFeelsModifier.Item1, painFeelsModifier.Item2, nerveUid, nerve);
                 }
             }
         }
@@ -572,14 +637,22 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             damage.DamageDict[type] = existing + severity;
         }
 
-        if (consciousness.Comp.NerveSystem is { } nerveSys
-            && consciousness.Comp.Modifiers.TryGetValue((nerveSys, ConsciousnessModifierIds.Asphyxiation), out var asphyxiationMod)
+        if (TryGetNerveSystem(consciousness.AsNullable(), out var nerveSys)
+            && consciousness.Comp.Modifiers.TryGetValue((nerveSys.Value, ConsciousnessModifierIds.Asphyxiation), out var asphyxiationMod)
             && asphyxiationMod.Change < FixedPoint2.Zero
             && (groupProto == null || groupProto.DamageTypes.Contains(AsphyxiationDamageType)))
         {
             var asphyxiation = -asphyxiationMod.Change;
             damage.DamageDict.TryGetValue(AsphyxiationDamageType, out var existing);
             damage.DamageDict[AsphyxiationDamageType] = existing + asphyxiation;
+        }
+
+        if ((groupProto == null || groupProto.DamageTypes.Contains(BloodlossDamageType))
+            && _damageable.GetAllDamage(body).DamageDict.TryGetValue(BloodlossDamageType, out var bloodloss)
+            && bloodloss > FixedPoint2.Zero)
+        {
+            damage.DamageDict.TryGetValue(BloodlossDamageType, out var existing);
+            damage.DamageDict[BloodlossDamageType] = existing + bloodloss;
         }
 
         return damage;
@@ -620,11 +693,28 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
     {
         foreach (var damagePiece in args.UnhandledDamage.ToArray())
         {
-            if (damagePiece.Key != AsphyxiationDamageType)
+            if (damagePiece.Key == AsphyxiationDamageType)
+            {
+                ApplyAsphyxiationChange(consciousness, damagePiece.Value);
+                args.UnhandledDamage.Remove(damagePiece.Key);
                 continue;
+            }
 
-            ApplyAsphyxiationChange(consciousness, damagePiece.Value);
-            args.UnhandledDamage.Remove(damagePiece.Key);
+            // Bloodloss has no wound prototype, so the wound model raises it as unhandled.
+            // Surgery effects (and other direct sources) still expect it to be applied to the
+            // body's regular damage pool. Apply it without routing it back through wounds.
+            if (damagePiece.Key == BloodlossDamageType
+                && TryComp<DamageableComponent>(consciousness, out var damageable))
+            {
+                var bloodloss = new DamageSpecifier(Proto.Index<DamageTypePrototype>(BloodlossDamageType), damagePiece.Value);
+                _damageable.ApplyDamageToDamageable(
+                    (consciousness.Owner, damageable),
+                    bloodloss,
+                    consciousness.Comp.DamageContainer,
+                    null,
+                    false);
+                args.UnhandledDamage.Remove(damagePiece.Key);
+            }
         }
     }
 
@@ -693,6 +783,26 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         if (component.Identifier == NerveSystemIdentifier)
         {
+            foreach (var (otherNerveId, _) in Body.GetBodyOrgans(args.Body))
+            {
+                if (otherNerveId == uid || !HasComp<NerveSystemComponent>(otherNerveId))
+                    continue;
+
+                foreach (var key in consciousness.Modifiers.Keys
+                             .Where(key => key.Item1 == otherNerveId)
+                             .ToArray())
+                {
+                    RemoveConsciousnessModifier((args.Body, consciousness), key.Item1, key.Item2);
+                }
+
+                foreach (var key in consciousness.Multipliers.Keys
+                             .Where(key => key.Item1 == otherNerveId)
+                             .ToArray())
+                {
+                    RemoveConsciousnessMultiplier((args.Body, consciousness), key.Item1, key.Item2);
+                }
+            }
+
             var nerveSys = EnsureComp<NerveSystemComponent>(uid);
             EntityUid rootNerve;
             if (HasComp<BodyPartComponent>(args.Part))
@@ -703,9 +813,15 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
                 rootNerve = args.Part;
 
             nerveSys.RootNerve = rootNerve;
-            consciousness.NerveSystem = (uid, nerveSys);
+            Body.SetBodyNerveOrgan(args.Body, uid);
             Dirty(uid, nerveSys);
             Pain.RefreshNerveSystem(uid, args.Body);
+        }
+        else if (TryGetNerveSystem(args.Body, out var nerve)
+                 && Body.TryGetWoundableTargetByType(args.Body, BodyPartType.Head, null, out var head)
+                 && nerve.Value.Comp.RootNerve != head)
+        {
+            nerve.Value.Comp.RootNerve = head;
         }
 
         CheckRequiredParts((args.Body, consciousness));
@@ -724,6 +840,9 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
         consciousness.RequiredConsciousnessParts[component.Identifier] = (uid, value.Item2, true);
         CheckRequiredParts((args.OldBody, consciousness));
+
+        if (component.Identifier == NerveSystemIdentifier)
+            Body.ClearBodyNerveOrgan(args.OldBody, uid);
     }
 
     private void OnConsciousnessInit(Entity<ConsciousnessComponent> uid, ref ComponentInit args)
@@ -828,6 +947,10 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             if (consciousness.ForceDead || Timing.CurTime < consciousness.NextConsciousnessUpdate)
                 continue;
             consciousness.NextConsciousnessUpdate = Timing.CurTime + consciousness.ConsciousnessUpdateTime;
+
+            // Safety resync for wound removals that do not raise WoundChangedEvent (container cleanup,
+            // surgery, detachment). Normal damage/healing updates are event-driven.
+            UpdateWoundShock(ent);
 
             foreach (var modifier in
                      consciousness.Modifiers

@@ -17,7 +17,7 @@ public sealed partial class OrganRelationInitializerSystem : EntitySystem
         new()
         {
             {
-                "Torso",
+                "Chest",
                 ["Head", "ArmLeft", "ArmRight", "LegLeft", "LegRight", "Appendix", "Lungs", "Heart", "Stomach", "Liver", "Kidneys"]
             },
             { "Head", ["Brain", "Eyes", "Tongue", "Ears"] },
@@ -132,8 +132,8 @@ public sealed partial class OrganRelationInitializerSystem : EntitySystem
     public static readonly Dictionary<ProtoId<OrganCategoryPrototype>, ProtoId<OrganCategoryPrototype>> GraftParentCategories =
         new()
         {
-            { "ArachneAbdomen", "Torso" },
-            { "ArachneFront", "Torso" },
+            { "ArachneAbdomen", "Chest" },
+            { "ArachneFront", "Chest" },
             { "SpiderLegLeft1", "ArachneAbdomen" },
             { "SpiderLegLeft2", "ArachneAbdomen" },
             { "SpiderLegLeft3", "ArachneAbdomen" },

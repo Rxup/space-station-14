@@ -15,6 +15,14 @@
   parent: BaseItem
   components:
   - type: Organ
+    # start-backmen: organ-severity
+    # Nubody organs kept the default 15 integrity, but lost the human thresholds
+    # shared with the old BaseHumanOrgan prototypes.
+    integrityThresholds:
+      Normal: 15
+      Damaged: 1
+      Destroyed: 0
+    # end-backmen: organ-severity
 
 - type: entity
   id: OrganBaseOrganic
@@ -37,13 +45,15 @@
     - Meat
 
 - type: entity
-  parent: [OrganBase, OrganSurgeryTorso]
-  id: OrganBaseTorso
+  # start-backmen: chest-organ
+  parent: [OrganBase, OrganSurgeryChest]
+  id: OrganBaseChest
+  # end-backmen: chest-organ
   name: torso
   abstract: true
   components:
   - type: Organ
-    category: Torso
+    category: Chest # backmen: chest-organ
   - type: Sprite
     state: torso
   - type: VisualOrgan
@@ -258,6 +268,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Brain
+    intCap: 25
+    integrity: 25
+    integrityThresholds:
+      Normal: 25
+      Damaged: 1
+      Destroyed: 0
   - type: Sprite
     layers:
     - state: brain
@@ -320,9 +336,16 @@
   - type: GibbableOrgan
   - type: Organ
     category: Tongue
+    intCap: 10
+    integrity: 10
+    integrityThresholds:
+      Normal: 10
+      Damaged: 1
+      Destroyed: 0
   - type: Sprite
     layers:
     - state: tongue
+  - type: Tongue
 
 - type: entity
   parent: OrganBase
@@ -333,6 +356,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Appendix
+    intCap: 10
+    integrity: 10
+    integrityThresholds:
+      Normal: 10
+      Damaged: 1
+      Destroyed: 0
   - type: Sprite
     layers:
     - state: appendix
@@ -346,9 +375,16 @@
   - type: GibbableOrgan
   - type: Organ
     category: Ears
+    intCap: 12
+    integrity: 12
+    integrityThresholds:
+      Normal: 12
+      Damaged: 1
+      Destroyed: 0
   - type: Sprite
     layers:
     - state: ears
+  - type: Ears
 
 - type: entity
   parent: OrganBase
@@ -359,6 +395,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Lungs
+    intCap: 25
+    integrity: 25
+    integrityThresholds:
+      Normal: 25
+      Damaged: 1
+      Destroyed: 0
   - type: Lung
   - type: Metabolizer
     stages: [ Respiration ]
@@ -392,6 +434,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Heart
+    intCap: 25
+    integrity: 25
+    integrityThresholds:
+      Normal: 25
+      Damaged: 1
+      Destroyed: 0
   - type: Heart
   - type: Sprite
     layers:
@@ -409,6 +457,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Stomach
+    intCap: 20
+    integrity: 20
+    integrityThresholds:
+      Normal: 20
+      Damaged: 1
+      Destroyed: 0
   - type: Stomach
   - type: SolutionManager
     solutions:
@@ -441,6 +495,12 @@
   - type: GibbableOrgan
   - type: Organ
     category: Liver
+    intCap: 20
+    integrity: 20
+    integrityThresholds:
+      Normal: 20
+      Damaged: 1
+      Destroyed: 0
   - type: Liver
   - type: Sprite
     layers:
@@ -460,6 +520,7 @@
   - type: GibbableOrgan
   - type: Organ
     category: Kidneys
+  - type: Kidneys
   - type: Sprite
     layers:
       - state: kidney-l
@@ -490,7 +551,7 @@
       Female: head_f
 
 - type: entity
-  id: OrganBaseTorsoSexed
+  id: OrganBaseChestSexed # backmen: chest-organ
   abstract: true
   components:
   - type: Sprite

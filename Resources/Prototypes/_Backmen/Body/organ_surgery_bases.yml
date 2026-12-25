@@ -54,7 +54,7 @@
 
 - type: entity
   parent: [OrganSurgeryCapable, OrganRelationParent]
-  id: OrganSurgeryTorso
+  id: OrganSurgeryChest
   abstract: true
   components:
   - type: Woundable
@@ -118,7 +118,7 @@
       Loss: 0
     passiveTraumaChances:
       BoneDamage: 0.4
-      OrganDamage: 0.4
+      OrganDamage: 0.2
       Dismemberment: -0.2
       NerveDamage: 1
       VeinsDamage: 0

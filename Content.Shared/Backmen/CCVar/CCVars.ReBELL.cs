@@ -11,9 +11,10 @@ public sealed partial class CCVars
 
     /// <summary>
     /// How many times per second do we want to heal wounds.
+    /// Lowered from 0.5 to 0.125 so natural healing takes four times longer.
     /// </summary>
     public static readonly CVarDef<float> MedicalHealingTickrate =
-        CVarDef.Create("medical.heal_tickrate", 0.5f, CVar.SERVERONLY);
+        CVarDef.Create("medical.heal_tickrate", 0.125f, CVar.SERVERONLY);
 
     /// <summary>
     /// Deprecated: wound severity is no longer capped; kept for legacy server configs.
@@ -88,7 +89,7 @@ public sealed partial class CCVars
     /// The multiplier applied to the base paralyze time upon an infliction of organ trauma.
     /// </summary>
     public static readonly CVarDef<float> OrganTraumaSlowdownTimeMultiplier =
-        CVarDef.Create("traumas.organ_slowdown_time", 2f, CVar.SERVER | CVar.REPLICATED);
+        CVarDef.Create("traumas.organ_slowdown_time", 1f, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
     /// The slowdown applied to the walk speed upon an infliction of organ trauma

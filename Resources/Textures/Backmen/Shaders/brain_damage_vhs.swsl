@@ -1,0 +1,49 @@
+uniform sampler2D SCREEN_TEXTURE;
+uniform highp float intensity;
+uniform highp float motionScale;
+
+void fragment()
+{
+    highp vec2 uv = FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy;
+    highp float t = TIME * motionScale;
+
+    // VHS tracking bands: short horizontal tears that wander between frames.
+    highp float bandIndex = floor(uv.y * 48.0);
+    highp float bandTime = floor(t * 2.4);
+    highp float bandNoise = zRandom(vec2(bandIndex, bandTime + 13.0)).x;
+    highp float tear = step(0.88, bandNoise);
+    highp float tearOffset = (zRandom(vec2(bandIndex + 9.0, bandTime)).x - 0.5) * 0.035 * tear;
+
+    highp float rowIndex = floor(FRAGCOORD.y * 0.28);
+    highp float rowJitter = (zRandom(vec2(rowIndex, floor(t * 20.0))).x - 0.5) * 0.0018;
+
+    uv.x += (tearOffset + rowJitter) * intensity * motionScale;
+    uv.x = clamp(uv.x, 0.0, 1.0);
+    uv.y = clamp(uv.y, 0.0, 1.0);
+
+    // Chromatic split is the most readable part of the broken-signal look.
+    highp float split = (0.001 + 0.0035 * tear + 0.0008 * intensity) * intensity * (0.4 + 0.6 * motionScale);
+    highp vec4 center = zTextureSpec(SCREEN_TEXTURE, uv);
+    highp vec2 redUv = uv + vec2(split, 0.0);
+    highp vec2 blueUv = uv - vec2(split, 0.0);
+    redUv.x = clamp(redUv.x, 0.0, 1.0);
+    blueUv.x = clamp(blueUv.x, 0.0, 1.0);
+    highp vec4 red = zTextureSpec(SCREEN_TEXTURE, redUv);
+    highp vec4 blue = zTextureSpec(SCREEN_TEXTURE, blueUv);
+    highp vec3 color = vec3(red.r, center.g, blue.b);
+
+    highp float scanline = 0.94 + 0.06 * sin(FRAGCOORD.y * 1.55 + t * 4.0);
+    color *= mix(1.0, scanline, intensity * 0.8);
+
+    highp vec3 rainbow = vec3(
+        0.5 + 0.5 * sin(uv.y * 18.0 + t * 2.3),
+        0.5 + 0.5 * sin(uv.y * 18.0 + t * 2.3 + 2.094),
+        0.5 + 0.5 * sin(uv.y * 18.0 + t * 2.3 + 4.188));
+    color += (rainbow - 0.5) * 0.08 * intensity * (0.4 + 0.6 * motionScale);
+
+    highp float grain = zRandom(FRAGCOORD.xy * SCREEN_PIXEL_SIZE.xy * 20.0 + vec2(t * 3.0, t * 7.0)).x;
+    color += (grain - 0.5) * 0.07 * intensity;
+
+    color = mix(color, color * 1.15, tear * intensity * motionScale);
+    COLOR = vec4(clamp(color, 0.0, 1.0), center.a);
+}

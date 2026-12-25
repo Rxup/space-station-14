@@ -1,7 +1,9 @@
 ent-BasePart = body part
     .desc = { ent-BaseItem.desc }
-ent-BaseTorso = torso
+# start-backmen: chest-organ
+ent-BaseChest = chest
     .desc = { ent-BasePart.desc }
+# end-backmen: chest-organ
 ent-BaseHead = head
     .desc = { ent-BasePart.desc }
 ent-BaseLeftArm = left arm

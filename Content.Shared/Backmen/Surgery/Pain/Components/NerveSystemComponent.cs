@@ -1,4 +1,4 @@
-﻿using Content.Shared.FixedPoint;
+using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
@@ -79,10 +79,18 @@ public sealed partial class NerveSystemComponent : Component
     public TimeSpan NextPainScream;
 
     [DataField("painShockStun")]
-    public TimeSpan PainShockCritDuration = TimeSpan.FromSeconds(7f);
+    public TimeSpan PainShockCritDuration = TimeSpan.FromSeconds(3.5f);
 
     [DataField("organDamageStun")]
-    public TimeSpan OrganDamageStunTime = TimeSpan.FromSeconds(12f);
+    public TimeSpan OrganDamageStunTime = TimeSpan.FromSeconds(2f);
+
+    /// <summary>
+    /// After a pain-shock episode, smaller pain spikes must not immediately knock the mob down again.
+    /// </summary>
+    [DataField("painShockCooldown")]
+    public TimeSpan PainShockCooldown = TimeSpan.FromSeconds(10f);
+
+    public TimeSpan PainShockCooldownEnd;
 
     #region Sounds
 
@@ -301,14 +309,14 @@ public sealed partial class NerveSystemComponent : Component
     [DataField("reflexThresholds"), ViewVariables(VVAccess.ReadOnly)]
     public Dictionary<PainReflexType, FixedPoint2> PainThresholds = new()
     {
-        { PainReflexType.PainGrunt, 1.8 },
-        { PainReflexType.PainFlinch, 7.2 },
-        { PainReflexType.Agony, 27 },
+        { PainReflexType.PainGrunt, 2.5 },
+        { PainReflexType.PainFlinch, 10 },
+        { PainReflexType.Agony, 35 },
         // Just having 'PainFlinch' is lame, people scream for a few seconds before passing out / getting pain shocked, so I added agony.
         // A lot of screams (individual pain screams poll), for the funnies.
-        { PainReflexType.PainShock, 52 },
+        { PainReflexType.PainShock, 80 },
         // usually appears after an explosion. or some ultra big damage output thing, you might survive, and most importantly, you will fall down in pain.
         // :troll:
-        { PainReflexType.PainShockAndAgony, 80 },
+        { PainReflexType.PainShockAndAgony, 120 },
     };
 }
