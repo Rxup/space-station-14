@@ -64,14 +64,14 @@ public sealed class ArmorCoverageTest : GameTest
 
             Assert.That(headArmored, Is.EqualTo(FixedPoint2.New(10)),
                 "Chest-only armor must not reduce head damage.");
-            Assert.That(chestArmored, Is.EqualTo(FixedPoint2.New(6.39)),
-                "Chest armor should apply its boosted blunt coefficient (0.64) to chest hits.");
-            Assert.That(unspecifiedArmored, Is.EqualTo(FixedPoint2.New(6.39)),
+            Assert.That(chestArmored, Is.EqualTo(FixedPoint2.New(4.6)),
+                "Chest armor should apply its boosted blunt coefficient (0.46) to chest hits.");
+            Assert.That(unspecifiedArmored, Is.EqualTo(FixedPoint2.New(4.6)),
                 "Hits without targetPart must still stack armor before wound routing.");
 
-            Assert.That(woundSys.GetBodySeverityPoint(chestArmoredHuman), Is.EqualTo(FixedPoint2.New(6.39)),
+            Assert.That(woundSys.GetBodySeverityPoint(chestArmoredHuman), Is.EqualTo(FixedPoint2.New(4.6)),
                 "Wound severity on consciousness mobs must reflect armor-reduced damage.");
-            Assert.That(woundSys.GetBodySeverityPoint(unspecifiedArmoredHuman), Is.EqualTo(FixedPoint2.New(6.39)),
+            Assert.That(woundSys.GetBodySeverityPoint(unspecifiedArmoredHuman), Is.EqualTo(FixedPoint2.New(4.6)),
                 "Wound severity must reflect armor even when hit location is chosen during routing.");
         });
     }
@@ -83,11 +83,11 @@ public sealed class ArmorCoverageTest : GameTest
         {
             Assert.Multiple(() =>
             {
-                Assert.That(ArmorBalance.GetEffectiveCoefficient(0.7f), Is.EqualTo(0.64f).Within(0.0001f),
-                    "Armor should have 20% more protection margin.");
+                Assert.That(ArmorBalance.GetEffectiveCoefficient(0.7f), Is.EqualTo(0.46f).Within(0.0001f),
+                    "Armor should have another 1.5x protection boost on incoming damage.");
                 Assert.That((float) ArmorBalance.GetEffectiveTraumaDeduction(FixedPoint2.New(0.21f)),
-                    Is.EqualTo(0.25f).Within(0.001f),
-                    "Armor trauma deduction should be increased by 20%.");
+                    Is.EqualTo(0.5f).Within(0.001f),
+                    "Armor trauma/pain deduction should be increased by 2x.");
             });
 
             AssertGunshotOrganChance("Piercing", 0.24f);
