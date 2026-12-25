@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text;
+using Content.Shared.Backmen.Armor;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Clothing.Components;

@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Armor;
+using Content.Shared.Backmen.Armor;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;

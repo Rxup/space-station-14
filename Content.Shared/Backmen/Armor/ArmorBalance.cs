@@ -2,7 +2,7 @@ using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 
-namespace Content.Shared.Armor;
+namespace Content.Shared.Backmen.Armor;
 
 /// <summary>
 /// Shared armor balance tuning. The effective protection is increased by a global
