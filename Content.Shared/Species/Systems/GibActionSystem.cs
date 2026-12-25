@@ -44,6 +44,7 @@ public sealed partial class GibActionSystem : EntitySystem
             }
         }
 
+        // start-backmen: gib-action
         // If they aren't given the action, remove it. Clearing ActionEntity is important:
         // MobState transitions can happen several times during a single damage/revive pass,
         // and calling RemoveAction again with the already-orphaned action logs an error.
@@ -53,6 +54,7 @@ public sealed partial class GibActionSystem : EntitySystem
             comp.ActionEntity = null;
             Dirty(uid, comp);
         }
+        // end-backmen: gib-action
     }
 
     private void OnGibAction(EntityUid uid, GibActionComponent comp, GibActionEvent args)

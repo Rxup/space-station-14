@@ -1,10 +1,14 @@
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
+// start-backmen: death-recap
 using Content.Shared.Backmen.Targeting;
+// end-backmen: death-recap
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+// start-backmen: death-recap
 using Robust.Shared.Serialization;
+// end-backmen: death-recap
 
 namespace Content.Shared.GhostTypes;
 
@@ -33,6 +37,7 @@ public sealed partial class LastBodyDamageComponent : Component
     [DataField, AutoNetworkedField]
     public ProtoId<SpecialCauseOfDeathPrototype>? SpecialCauseOfDeath = null;
 
+    // start-backmen: death-recap
     /// <summary>
     /// Last individual hits that landed on the body, oldest first.
     /// Filled from body-routed <see cref="Damage.Systems.DamageDealtEvent"/>s by the server death recap system,
@@ -60,8 +65,10 @@ public sealed partial class LastBodyDamageComponent : Component
     /// </summary>
     [DataField, AutoNetworkedField]
     public float? DeathTime = null;
+    // end-backmen: death-recap
 }
 
+// start-backmen: death-recap
 /// <summary>
 /// One recorded hit shown in the death recap.
 /// </summary>
@@ -117,6 +124,7 @@ public enum DeathRecapCause : byte
     VitalOrgan,
     Explosion,
 }
+// end-backmen: death-recap
 
 /// <summary>
 /// Prototype for special causes of death (such as "Explosion")

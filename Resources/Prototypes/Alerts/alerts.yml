@@ -197,6 +197,7 @@
   name: alerts-dead-name
   description: alerts-dead-desc
 
+# start-backmen: pain-shock-alert
 - type: alert
   id: HumanPainShock
   category: Health
@@ -205,6 +206,7 @@
     state: critical
   name: alerts-pain-shock-name
   description: alerts-pain-shock-desc
+# end-backmen: pain-shock-alert
 
 - type: alert
   id: HumanHealth

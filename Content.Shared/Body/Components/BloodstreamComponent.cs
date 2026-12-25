@@ -37,6 +37,7 @@ public sealed partial class BloodstreamComponent : Component
     [DataField, AutoNetworkedField]
     public TimeSpan UpdateInterval = TimeSpan.FromSeconds(3);
 
+    // start-backmen: bloodloss-threshold
     /// <summary>
     ///     Blood level, as a fraction of the reference volume, at which blood loss
     ///     fully suppresses consciousness for consciousness-based entities.
@@ -44,6 +45,7 @@ public sealed partial class BloodstreamComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public FixedPoint2 LethalBloodlossThreshold = 0.50;
+    // end-backmen: bloodloss-threshold
 
     /// <summary>
     /// Multiplier applied to <see cref="UpdateInterval"/> for adjusting based on metabolic rate multiplier.

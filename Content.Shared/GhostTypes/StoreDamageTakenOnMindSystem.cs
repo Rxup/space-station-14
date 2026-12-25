@@ -1,3 +1,4 @@
+// start-backmen: death-recap
 using System.Linq;
 using System.Text;
 using Content.Shared.Backmen.Body;
@@ -10,6 +11,7 @@ using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
+// end-backmen: death-recap
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -20,7 +22,9 @@ using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs;
 using Robust.Shared.Prototypes;
+// start-backmen: death-recap
 using Robust.Shared.Timing;
+// end-backmen: death-recap
 
 namespace Content.Shared.GhostTypes;
 
@@ -28,6 +32,7 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    // start-backmen: death-recap
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedBloodstreamSystem _bloodstream = default!;
     [Dependency] private BkmBodySharedSystem _body = default!;
@@ -45,6 +50,7 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
     private const string BloodlossIdentifier = "Bloodloss";
     private const string DeathThresholdIdentifier = "DeathThreshold";
     private const string ExplosionCause = "Explosion";
+    // end-backmen: death-recap
 
     public override void Initialize()
     {
@@ -59,7 +65,9 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
     private void SaveBodyOnGib(Entity<StoreDamageTakenOnMindComponent> ent, ref DestructionEventArgs args)
     {
         SaveBody(ent.Owner);
+        // start-backmen: death-recap
         SaveDeathCause(ent.Owner);
+        // end-backmen: death-recap
     }
 
     /// <summary>
@@ -67,6 +75,7 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
     /// </summary>
     private void SaveBodyOnThreshold(Entity<StoreDamageTakenOnMindComponent> ent, ref MobStateChangedEvent args)
     {
+        // start-backmen: death-recap
         if (args.NewMobState == MobState.Dead)
         {
             SaveBody(ent.Owner);
@@ -81,11 +90,14 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
             ClearRecap(ent.Owner);
 
         SaveBody(ent.Owner);
+        // end-backmen: death-recap
     }
 
     private void DeathByExplosion(Entity<StoreDamageTakenOnMindComponent> ent, ref BeforeExplodeEvent args)
     {
+        // start-backmen: death-recap
         SaveSpecialCauseOfDeath(ent, ExplosionCause);
+        // end-backmen: death-recap
     }
 
     /// <summary>
@@ -143,6 +155,7 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
         Dirty(mindContainer.Mind.Value, storedDamage);
     }
 
+    // start-backmen: death-recap
     /// <summary>
     /// Classifies the death from the state of the body at the moment of death, then stores it on the mind.
     /// This never touches the pre-existing ghost sprite fields.
@@ -392,3 +405,4 @@ public sealed partial class StoreDamageTakenOnMindSystem : EntitySystem
         };
     }
 }
+// end-backmen: death-recap

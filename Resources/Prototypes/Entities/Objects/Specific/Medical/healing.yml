@@ -228,7 +228,9 @@
     damage:
       types:
         Bloodloss: -0.5 #lowers bloodloss damage
+    # start-backmen: blood-level
     modifyBloodLevel: 50 #restores about 8% blood per use on standard humanoids (600u reference).
+    # end-backmen: blood-level
     healingBeginSound:
       path: "/Audio/Items/Medical/brutepack_begin.ogg"
       params:
@@ -260,6 +262,7 @@
   name: tourniquet
   description: Stops bleeding! Hopefully.
   components:
+    # start-backmen: tourniquet
     - type: Tourniquet
       blockedBodyParts:
       - Head
@@ -269,6 +272,7 @@
         path: "/Audio/Items/Medical/brutepack_begin.ogg"
       putOffSound:
         path: "/Audio/Items/Medical/brutepack_end.ogg"
+    # end-backmen: tourniquet
     - type: Tag
       tags:
         - SecBeltEquip
