@@ -124,10 +124,25 @@ public sealed partial class MobShadowOverlay : Overlay
 
         ZIndex = 10;
 
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadowsEnabled, value => MobShadowsEnabled = value, true);
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadows, value => MobShadowStrength = Math.Clamp(value, 0f, 1f), true);
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, value => MobShadowTurnSpeed = MathF.Max(0.01f, value), true);
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, value => MobShadowSources = Math.Clamp(value, 1, 4), true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowsEnabled, OnMobShadowsEnabledChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadows, OnMobShadowStrengthChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, OnMobShadowTurnSpeedChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, OnMobShadowSourcesChanged, true);
+    }
+
+    private void OnMobShadowsEnabledChanged(bool value) => MobShadowsEnabled = value;
+    private void OnMobShadowStrengthChanged(float value) => MobShadowStrength = Math.Clamp(value, 0f, 1f);
+    private void OnMobShadowTurnSpeedChanged(float value) => MobShadowTurnSpeed = MathF.Max(0.01f, value);
+    private void OnMobShadowSourcesChanged(int value) => MobShadowSources = Math.Clamp(value, 1, 4);
+
+    protected override void DisposeBehavior()
+    {
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowsEnabled, OnMobShadowsEnabledChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadows, OnMobShadowStrengthChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowTurnSpeed, OnMobShadowTurnSpeedChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowSources, OnMobShadowSourcesChanged);
+
+        base.DisposeBehavior();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
