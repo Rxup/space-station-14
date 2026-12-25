@@ -91,6 +91,24 @@ public sealed class EarsChatTest : GameTest
 
         await Server.WaitPost(() =>
         {
+            Server.ResolveDependency<IChatManager>().ChatMessageToAll(
+                ChatChannel.Radio,
+                "announcement must not reach deaf ears",
+                "announcement must not reach deaf ears",
+                default,
+                false,
+                false);
+        });
+
+        await Pair.RunTicksSync(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(controller!.History.Skip(historyCount).Any(msg => msg.Msg.Message.Contains("announcement must not reach deaf ears")), Is.False,
+                "Radio announcements must not reach a listener without ears.");
+        });
+
+        await Server.WaitPost(() =>
+        {
             Server.EntMan.System<ChatSystem>().TrySendInGameICMessage(
                 source, "emote must still be seen", InGameICChatType.Emote, ChatTransmitRange.Normal, hideLog: true);
         });
@@ -122,6 +140,24 @@ public sealed class EarsChatTest : GameTest
         {
             Assert.That(controller!.History.Skip(historyCount).Any(msg => msg.Msg.Message.Contains("Hearing restored")), Is.True,
                 "Local speech must arrive again after the ears are inserted.");
+        });
+
+        await Server.WaitPost(() =>
+        {
+            Server.ResolveDependency<IChatManager>().ChatMessageToAll(
+                ChatChannel.Radio,
+                "announcement must reach restored ears",
+                "announcement must reach restored ears",
+                default,
+                false,
+                false);
+        });
+
+        await Pair.RunTicksSync(5);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(controller!.History.Skip(historyCount).Any(msg => msg.Msg.Message.Contains("announcement must reach restored ears")), Is.True,
+                "Radio announcements must arrive after the ears are restored.");
         });
 
         await Server.WaitPost(() => Server.PlayerMan.SetAttachedEntity(ServerSession!, null));

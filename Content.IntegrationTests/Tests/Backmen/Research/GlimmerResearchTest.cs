@@ -11,6 +11,7 @@ using Content.Shared.Backmen.Psionics.Glimmer;
 using Content.Shared.Backmen.Research;
 using Content.Shared.Atmos;
 using Content.Shared.Examine;
+using Content.Shared.Interaction;
 using Content.Shared.Research.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
@@ -33,11 +34,12 @@ public sealed class GlimmerResearchTest : GameTest
     };
 
     [Test]
-    public async Task Defaults_DisableGlimmerAndReduceResearchGain()
+    public async Task Defaults_EnablePsionicsAndReduceResearchGain()
     {
         var cfg = Server.ResolveDependency<IConfigurationManager>();
 
-        Assert.That(cfg.GetCVar(CCVars.GlimmerEnabled), Is.False);
+        Assert.That(cfg.GetCVar(CCVars.GlimmerEnabled), Is.True);
+        Assert.That(cfg.GetCVar(CCVars.PsionicRollsEnabled), Is.True);
         Assert.That(cfg.GetCVar(CCVars.ResearchPointsMultiplier), Is.EqualTo(0.4f).Within(0.0001f));
     }
 
@@ -138,6 +140,39 @@ public sealed class GlimmerResearchTest : GameTest
             research.ModifyServerPoints(server, -25);
             Assert.That(entMan.GetComponent<ResearchServerComponent>(server).Points, Is.EqualTo(15),
                 "Spending research points must not be scaled.");
+        });
+    }
+
+    [Test]
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.ResearchPointsMultiplier), 0f)]
+    public async Task ResearchDisk_IsNotConsumedWhenMultiplierIsZero()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid disk = default;
+        EntityUid server = default;
+        EntityUid user = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            disk = entMan.SpawnAtPosition("ResearchDisk", map.GridCoords);
+            server = entMan.SpawnAtPosition(ResearchServer, map.GridCoords);
+            user = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+
+            var ev = new AfterInteractEvent(
+                user,
+                disk,
+                server,
+                entMan.GetComponent<TransformComponent>(disk).Coordinates,
+                true);
+            entMan.EventBus.RaiseLocalEvent(disk, ev);
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.EntityExists(disk), Is.True,
+                "A research disk must not be consumed when it grants zero points.");
         });
     }
 

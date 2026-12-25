@@ -1,5 +1,7 @@
 using Content.Server.Administration.Logs;
+// start-backmen: hearing
 using Content.Server.Backmen.Body.Systems;
+// end-backmen: hearing
 using Content.Server.Backmen.Language;
 using Content.Server.Chat.Systems;
 using Content.Server.Power.Components;
@@ -31,7 +33,9 @@ public sealed partial class RadioSystem : EntitySystem
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private LanguageSystem _language = default!;
+    // start-backmen: hearing
     [Dependency] private EarsSystem _ears = default!;
+    // end-backmen: hearing
 
     // set used to prevent radio feedback loops.
     private readonly HashSet<string> _messages = new();
@@ -58,8 +62,10 @@ public sealed partial class RadioSystem : EntitySystem
 
     private void OnIntrinsicReceive(EntityUid uid, IntrinsicRadioReceiverComponent component, ref RadioReceiveEvent args)
     {
+        // start-backmen: hearing
         if (uid != args.MessageSource && !_ears.CanHear(uid))
             return;
+        // end-backmen: hearing
 
         if (TryComp(uid, out ActorComponent? actor))
         {

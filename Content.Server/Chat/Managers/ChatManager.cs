@@ -4,7 +4,9 @@ using System.Runtime.InteropServices;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Administration.Systems;
+// start-backmen: hearing
 using Content.Server.Backmen.Body.Systems;
+// end-backmen: hearing
 using Content.Server.Discord.DiscordLink;
 using Content.Server.Players.RateLimiting;
 using Content.Server.Preferences.Managers;
@@ -344,8 +346,10 @@ internal sealed partial class ChatManager : IChatManager
 
     public void ChatMessageToOne(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, INetChannel client, Color? colorOverride = null, bool recordReplay = false, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
     {
+        // start-backmen: hearing
         if (!CanHear(channel, client, source))
             return;
+        // end-backmen: hearing
 
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
@@ -369,8 +373,10 @@ internal sealed partial class ChatManager : IChatManager
 
     public void ChatMessageToMany(ChatChannel channel, string message, string wrappedMessage, EntityUid source, bool hideChat, bool recordReplay, List<INetChannel> clients, Color? colorOverride = null, string? audioPath = null, float audioVolume = 0, NetUserId? author = null)
     {
+        // start-backmen: hearing
         if ((channel & (ChatChannel.Local | ChatChannel.Whisper | ChatChannel.Radio)) != 0)
             clients = clients.Where(client => CanHear(channel, client, source)).ToList();
+        // end-backmen: hearing
 
         var user = author == null ? null : EnsurePlayer(author);
         var netSource = _entityManager.GetNetEntity(source);
@@ -411,7 +417,23 @@ internal sealed partial class ChatManager : IChatManager
         user?.AddEntity(netSource);
 
         var msg = new ChatMessage(channel, message, wrappedMessage, netSource, user?.Key, hideChat, colorOverride, audioPath, audioVolume);
-        _netManager.ServerSendToAll(new MsgChatMessage() { Message = msg });
+        // start-backmen: hearing-chat
+        if ((channel & (ChatChannel.Local | ChatChannel.Whisper | ChatChannel.Radio)) != 0)
+        {
+            var clients = new List<INetChannel>();
+            foreach (var session in _player.Sessions)
+            {
+                if (session.Channel is { } client && CanHear(channel, client, source))
+                    clients.Add(client);
+            }
+
+            _netManager.ServerSendToMany(new MsgChatMessage() { Message = msg }, clients);
+        }
+        else
+        {
+            _netManager.ServerSendToAll(new MsgChatMessage() { Message = msg });
+        }
+        // end-backmen: hearing-chat
 
         if (!recordReplay)
             return;
@@ -444,6 +466,7 @@ internal sealed partial class ChatManager : IChatManager
         return isOverLength;
     }
 
+    // start-backmen: hearing
     /// <summary>
     /// Whether a recipient can receive a message delivered through hearing. This catches
     /// direct deliveries (radio headsets, announcements, prayer messages) that bypass
@@ -461,6 +484,7 @@ internal sealed partial class ChatManager : IChatManager
 
         return _entityManager.System<EarsSystem>().CanHear(listener);
     }
+    // end-backmen: hearing
 
     #endregion
 }

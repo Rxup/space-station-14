@@ -29,9 +29,12 @@ namespace Content.Server.Research.Disk
                 return;
 
             _research.ModifyServerPoints(args.Target.Value, component.Points, server);
+            // start-backmen: research-multiplier
             var gained = _research.ApplyResearchPointGainMultiplier(component.Points);
             _popupSystem.PopupEntity(Loc.GetString("research-disk-inserted", ("points", gained)), args.Target.Value, args.User);
-            QueueDel(uid);
+            if (gained > 0)
+                QueueDel(uid);
+            // end-backmen: research-multiplier
             args.Handled = true;
         }
 

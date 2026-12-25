@@ -176,8 +176,9 @@ public sealed class SurgeryMechanicsTest : GameTest
                         ? partOrgan.Body?.Id.ToString() ?? "null"
                         : "none";
                     var patientDead = Server.EntMan.System<MobStateSystem>().IsDead(setup.Patient);
+                    var patientDown = Server.EntMan.System<StandingStateSystem>().IsDown(setup.Patient);
                     diag = $"CanPerformStep={can} reason={reason} popup={popup} surgeryValid={!validEv.Cancelled} " +
-                           $"partAlive={partAlive} partOrganBody={organBody} patientDead={patientDead}";
+                           $"partAlive={partAlive} partOrganBody={organBody} patientDead={patientDead} patientDown={patientDown}";
                 });
             }
 
@@ -332,8 +333,8 @@ public sealed class SurgeryMechanicsTest : GameTest
                 Is.True,
                 "Donor heart should be installed after SurgeryInsertHeart.");
             Assert.That(entMan.GetComponent<PerishableComponent>(setup.Patient).RotAccumulator,
-                Is.LessThan(TimeSpan.FromMinutes(1)),
-                "SurgerySpecialDamageChangeEffect should clear Rot on successful donor heart insertion.");
+                Is.EqualTo(TimeSpan.Zero),
+                "SurgerySpecialDamageChangeEffect should clear Rot and clamp the accumulator at zero.");
         });
 
         await RunSurgery(setup, CloseIncision);
@@ -345,6 +346,33 @@ public sealed class SurgeryMechanicsTest : GameTest
             Assert.That(entMan.HasComponent<SkinRetractedComponent>(setup.Chest), Is.False);
             Assert.That(entMan.HasComponent<RibcageSawedComponent>(setup.Chest), Is.False);
             Assert.That(entMan.HasComponent<RibcageOpenComponent>(setup.Chest), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task ReduceRotAccumulator_ClampsExcessAtZero()
+    {
+        var map = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var rot = entMan.System<RottingSystem>();
+            var living = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var rotting = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            entMan.EnsureComponent<RottingComponent>(rotting);
+
+            rot.AddAccumulator(living, TimeSpan.FromMinutes(3));
+            rot.AddAccumulator(rotting, TimeSpan.FromMinutes(3));
+            rot.ReduceAccumulator(living, TimeSpan.FromDays(100));
+            rot.ReduceAccumulator(rotting, TimeSpan.FromDays(100));
+
+            Assert.That(entMan.GetComponent<PerishableComponent>(living).RotAccumulator,
+                Is.EqualTo(TimeSpan.Zero),
+                "Reducing rot without a RottingComponent must clamp the accumulator at zero.");
+            Assert.That(entMan.GetComponent<PerishableComponent>(rotting).RotAccumulator,
+                Is.EqualTo(TimeSpan.Zero),
+                "Reducing rot while removing RottingComponent must clamp the accumulator at zero.");
         });
     }
 
@@ -721,6 +749,75 @@ public sealed class SurgeryMechanicsTest : GameTest
                 Is.True,
                 "PreviousStepsComplete must stay true after SurgeryPain expires.");
             Assert.That(surgerySys.IsStepComplete(setup.Patient, setup.Chest, retractStep, surgeryEnt), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task LobotomyAndMendBrain_ThroughRealDoAfter_ChangeOrganIntegrity()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map, "Drill");
+        var lobotomy = new EntProtoId("SurgeryLobotomize");
+        var mendBrain = new EntProtoId("SurgeryMendBrainTissue");
+        var lobotomyStep = new EntProtoId("SurgeryStepLobotomize");
+        var mendBrainStep = new EntProtoId("SurgeryStepMendBrainTissue");
+        var surgerySys = Server.EntMan.System<SurgerySystem>();
+        EntityUid head = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.System<BkmBodySharedSystem>().TryGetWoundableTargetByType(
+                    setup.Patient, BodyPartType.Head, null, out head),
+                Is.True,
+                "Patient should have a head target.");
+        });
+
+        await RunSurgery(setup, OpenIncision, head);
+        await RunSurgery(setup, lobotomy, head);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.System<BodySystem>().TryGetOrganByCategory(
+                    setup.Patient, "Brain", out var brain),
+                Is.True);
+            Assert.That(brain.Comp.OrganIntegrity, Is.EqualTo(brain.Comp.IntegrityCap - FixedPoint2.New(10)),
+                "Lobotomy through the real DoAfter path must damage the brain by 10 integrity.");
+
+            var surgeryEnt = surgerySys.GetSingleton(lobotomy)!.Value;
+            Assert.That(surgerySys.IsStepComplete(setup.Patient, head, lobotomyStep, surgeryEnt), Is.True,
+                "Lobotomy step must complete after the DoAfter applied its organ damage.");
+        });
+
+        await RunSurgery(setup, mendBrain, head);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.System<BodySystem>().TryGetOrganByCategory(
+                    setup.Patient, "Brain", out var brain),
+                Is.True);
+            Assert.That(brain.Comp.OrganIntegrity, Is.EqualTo(brain.Comp.IntegrityCap),
+                "Mend brain tissue through the real DoAfter path must restore brain integrity.");
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient, head, mendBrainStep, surgerySys.GetSingleton(mendBrain)!.Value),
+                Is.True,
+                "Mend brain tissue should complete after restoring integrity.");
+
+            var nerveEnt = Server.EntMan.System<ConsciousnessSystem>().GetNerveSystem(setup.Patient);
+            Assert.That(nerveEnt, Is.Not.Null);
+            Assert.That(Server.EntMan.System<ServerPainSystem>().TryRemovePainModifier(
+                    nerveEnt!.Value,
+                    head,
+                    "SurgeryPain"),
+                Is.True,
+                "Mend brain tissue should have added SurgeryPain.");
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient, head, mendBrainStep, surgerySys.GetSingleton(mendBrain)!.Value),
+                Is.True,
+                "The temporary SurgeryPain expiry must not reopen the completed mend step.");
+            Assert.That(surgerySys.IsStepComplete(
+                    setup.Patient, head, lobotomyStep, surgerySys.GetSingleton(lobotomy)!.Value),
+                Is.False,
+                "After the brain heals, a new lobotomy must be required again.");
         });
     }
 

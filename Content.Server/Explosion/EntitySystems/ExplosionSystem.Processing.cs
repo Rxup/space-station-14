@@ -497,6 +497,7 @@ public sealed partial class ExplosionSystem
                     var prioritisedParts = bodyParts.Take(prioritisedCount).ToList();
                     var remainingParts = bodyParts.Skip(prioritisedCount).ToList();
 
+                    // start-backmen: explosion-damage-conservation
                     // Keep priority weighting, but conserve the total damage. Giving each priority
                     // part D/3 and every other part D/N dealt D * (2 - 3/N) overall (1.7D for a
                     // ten-part human), which made fragmentation/explosions far more lethal than
@@ -513,6 +514,7 @@ public sealed partial class ExplosionSystem
                     {
                         _damageableSystem.TryChangeDamage(part, damage / weightSum, ignoreResistances: true, ignoreGlobalModifiers: true);
                     }
+                    // end-backmen: explosion-damage-conservation
                 }
                 else
                 {

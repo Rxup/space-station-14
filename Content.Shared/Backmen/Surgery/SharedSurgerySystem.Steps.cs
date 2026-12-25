@@ -1254,24 +1254,27 @@ public abstract partial class SharedSurgerySystem
             || !_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
-        // SurgeryPain is temporary. Once it expires, rely on the step's persistent
-        // state instead of reopening an already completed step.
-        if (_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
-            return;
-
         if (HasPersistentSurgeryStepState(ent.Owner))
             return;
 
-        if (TryComp<SurgeryOrganDamageEffectComponent>(ent.Owner, out var organDamage)
-            && IsSurgeryOrganDamageStepComplete(args.Body, organDamage))
+        // Organ-damage steps depend on the resulting organ state. A shared SurgeryPain
+        // modifier may belong to another step and must not mark them complete.
+        if (TryComp<SurgeryOrganDamageEffectComponent>(ent.Owner, out var organDamage))
+        {
+            if (!IsSurgeryOrganDamageStepComplete(args.Body, organDamage))
+                args.Cancelled = true;
+            return;
+        }
+
+        if (_pain.TryGetPainModifier(nerveSys.Value.Owner, args.Part, "SurgeryPain", out _, nerveSys))
             return;
 
         args.Cancelled = true;
     }
 
     /// <summary>
-    /// Steps with a persistent marker can be checked by their own completion handlers
-    /// after the temporary surgical pain modifier has expired.
+    /// Steps with a persistent marker are checked by their own completion handlers
+    /// instead of relying on the temporary surgical pain modifier.
     /// </summary>
     private bool HasPersistentSurgeryStepState(EntityUid step)
     {

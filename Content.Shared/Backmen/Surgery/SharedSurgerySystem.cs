@@ -147,11 +147,13 @@ public abstract partial class SharedSurgerySystem : EntitySystem
 
         // Damage-change effects were previously handled directly on SurgeryStepEvent. They were moved off it
         // so failed/consumable organ insertions would not apply their effects; OnAddOrganStep raises the event
-        // itself for those. Every other step still has to dispatch it once the step has actually completed.
+        // itself for those. Organ damage also dispatches after the step even though its completion is based on
+        // the resulting organ state. Every other step has to dispatch only once it has actually completed.
+        var damageChangeStep = HasComp<SurgeryDamageChangeEffectComponent>(step)
+            || HasComp<SurgerySpecialDamageChangeEffectComponent>(step);
         if (!HasComp<SurgeryAddOrganStepComponent>(step)
-            && (HasComp<SurgeryDamageChangeEffectComponent>(step)
-                || HasComp<SurgerySpecialDamageChangeEffectComponent>(step))
-            && IsStepComplete(ent, part, args.Step, surgery))
+            && (HasComp<SurgeryOrganDamageEffectComponent>(step)
+                || (damageChangeStep && IsStepComplete(ent, part, args.Step, surgery))))
         {
             var damageEv = new SurgeryStepDamageChangeEvent(args.User, ent, part, step);
             RaiseLocalEvent(step, ref damageEv);

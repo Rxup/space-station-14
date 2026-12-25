@@ -5,6 +5,7 @@ using Content.Server.Temperature.Components;
 using Content.Shared.Construction;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.EntitySystems;
+using Content.Shared.Construction.Prototypes; // backmen: surgery-guide
 using Content.Shared.Construction.Steps;
 using Content.Shared.DoAfter;
 using Content.Shared.Interaction;
@@ -71,7 +72,8 @@ namespace Content.Server.Construction
 
                 // If the current edge did not accept the interaction at its first step, fall back to the node.
                 // This allows switching to another edge (e.g. a different surgery procedure) without losing the interaction.
-                if (result is HandleResult.False && construction.StepIndex == 0)
+                if (result is HandleResult.False && construction.StepIndex == 0
+                    && IsNodeToNodeGraph(construction.Graph))
                 {
                     if (!validation)
                         construction.EdgeIndex = null;
@@ -86,6 +88,19 @@ namespace Content.Server.Construction
             // If we're not on an edge, let the node handle or validate the interaction.
             return HandleNode(uid, ev, node, validation, construction);
         }
+
+        // start-backmen: surgery-guide
+        private bool IsNodeToNodeGraph(string graphId)
+        {
+            foreach (var prototype in ProtoMan.EnumeratePrototypes<ConstructionPrototype>())
+            {
+                if (prototype.Graph == graphId && prototype.Type == ConstructionType.NodeToNode)
+                    return true;
+            }
+
+            return false;
+        }
+        // end-backmen: surgery-guide
 
         /// <summary>
         ///     Takes in an entity, a <see cref="ConstructionGraphNode"/> and an object event, and handles any

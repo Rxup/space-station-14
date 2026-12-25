@@ -51,7 +51,9 @@ public sealed partial class ResearchSystem
 
         if (!CanRun(uid))
             return;
+        // start-backmen: research-multiplier
         ModifyServerPoints(uid, GetPointsPerSecond(uid, component) * time, component, scale: false);
+        // end-backmen: research-multiplier
     }
 
     /// <summary>
@@ -147,9 +149,12 @@ public sealed partial class ResearchSystem
         {
             RaiseLocalEvent(client, ref ev);
         }
+        // start-backmen: research-multiplier
         return ApplyResearchPointGainMultiplier(ev.Points);
+        // end-backmen: research-multiplier
     }
 
+    // start-backmen: research-multiplier
     /// <summary>
     /// Adds a specified number of points to a server.
     /// </summary>
@@ -170,6 +175,7 @@ public sealed partial class ResearchSystem
 
         if (points == 0)
             return;
+        // end-backmen: research-multiplier
 
         component.Points += points;
         var ev = new ResearchServerPointsChangedEvent(uid, component.Points, points);

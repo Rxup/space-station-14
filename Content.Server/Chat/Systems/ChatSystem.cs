@@ -4,7 +4,9 @@ using System.Text;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Backmen.Chat;
+// start-backmen: hearing
 using Content.Server.Backmen.Body.Systems;
+// end-backmen: hearing
 using Content.Server.Backmen.Language;
 using Content.Server.Chat.Managers;
 using Content.Server.Corvax.TTS;
@@ -67,7 +69,9 @@ public sealed partial class ChatSystem : SharedChatSystem
     [Dependency] private ReplacementAccentSystem _wordreplacement = default!;
     [Dependency] private ExamineSystemShared _examineSystem = default!;
     [Dependency] private LanguageSystem _language = default!;
+    // start-backmen: hearing
     [Dependency] private EarsSystem _ears = default!;
+    // end-backmen: hearing
 
     public static readonly SoundSpecifier CentComAnnouncementSound = new SoundPathSpecifier("/Audio/Corvax/Announcements/centcomm.ogg"); // Corvax-Announcements
     //start-backmen: languages
@@ -551,8 +555,10 @@ private void SendEntityWhisper(
                 continue;
             listener = session.AttachedEntity.Value;
 
+            // start-backmen: hearing
             if (listener != source && !_ears.CanHear(listener))
                 continue;
+            // end-backmen: hearing
 
             if (MessageRangeCheck(session, data, range) != MessageRangeCheckResult.Full)
                 continue; // Won't get logged to chat, and ghosts are too far away to see the pop-up, so we just won't send it to them.
@@ -803,8 +809,10 @@ private void SendEntityWhisper(
                 continue;
             var listener = session.AttachedEntity.Value;
 
+            // start-backmen: hearing
             if (listener != source && (channel & (ChatChannel.Local | ChatChannel.Whisper | ChatChannel.Radio)) != 0 && !_ears.CanHear(listener))
                 continue;
+            // end-backmen: hearing
 
             var canUnderstand = _language.CanUnderstand(listener, language.ID);
             // If the channel does not support languages, or the entity can understand the message, send the original message, otherwise send the obfuscated version
