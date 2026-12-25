@@ -3,6 +3,7 @@ using Content.Client.Stealth;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Stealth.Components;
 using Robust.Client.ComponentTrees;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -39,6 +40,7 @@ public sealed partial class MobShadowOverlay : Overlay
     private readonly EntityQuery<SpriteComponent> _spriteQuery;
     private readonly EntityQuery<MobStateComponent> _mobQuery;
     private readonly EntityQuery<GhostComponent> _ghostQuery;
+    private readonly EntityQuery<StealthComponent> _stealthQuery;
     private readonly Texture _shadow;
 
     private readonly List<Entity<SharedPointLightComponent, TransformComponent>> _lights = new();
@@ -61,6 +63,7 @@ public sealed partial class MobShadowOverlay : Overlay
     private float _frameTime = 1f / 60f;
 
     private float MobShadowStrength { get; set; } = 0.7f;
+    private bool MobShadowsEnabled { get; set; } = true;
     private float MobShadowTurnSpeed { get; set; } = 3.5f;
     private int MobShadowSources { get; set; } = 2;
 
@@ -113,6 +116,7 @@ public sealed partial class MobShadowOverlay : Overlay
         _spriteQuery = _ent.GetEntityQuery<SpriteComponent>();
         _mobQuery = _ent.GetEntityQuery<MobStateComponent>();
         _ghostQuery = _ent.GetEntityQuery<GhostComponent>();
+        _stealthQuery = _ent.GetEntityQuery<StealthComponent>();
         _ent.TrySystem(out _stealth);
 
         var rsi = _cache.GetResource<RSIResource>("/Textures/_Backmen/ReBELL/Lighting/shadow.rsi").RSI;
@@ -120,9 +124,25 @@ public sealed partial class MobShadowOverlay : Overlay
 
         ZIndex = 10;
 
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadows, value => MobShadowStrength = Math.Clamp(value, 0f, 1f), true);
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, value => MobShadowTurnSpeed = MathF.Max(0.01f, value), true);
-        _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, value => MobShadowSources = Math.Clamp(value, 1, 4), true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowsEnabled, OnMobShadowsEnabledChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadows, OnMobShadowStrengthChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowTurnSpeed, OnMobShadowTurnSpeedChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLMobShadowSources, OnMobShadowSourcesChanged, true);
+    }
+
+    private void OnMobShadowsEnabledChanged(bool value) => MobShadowsEnabled = value;
+    private void OnMobShadowStrengthChanged(float value) => MobShadowStrength = Math.Clamp(value, 0f, 1f);
+    private void OnMobShadowTurnSpeedChanged(float value) => MobShadowTurnSpeed = MathF.Max(0.01f, value);
+    private void OnMobShadowSourcesChanged(int value) => MobShadowSources = Math.Clamp(value, 1, 4);
+
+    protected override void DisposeBehavior()
+    {
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowsEnabled, OnMobShadowsEnabledChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadows, OnMobShadowStrengthChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowTurnSpeed, OnMobShadowTurnSpeedChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLMobShadowSources, OnMobShadowSourcesChanged);
+
+        base.DisposeBehavior();
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -134,7 +154,7 @@ public sealed partial class MobShadowOverlay : Overlay
     protected override void Draw(in OverlayDrawArgs args)
     {
         var strength = MobShadowStrength;
-        if (strength <= 0.01f || args.MapId == MapId.Nullspace)
+        if (!MobShadowsEnabled || strength <= 0.01f || args.MapId == MapId.Nullspace)
             return;
 
         var turnSpeed = MobShadowTurnSpeed;
@@ -159,7 +179,9 @@ public sealed partial class MobShadowOverlay : Overlay
                 continue;
 
             // Невидимые (Stealth) мобы не должны выдавать себя тенью.
-            if (_stealth != null && _stealth.GetVisibility(uid) < 0.05f)
+            if (_stealth != null
+                && _stealthQuery.TryGetComponent(uid, out var stealth)
+                && _stealth.GetVisibility(uid, stealth) < 0.05f)
                 continue;
 
             var bounds = _sprite.GetLocalBounds((uid, sprite));

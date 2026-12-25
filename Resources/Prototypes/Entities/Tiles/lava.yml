@@ -18,8 +18,10 @@
   - type: TileEntityEffect
     effects:
     - !type:Flammable
-      multiplier: 2.5 # Lavaland Change
-      multiplierOnExisting: 0.75
+      # start-backmen: lava-damage
+      multiplier: 0.25 # Lavaland Change
+      multiplierOnExisting: 0.075
+      # end-backmen: lava-damage
     - !type:Ignite
   # Lavaland Change start
     - !type:AdjustTemperature

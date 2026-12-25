@@ -51,8 +51,19 @@ public sealed partial class LightGlowOverlay : Overlay
 
         ZIndex = 20;
 
-        _cfg.OnValueChanged(CCVars.ReBELLLightGlow, value => GlowQuality = value, true);
-        _cfg.OnValueChanged(CCVars.ReBELLLightGlowStrength, value => GlowStrength = Math.Clamp(value, 0f, 3f), true);
+        _cfg.OnValueChanged(CCVars.ReBELLLightGlow, OnGlowQualityChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLLightGlowStrength, OnGlowStrengthChanged, true);
+    }
+
+    private void OnGlowQualityChanged(int value) => GlowQuality = value;
+    private void OnGlowStrengthChanged(float value) => GlowStrength = Math.Clamp(value, 0f, 3f);
+
+    protected override void DisposeBehavior()
+    {
+        _cfg.UnsubValueChanged(CCVars.ReBELLLightGlow, OnGlowQualityChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLLightGlowStrength, OnGlowStrengthChanged);
+
+        base.DisposeBehavior();
     }
 
     protected override void Draw(in OverlayDrawArgs args)

@@ -15,6 +15,11 @@
                 <CheckBox Name="ViewportLowResCheckBox" Text="{Loc 'ui-options-vp-low-res'}" />
                 <CheckBox Name="ParallaxLowQualityCheckBox" Text="{Loc 'ui-options-parallax-low-quality'}" />
                 <CheckBox Name="AmbientOcclusionCheckBox" Text="{Loc 'ui-options-ambient-occlusion'}" />
+                <!-- start-backmen: rebell-mob-shadows -->
+                <CheckBox Name="ReBELLMobShadowsCheckBox"
+                          Text="{Loc 'ui-options-rebell-mob-shadows'}"
+                          ToolTip="{Loc 'ui-options-rebell-mob-shadows-tooltip'}" />
+                <!-- end-backmen: rebell-mob-shadows -->
 
                 <!-- Interface -->
                 <Label Text="{Loc 'ui-options-interface-label'}" StyleClasses="LabelKeyText"/>

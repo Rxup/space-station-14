@@ -137,6 +137,12 @@ public sealed partial class CCVars
         CVarDef.Create("rebell.shadow_crush", 0.65f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
+    ///     Whether dynamic shadows cast by mobs are rendered.
+    /// </summary>
+    public static readonly CVarDef<bool> ReBELLMobShadowsEnabled =
+        CVarDef.Create("rebell.mob_shadows_enabled", true, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
     ///     Сила динамических теней от мобов. Тень направлена от ближайших источников света.
     /// </summary>
     public static readonly CVarDef<float> ReBELLMobShadows =

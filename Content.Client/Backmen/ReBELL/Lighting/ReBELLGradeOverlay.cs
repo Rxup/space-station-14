@@ -33,8 +33,19 @@ public sealed partial class ReBELLGradeOverlay : Overlay
         _shader = _proto.Index(ShaderId).InstanceUnique();
         ZIndex = 21;
 
-        _cfg.OnValueChanged(CCVars.ReBELLExposure, value => Exposure = Math.Clamp(value, 0.05f, 2f), true);
-        _cfg.OnValueChanged(CCVars.ReBELLShadowCrush, value => ShadowCrush = Math.Clamp(value, 0f, 1f), true);
+        _cfg.OnValueChanged(CCVars.ReBELLExposure, OnExposureChanged, true);
+        _cfg.OnValueChanged(CCVars.ReBELLShadowCrush, OnShadowCrushChanged, true);
+    }
+
+    private void OnExposureChanged(float value) => Exposure = Math.Clamp(value, 0.05f, 2f);
+    private void OnShadowCrushChanged(float value) => ShadowCrush = Math.Clamp(value, 0f, 1f);
+
+    protected override void DisposeBehavior()
+    {
+        _cfg.UnsubValueChanged(CCVars.ReBELLExposure, OnExposureChanged);
+        _cfg.UnsubValueChanged(CCVars.ReBELLShadowCrush, OnShadowCrushChanged);
+
+        base.DisposeBehavior();
     }
 
     protected override void Draw(in OverlayDrawArgs args)

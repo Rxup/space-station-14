@@ -19,10 +19,13 @@ public static class ReBELLPalettes
         Base: Hex("#4A2473"),
         LightnessShift: 0f,
         ChromaShift: 0f,
-        Element: Hex("#1D1D25"),
-        HoveredElement: Hex("#2A1F3D"),
-        PressedElement: Hex("#4A2473"),
-        DisabledElement: Hex("#18181D"),
+        // start-backmen: ui-rebell-button-contrast
+        // Кнопки заметно светлее панелей, а состояния отличаются друг от друга.
+        Element: Hex("#49386B"),
+        HoveredElement: Hex("#604B8C"),
+        PressedElement: Hex("#7659B3"),
+        DisabledElement: Hex("#2B2439"),
+        // end-backmen: ui-rebell-button-contrast
         Background: Hex("#0E0E12"),
         BackgroundLight: Hex("#15151B"),
         BackgroundDark: Hex("#07070A"),

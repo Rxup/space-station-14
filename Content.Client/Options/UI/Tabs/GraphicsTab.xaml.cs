@@ -6,6 +6,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared;
 using Robust.Shared.Configuration;
+using BackmenCCVars = Content.Shared.Backmen.CCVar.CCVars;
 
 namespace Content.Client.Options.UI.Tabs;
 
@@ -21,6 +22,9 @@ public sealed partial class GraphicsTab : Control
 
         Control.AddOptionCheckBox(CVars.DisplayVSync, VSyncCheckBox);
         Control.AddOptionCheckBox(CCVars.AmbientOcclusion, AmbientOcclusionCheckBox);
+        // start-backmen: rebell-mob-shadows
+        Control.AddOptionCheckBox(BackmenCCVars.ReBELLMobShadowsEnabled, ReBELLMobShadowsCheckBox);
+        // end-backmen: rebell-mob-shadows
         Control.AddOption(new OptionFullscreen(Control, _cfg, FullscreenCheckBox));
         Control.AddOption(new OptionLightingQuality(Control, _cfg, DropDownLightingQuality));
 

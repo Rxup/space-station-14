@@ -10,12 +10,12 @@ public static class ChatChannelExtensions
         {
             ChatChannel.Server => Color.FromHex("#E9E9F2"),
             ChatChannel.Radio => Color.FromHex("#B58CE6"),
-            ChatChannel.LOOC => Color.FromHex("#A8A8B8"),
+            ChatChannel.LOOC => Color.FromHex("#40E0D0"),
             ChatChannel.OOC => Color.FromHex("#C9A8F0"),
             ChatChannel.Dead => Color.FromHex("#8A5FBF"),
-            ChatChannel.Admin => Color.FromHex("#D06A73"),
-            ChatChannel.AdminAlert => Color.FromHex("#D06A73"),
-            ChatChannel.AdminChat => Color.FromHex("#C9A8F0"),
+            ChatChannel.Admin => Color.FromHex("#FF5A5F"),
+            ChatChannel.AdminAlert => Color.FromHex("#FF5A5F"),
+            ChatChannel.AdminChat => Color.FromHex("#FF69B4"),
             ChatChannel.Whisper => Color.FromHex("#6F6F82"),
             _ => Color.FromHex("#E9E9F2")
         };
