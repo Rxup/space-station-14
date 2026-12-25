@@ -27,5 +27,13 @@ public sealed partial class ActionIconVisualsSystem : VisualizerSystem<ActionCom
             if (SpriteSystem.LayerExists((uid, args.Sprite), ActionVisuals.IconToggled))
                 SpriteSystem.LayerSetColor((uid, args.Sprite), ActionVisuals.IconToggled, color);
         }
+
+        if (SpriteSystem.LayerExists((uid, args.Sprite), ActionVisuals.IconToggled))
+        {
+            var toggled = AppearanceSystem.TryGetData<bool>(uid, ActionState.Toggled, out var isToggled, args.Component)
+                && isToggled;
+            SpriteSystem.LayerSetVisible((uid, args.Sprite), ActionVisuals.Icon, !toggled);
+            SpriteSystem.LayerSetVisible((uid, args.Sprite), ActionVisuals.IconToggled, toggled);
+        }
     }
 }
