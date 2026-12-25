@@ -174,6 +174,12 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
 
                     if (damagePair.Value < 0)
                     {
+                        // Bloodloss is a body damage pool, not a wound. Keep it in the
+                        // actually induced damage so the direct application below reduces
+                        // the stored pool instead of trying to heal a non-existent wound.
+                        if (damagePair.Key == BloodlossDamageType)
+                            continue;
+
                         if (damagePair.Key == AsphyxiationDamageType)
                         {
                             actuallyInducedDamage.DamageDict[damagePair.Key] =
@@ -639,6 +645,14 @@ public sealed partial class ServerConsciousnessSystem : ConsciousnessSystem
             var asphyxiation = -asphyxiationMod.Change;
             damage.DamageDict.TryGetValue(AsphyxiationDamageType, out var existing);
             damage.DamageDict[AsphyxiationDamageType] = existing + asphyxiation;
+        }
+
+        if ((groupProto == null || groupProto.DamageTypes.Contains(BloodlossDamageType))
+            && _damageable.GetAllDamage(body).DamageDict.TryGetValue(BloodlossDamageType, out var bloodloss)
+            && bloodloss > FixedPoint2.Zero)
+        {
+            damage.DamageDict.TryGetValue(BloodlossDamageType, out var existing);
+            damage.DamageDict[BloodlossDamageType] = existing + bloodloss;
         }
 
         return damage;

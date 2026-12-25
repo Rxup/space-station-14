@@ -2,8 +2,13 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Body.Systems;
 using Content.Shared.Backmen.Medical;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body.Components;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
+using Content.Shared.FixedPoint;
 using Content.Shared.Medical;
 using Content.Shared.Medical.Healing;
 using Content.Shared.Mobs;
@@ -135,6 +140,53 @@ public sealed class BloodLossBalanceTest : GameTest
             Assert.That(BloodLevel(patient) * ReferenceBloodVolume, Is.EqualTo(350f).Within(4f),
                 "One blood pack use should restore 50u (about 8.3% of a standard human's blood), allowing for natural regeneration ticks.");
             Assert.That(State(patient), Is.Not.EqualTo(MobState.Dead));
+        });
+    }
+
+    [Test]
+    public async Task BloodlossPool_IsHealedDirectlyAndByAirlossMedicine()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid human = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            human = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+
+            var damageable = Server.EntMan.System<DamageableSystem>();
+            var bloodlossType = Server.ProtoMan.Index<DamageTypePrototype>("Bloodloss");
+            ProtoId<DamageTypePrototype> bloodlossId = "Bloodloss";
+            damageable.SetDamage(human, new DamageSpecifier(bloodlossType, 10));
+
+            damageable.TryChangeDamage(
+                human,
+                new DamageSpecifier(bloodlossType, -3),
+                out _,
+                ignoreResistances: true,
+                interruptsDoAfters: false,
+                targetPart: TargetBodyPart.All);
+
+            Assert.That(damageable.GetAllDamage(human).DamageDict[bloodlossId],
+                Is.EqualTo(FixedPoint2.New(7)),
+                "Bloodloss healing sent with TargetBodyPart.All must reduce the body's Bloodloss pool.");
+
+            damageable.HealEvenly(human, FixedPoint2.New(-3), "Airloss", targetPart: TargetBodyPart.All);
+
+            Assert.That(damageable.GetAllDamage(human).DamageDict[bloodlossId],
+                Is.EqualTo(FixedPoint2.New(4)),
+                "Airloss group healing must include Bloodloss stored in the body damage pool.");
+
+            damageable.TryChangeDamage(
+                human,
+                new DamageSpecifier(bloodlossType, -100),
+                out _,
+                ignoreResistances: true,
+                interruptsDoAfters: false,
+                targetPart: TargetBodyPart.All);
+
+            Assert.That(damageable.GetAllDamage(human).DamageDict[bloodlossId],
+                Is.EqualTo(FixedPoint2.Zero),
+                "Healing the Bloodloss pool must clamp it at zero.");
         });
     }
 
