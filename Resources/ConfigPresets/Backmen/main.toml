@@ -143,10 +143,6 @@ starving_pain_max = 95
 # Отключение ноосферы/псионического фона на сервере.
 enabled = false
 
-[psionics]
-# Полное отключение случайных псионических сил.
-rolls_enabled = false
-
 [research]
 # 60% урезание положительных начислений очков RnD.
 points_multiplier = 0.4
