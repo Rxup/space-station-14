@@ -1,0 +1,31 @@
+using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.MouseRotator;
+using Robust.Shared.Maths;
+
+namespace Content.IntegrationTests.Tests.Backmen.Items;
+
+public sealed class SmoothFlashlightRotationTest : InteractionTest
+{
+    [Test]
+    public async Task CombatModeEnablesSmoothMouseRotation()
+    {
+        await SetCombatMode(true);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.TryGetComponent(SPlayer, out MouseRotatorComponent? rotator), Is.True);
+            Assert.That(rotator!.Simple4DirMode, Is.False,
+                "Combat mode should use smooth mouse rotation for flashlights.");
+            Assert.That(rotator.AngleTolerance, Is.EqualTo(Angle.FromDegrees(1)),
+                "Combat mode should rotate flashlights with one-degree precision.");
+        });
+
+        await SetCombatMode(false);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<MouseRotatorComponent>(SPlayer), Is.False,
+                "Leaving combat mode should remove the mouse rotator.");
+        });
+    }
+}
