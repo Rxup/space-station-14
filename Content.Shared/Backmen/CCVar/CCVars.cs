@@ -134,7 +134,7 @@ public sealed partial class CCVars
     ///     Насколько сильно проваливать тени и полутона. 0 — не трогать, 1 — максимум.
     /// </summary>
     public static readonly CVarDef<float> ReBELLShadowCrush =
-        CVarDef.Create("rebell.shadow_crush", 0.55f, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("rebell.shadow_crush", 0.5f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     ///     Whether dynamic shadows cast by mobs are rendered.
@@ -165,7 +165,7 @@ public sealed partial class CCVars
     ///     Общая экспозиция кадра. 1 — как есть, меньше — темнее.
     /// </summary>
     public static readonly CVarDef<float> ReBELLExposure =
-        CVarDef.Create("rebell.exposure", 0.98f, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("rebell.exposure", 1.02f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /*
      * ReBELL 2: урон и кровь

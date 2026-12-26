@@ -24,8 +24,8 @@ public sealed partial class ReBELLGradeOverlay : Overlay
 
     private readonly ShaderInstance _shader;
 
-    private float Exposure { get; set; } = 0.98f;
-    private float ShadowCrush { get; set; } = 0.55f;
+    private float Exposure { get; set; } = 1.02f;
+    private float ShadowCrush { get; set; } = 0.5f;
 
     public ReBELLGradeOverlay()
     {
