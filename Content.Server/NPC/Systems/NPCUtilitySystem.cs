@@ -131,6 +131,13 @@ public sealed partial class NPCUtilitySystem : EntitySystem
         var results = new Dictionary<EntityUid, float>();
         var highestScore = 0f;
 
+        // start-backmen: softcrit-target-priority
+        // Evaluate all candidates so an alive target is never skipped after a
+        // higher-scoring soft-critical target was found.
+        if (weh.PreferAliveTargets)
+            bestOnly = false;
+        // end-backmen: softcrit-target-priority
+
         foreach (var ent in ents)
         {
             if (results.Count > weh.Limit)
@@ -161,6 +168,17 @@ public sealed partial class NPCUtilitySystem : EntitySystem
             highestScore = MathF.Max(score, highestScore);
             results.Add(ent, score);
         }
+
+        // start-backmen: softcrit-target-priority
+        if (weh.PreferAliveTargets && results.Keys.Any(target => _mobState.IsAlive(target)))
+        {
+            foreach (var target in results.Keys.ToList())
+            {
+                if (!_mobState.IsAlive(target))
+                    results.Remove(target);
+            }
+        }
+        // end-backmen: softcrit-target-priority
 
         var result = new UtilityResult(results);
         blackboard.Remove<EntityUid>(NPCBlackboard.UtilityTarget);
@@ -442,7 +460,7 @@ public sealed partial class NPCUtilitySystem : EntitySystem
                 if (HasComp<FleshCultistComponent>(targetUid)
                     || HasComp<ZombieComponent>(targetUid)
                     || !HasComp<HumanoidProfileComponent>(targetUid)
-                    || !_mobState.IsAlive(targetUid))
+                    || !_mobState.IsAliveOrSoftCrit(targetUid))
                 {
                     return 0f;
                 }

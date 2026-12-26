@@ -35,10 +35,11 @@
   id: NearbySpiderMeleeTargets
   query:
     - !type:NearbyHostilesQuery
+  preferAliveTargets: true
   considerations:
     - !type:NotCocoonVictimCon
       curve: !type:BoolCurve
-    - !type:TargetIsAliveCon
+    - !type:TargetIsAliveOrSoftCritCon
       curve: !type:BoolCurve
     - !type:TargetDistanceCon
       curve: !type:PresetCurve
