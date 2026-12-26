@@ -1244,12 +1244,11 @@ public abstract partial class SharedSurgerySystem
     }
 
     /// <summary>
-    ///     Status effect components live on the effect entity, not on the body itself,
-    ///     so check the body's active status effects instead of HasComp on the body.
+    ///     Checks the body's active status effects for the forced-sleep effect.
     /// </summary>
     protected bool IsForcedSleeping(EntityUid body)
     {
-        return _statusEffects.HasEffectComp<ForcedSleepingStatusEffectComponent>(body);
+        return _statusEffects.HasStatusEffect(body, SleepingSystem.StatusEffectForcedSleeping);
     }
 
     private void OnPainInflicterCheck(Entity<SurgeryStepPainInflicterComponent> ent, ref SurgeryStepCompleteCheckEvent args)
