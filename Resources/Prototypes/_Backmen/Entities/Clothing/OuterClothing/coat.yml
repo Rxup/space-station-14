@@ -250,6 +250,10 @@
   name: InteQ medical coat
   description: The version of the medical coat, with elements of a bulletproof vest, but your heart is protected.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Backmen/Clothing/OuterClothing/Coats/inteq_med_coat.rsi
   - type: Clothing

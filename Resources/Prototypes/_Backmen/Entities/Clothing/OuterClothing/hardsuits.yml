@@ -282,14 +282,21 @@
     highPressureMultiplier: 0.08
     lowPressureMultiplier: 1000
   - type: Armor
-    coverage:
-    - Head
     modifiers:
       coefficients:
-        Blunt: 0.4
-        Slash: 0.4
+        ArmorPiercing: 0.5
+        Blunt: 0.5
+        Caustic: 0.5
+        Heat: 0.5
         Piercing: 0.5
-        Heat: 0.4
+        Radiation: 0.5
+        Slash: 0.5
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
   - type: PNV
   - type: TinfoilHat
     destroyOnFry: false
@@ -319,6 +326,22 @@
     sprite: Backmen/Clothing/Head/Hardsuits/ERThelmets/ertTraumaTeamLeader.rsi
   - type: PointLight
     color: cyan
+  - type: Armor
+    modifiers:
+      coefficients:
+        ArmorPiercing: 0.6
+        Blunt: 0.6
+        Caustic: 0.5
+        Heat: 0.2
+        Piercing: 0.6
+        Radiation: 0.01
+        Slash: 0.6
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
 
 - type: entity
   parent: ClothingOuterHardsuitSyndieElite

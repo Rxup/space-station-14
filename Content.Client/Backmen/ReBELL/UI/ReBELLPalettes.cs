@@ -20,11 +20,11 @@ public static class ReBELLPalettes
         LightnessShift: 0f,
         ChromaShift: 0f,
         // start-backmen: ui-rebell-button-contrast
-        // Кнопки заметно светлее панелей, а состояния отличаются друг от друга.
-        Element: Hex("#49386B"),
-        HoveredElement: Hex("#604B8C"),
-        PressedElement: Hex("#7659B3"),
-        DisabledElement: Hex("#2B2439"),
+        // Кнопки светлее панелей, но без максимального контраста.
+        Element: Hex("#332B48"),
+        HoveredElement: Hex("#453565"),
+        PressedElement: Hex("#603F93"),
+        DisabledElement: Hex("#221E2B"),
         // end-backmen: ui-rebell-button-contrast
         Background: Hex("#0E0E12"),
         BackgroundLight: Hex("#15151B"),

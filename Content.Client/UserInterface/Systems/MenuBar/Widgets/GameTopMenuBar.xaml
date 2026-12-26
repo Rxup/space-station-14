@@ -1,4 +1,4 @@
-﻿<widgets:GameTopMenuBar xmlns="https://spacestation14.io"
+<widgets:GameTopMenuBar xmlns="https://spacestation14.io"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
            xmlns:style="clr-namespace:Content.Client.Stylesheets"
            xmlns:ic="clr-namespace:Robust.Shared.Input;assembly=Robust.Shared"
@@ -13,7 +13,12 @@
            VerticalAlignment="Top"
            SeparationOverride="0"
 >
-    <BoxContainer Orientation="Horizontal">
+    <!-- start-backmen: adaptive-top-menu-bar -->
+    <GridContainer Name="ButtonGrid"
+                   Columns="5"
+                   HorizontalExpand="True"
+                   HSeparationOverride="0"
+                   VSeparationOverride="0">
         <ui:MenuButton
             Name="EscapeButton"
             Access="Internal"
@@ -24,7 +29,6 @@
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonOpenRight}"
         />
-
 
         <ui:MenuButton
             Name="EmotesButton"
@@ -58,18 +62,7 @@
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
         />
-        <ui:MenuButton
-            Name="CraftingButton"
-            Access="Internal"
-            Icon="{xe:Tex '/Textures/Interface/hammer.svg.192dpi.png'}"
-            BoundKey = "{x:Static is:ContentKeyFunctions.OpenCraftingMenu}"
-            ToolTip="{Loc 'game-hud-open-crafting-menu-button-tooltip'}"
-            MinSize="96 32"
-            HorizontalExpand="True"
-            AppendStyleClass="{x:Static style:StyleClass.ButtonOpenRight}"
-            />
-    </BoxContainer>
-    <BoxContainer Orientation="Horizontal">
+
         <ui:MenuButton
             Name="ActionButton"
             Access="Internal"
@@ -79,17 +72,8 @@
             MinSize="96 32"
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
-            />
-        <ui:MenuButton
-            Name="AdminButton"
-            Access="Internal"
-            Icon="{xe:Tex '/Textures/Interface/gavel.svg.192dpi.png'}"
-            BoundKey = "{x:Static is:ContentKeyFunctions.OpenAdminMenu}"
-            ToolTip="{Loc 'game-hud-open-admin-menu-button-tooltip'}"
-            MinSize="96 32"
-            HorizontalExpand="True"
-            AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
-            />
+        />
+
         <ui:MenuButton
             Name="LanguageButton"
             Access="Internal"
@@ -100,6 +84,29 @@
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
         />
+
+        <ui:MenuButton
+            Name="CraftingButton"
+            Access="Internal"
+            Icon="{xe:Tex '/Textures/Interface/hammer.svg.192dpi.png'}"
+            BoundKey = "{x:Static is:ContentKeyFunctions.OpenCraftingMenu}"
+            ToolTip="{Loc 'game-hud-open-crafting-menu-button-tooltip'}"
+            MinSize="96 32"
+            HorizontalExpand="True"
+            AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
+        />
+
+        <ui:MenuButton
+            Name="AdminButton"
+            Access="Internal"
+            Icon="{xe:Tex '/Textures/Interface/gavel.svg.192dpi.png'}"
+            BoundKey = "{x:Static is:ContentKeyFunctions.OpenAdminMenu}"
+            ToolTip="{Loc 'game-hud-open-admin-menu-button-tooltip'}"
+            MinSize="96 32"
+            HorizontalExpand="True"
+            AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
+        />
+
         <ui:MenuButton
             Name="SandboxButton"
             Access="Internal"
@@ -109,7 +116,8 @@
             MinSize="96 32"
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonSquare}"
-            />
+        />
+
         <ui:MenuButton
             Name="AHelpButton"
             Access="Internal"
@@ -119,6 +127,7 @@
             MinSize="96 32"
             HorizontalExpand="True"
             AppendStyleClass="{x:Static style:StyleClass.ButtonOpenLeft}"
-            />
-    </BoxContainer>
+        />
+    </GridContainer>
+    <!-- end-backmen: adaptive-top-menu-bar -->
 </widgets:GameTopMenuBar>

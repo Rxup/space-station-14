@@ -67,6 +67,10 @@
   name: chef jacket
   description: An apron-jacket used by a high class chef.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/chef.rsi
   - type: Clothing
@@ -306,6 +310,10 @@
   name: red flannel jacket
   description: An old fashioned red flannel jacket for space autumn.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:
@@ -342,6 +350,10 @@
   name: blue flannel jacket
   description: An old fashioned blue flannel jacket for space autumn.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:
@@ -378,6 +390,10 @@
   name: green flannel jacket
   description: An old fashioned green flannel jacket for space autumn.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:

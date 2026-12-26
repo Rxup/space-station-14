@@ -6,6 +6,10 @@
   description: A thick, well-worn atmosian leather bomber jacket.
   suffix: Sponsor
   components:
+    - type: Tag
+      tags:
+      - ArachneJacket
+      - WhitelistChameleon
     - type: Sprite
       sprite: Corvax/Sponsor/Clothing/OuterClothing/Coats/atmosian.rsi
     - type: Clothing

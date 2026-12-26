@@ -21,6 +21,15 @@ public sealed partial class UtilityQueryPrototype : IPrototype
     [ViewVariables(VVAccess.ReadWrite), DataField("considerations")]
     public List<UtilityConsideration> Considerations = new();
 
+    // start-backmen: softcrit-target-priority
+    /// <summary>
+    ///     If true, alive targets take priority over soft-critical targets.
+    ///     Soft-critical targets are used only when no alive target is available.
+    /// </summary>
+    [DataField("preferAliveTargets")]
+    public bool PreferAliveTargets;
+    // end-backmen: softcrit-target-priority
+
     /// <summary>
     /// How many entities we are allowed to consider. This is applied after all queries have run.
     /// </summary>

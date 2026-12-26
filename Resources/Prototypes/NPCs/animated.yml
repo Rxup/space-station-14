@@ -6,9 +6,14 @@
   id: AnimatedCuffService
   query:
   - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
-  - !type:TargetIsAliveCon
+  # start-backmen: softcrit-target-priority
+  - !type:TargetIsAliveOrSoftCritCon
     curve: !type:BoolCurve
+  # end-backmen: softcrit-target-priority
   - !type:TargetDistanceCon
     curve: !type:PresetCurve
       preset: TargetDistance
@@ -24,9 +29,14 @@
   id: AnimatedGrenadeService
   query:
   - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
-  - !type:TargetIsAliveCon
+  # start-backmen: softcrit-target-priority
+  - !type:TargetIsAliveOrSoftCritCon
     curve: !type:BoolCurve
+  # end-backmen: softcrit-target-priority
   - !type:TargetDistanceCon
     curve: !type:PresetCurve
       preset: TargetDistance

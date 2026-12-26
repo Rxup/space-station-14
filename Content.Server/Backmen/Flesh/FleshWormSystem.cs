@@ -111,7 +111,8 @@ public sealed partial class FleshWormSystem : SharedFleshWormSystem
         if (!HasComp<HumanoidProfileComponent>(target))
             return false;
 
-        if (TryComp(target, out MobStateComponent? mobState) && mobState.CurrentState != MobState.Alive)
+        if (TryComp(target, out MobStateComponent? mobState) &&
+            mobState.CurrentState is not (MobState.Alive or MobState.SoftCritical))
             return false;
 
         return true;
@@ -434,7 +435,8 @@ public sealed partial class FleshWormSystem : SharedFleshWormSystem
             if (HasComp<FleshCultistComponent>(comp.EquipedOn))
                 continue;
 
-            if (TryComp(targetId, out MobStateComponent? mobState) && mobState.CurrentState != MobState.Alive)
+            if (TryComp(targetId, out MobStateComponent? mobState) &&
+                mobState.CurrentState is MobState.Critical or MobState.Dead)
             {
                 _inventory.TryUnequip(targetId, "mask", silent: true, force: true);
                 RemoveSuffocationStatus(targetId, comp);

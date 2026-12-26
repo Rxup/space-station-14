@@ -2,10 +2,11 @@
   id: NearbyFleshWormMeleeTargets
   query:
     - !type:NearbyHostilesQuery
+  preferAliveTargets: true
   considerations:
     - !type:TargetIsPounceableCon
       curve: !type:BoolCurve
-    - !type:TargetIsAliveCon
+    - !type:TargetIsAliveOrSoftCritCon
       curve: !type:BoolCurve
     - !type:TargetIsVisibleCon
       curve: !type:BoolCurve

@@ -154,6 +154,23 @@
   - type: EyeProtection
   - type: Tag
     tags: [] # ignore "WhitelistChameleon" tag
+  # start-backmen: hardsuit-helmet-mirrors-suit
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.65
+        Caustic: 0.55
+        Heat: 0.65
+        Piercing: 0.55
+        Radiation: 0.55
+        Slash: 0.65
+    traumaDeductions:
+      Dismemberment: 0.17
+      OrganDamage: 0.24
+      BoneDamage: 0.24
+      VeinsDamage: 0
+      NerveDamage: 1
+  # end-backmen: hardsuit-helmet-mirrors-suit
 
 # Jumpsuit
 - type: entity
@@ -302,7 +319,9 @@
   - type: Clothing
     sprite: _DeadSpace/Sponsor/Wisdom/coat.rsi
   - type: Tag
-    tags: [] # ignore "WhitelistChameleon" tag
+    # ignore "WhitelistChameleon" tag
+    tags:
+    - ArachneJacket
 
 # Holster
 - type: entity

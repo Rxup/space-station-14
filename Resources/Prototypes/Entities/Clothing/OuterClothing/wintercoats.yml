@@ -37,6 +37,7 @@
           Quantity: 30
   - type: Tag
     tags:
+    - ArachneJacket
     - ClothMade
     - Recyclable
     - WhitelistChameleon

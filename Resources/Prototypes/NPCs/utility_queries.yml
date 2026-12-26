@@ -85,9 +85,14 @@
   id: NearbyMeleeTargets
   query:
     - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
-    - !type:TargetIsAliveCon
+    # start-backmen: softcrit-target-priority
+    - !type:TargetIsAliveOrSoftCritCon
       curve: !type:BoolCurve
+    # end-backmen: softcrit-target-priority
     - !type:TargetIsVisibleCon
       curve: !type:BoolCurve
     - !type:TargetDistanceCon
@@ -105,12 +110,17 @@
   id: NearbyColdMeleeTargets
   query:
   - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
   - !type:TargetLowTempCon
     curve: !type:BoolCurve
     minTemp: 250
-  - !type:TargetIsAliveCon
+  # start-backmen: softcrit-target-priority
+  - !type:TargetIsAliveOrSoftCritCon
     curve: !type:BoolCurve
+  # end-backmen: softcrit-target-priority
   - !type:TargetDistanceCon
     curve: !type:PresetCurve
       preset: TargetDistance
@@ -126,9 +136,14 @@
   id: OrderedTargets
   query:
     - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
-    - !type:TargetIsAliveCon
+    # start-backmen: softcrit-target-priority
+    - !type:TargetIsAliveOrSoftCritCon
       curve: !type:BoolCurve
+    # end-backmen: softcrit-target-priority
     - !type:TargetDistanceCon
       curve: !type:PresetCurve
         preset: TargetDistance
@@ -232,9 +247,14 @@
   id: NearbyGunTargets
   query:
     - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
-    - !type:TargetIsAliveCon
+    # start-backmen: softcrit-target-priority
+    - !type:TargetIsAliveOrSoftCritCon
       curve: !type:BoolCurve
+    # end-backmen: softcrit-target-priority
     - !type:TargetIsCritCon
       curve: !type:InverseBoolCurve
     - !type:TargetIsStunnedCon

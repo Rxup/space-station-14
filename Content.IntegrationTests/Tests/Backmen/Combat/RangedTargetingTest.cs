@@ -62,6 +62,14 @@ public sealed class RangedTargetingTest : GameTest
             roleSys.MindAddJobRole(eliteMind, jobPrototype: "DeathSquad");
             Assert.That(targeting.ResolveCombatTargetOddsProto(elite), Is.EqualTo(new ProtoId<CombatTargetOddsPrototype>("Elite")));
 
+            var blueshield = entMan.Spawn(MobHuman);
+            entMan.EnsureComponent<TargetingComponent>(blueshield);
+            entMan.EnsureComponent<MindContainerComponent>(blueshield);
+            var blueshieldMind = mindSys.CreateMind(null);
+            mindSys.TransferTo(blueshieldMind, blueshield);
+            roleSys.MindAddJobRole(blueshieldMind, jobPrototype: "BlueShield");
+            Assert.That(targeting.ResolveCombatTargetOddsProto(blueshield), Is.EqualTo(new ProtoId<CombatTargetOddsPrototype>("Elite")));
+
             var xenoborg = entMan.Spawn(XenoborgHeavy);
             Assert.That(targeting.ResolveCombatTargetOddsProto(xenoborg), Is.EqualTo(new ProtoId<CombatTargetOddsPrototype>("Elite")));
 

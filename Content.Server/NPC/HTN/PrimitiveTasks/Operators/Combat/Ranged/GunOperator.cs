@@ -27,6 +27,15 @@ public sealed partial class GunOperator : HTNOperator, IHtnConditionalShutdown
     [DataField("targetState")]
     public MobState TargetState = MobState.Alive;
 
+    // start-backmen: softcrit-target-priority
+    private bool IsAttackableState(MobState state)
+    {
+        return TargetState == MobState.Alive
+            ? state is MobState.Alive or MobState.SoftCritical
+            : state <= TargetState;
+    }
+    // end-backmen: softcrit-target-priority
+
     /// <summary>
     /// Do we require line of sight of the target before failing.
     /// </summary>
@@ -51,7 +60,7 @@ public sealed partial class GunOperator : HTNOperator, IHtnConditionalShutdown
         }
 
         if (_entManager.TryGetComponent<MobStateComponent>(target, out var mobState) &&
-            mobState.CurrentState > TargetState)
+            !IsAttackableState(mobState.CurrentState)) // backmen: softcrit-target-priority
         {
             return (false, null);
         }
@@ -99,7 +108,7 @@ public sealed partial class GunOperator : HTNOperator, IHtnConditionalShutdown
 
             // Success
             if (_entManager.TryGetComponent<MobStateComponent>(combat.Target, out var mobState) &&
-                mobState.CurrentState > TargetState)
+                !IsAttackableState(mobState.CurrentState)) // backmen: softcrit-target-priority
             {
                 status = HTNOperatorStatus.Finished;
             }

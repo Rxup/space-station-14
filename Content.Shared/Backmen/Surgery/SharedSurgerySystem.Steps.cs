@@ -14,6 +14,8 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Popups;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.StatusEffectNew.Components;
 using Robust.Shared.Prototypes;
 using System.Linq;
 using Content.Shared.Backmen.Mood;
@@ -178,7 +180,7 @@ public abstract partial class SharedSurgerySystem
             }
         }
 
-        if (!HasComp<ForcedSleepingStatusEffectComponent>(args.Body))
+        if (!IsForcedSleeping(args.Body))
             RaiseLocalEvent(args.Body, new MoodEffectEvent("SurgeryPain"));
 
         if (!_inventory.TryGetSlotEntity(args.User, "gloves", out var _)
@@ -1218,9 +1220,11 @@ public abstract partial class SharedSurgerySystem
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
+        // Forced sleep suppresses surgical pain entirely.
+        if (IsForcedSleeping(args.Body))
+            return;
+
         var painToInflict = ent.Comp.Amount;
-        if (HasComp<ForcedSleepingStatusEffectComponent>(args.Body))
-            painToInflict *= ent.Comp.SleepModifier;
 
         if (!_pain.TryChangePainModifier(
                 nerveSys.Value.Owner,
@@ -1239,6 +1243,18 @@ public abstract partial class SharedSurgerySystem
                nerveSys,
                ent.Comp.PainDuration);
         }
+    }
+
+    /// <summary>
+    ///     Checks the body's active status effects for the forced-sleep effect.
+    /// </summary>
+    protected bool IsForcedSleeping(EntityUid body)
+    {
+        if (!_statusEffects.TryGetStatusEffect(body, SleepingSystem.StatusEffectForcedSleeping, out var effect))
+            return false;
+
+        // Delayed status effects sit in the container before they are applied.
+        return TryComp<StatusEffectComponent>(effect, out var status) && status.Applied;
     }
 
     private void OnPainInflicterCheck(Entity<SurgeryStepPainInflicterComponent> ent, ref SurgeryStepCompleteCheckEvent args)
