@@ -245,6 +245,9 @@
   id: BroneArachne
 
 - type: Tag
+  id: ArachneJacket
+
+- type: Tag
   id: FullBodyOuter
 
 - type: Tag

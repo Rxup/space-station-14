@@ -4,6 +4,9 @@
   name: bomber jacket
   description: A thick, well-worn WW2 leather bomber jacket.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
   - type: Sprite
     sprite: Clothing/OuterClothing/Coats/bomber.rsi
   - type: Clothing
@@ -459,6 +462,9 @@
   name: the coat of space asshole
   description: And there he was...
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
   - type: Sprite
     sprite: Clothing/OuterClothing/Coats/space_asshole.rsi
   - type: Clothing

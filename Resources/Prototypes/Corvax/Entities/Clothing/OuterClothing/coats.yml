@@ -112,6 +112,9 @@
   name: captain's jacket
   description: Captain's formal jacket, inlaid with gold.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
   - type: Sprite
     sprite: Corvax/Clothing/OuterClothing/Coats/captain.rsi
   - type: Clothing
@@ -141,6 +144,9 @@
   name: head of personnel's jacket
   description: Business jacket of the HOP for a professional look.
   components:
+  - type: Tag
+    tags:
+    - ArachneJacket
   - type: Sprite
     sprite: Corvax/Clothing/OuterClothing/Coats/hop.rsi
   - type: Clothing

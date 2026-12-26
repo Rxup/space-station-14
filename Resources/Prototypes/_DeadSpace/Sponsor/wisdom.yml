@@ -302,7 +302,9 @@
   - type: Clothing
     sprite: _DeadSpace/Sponsor/Wisdom/coat.rsi
   - type: Tag
-    tags: [] # ignore "WhitelistChameleon" tag
+    # ignore "WhitelistChameleon" tag
+    tags:
+    - ArachneJacket
 
 # Holster
 - type: entity

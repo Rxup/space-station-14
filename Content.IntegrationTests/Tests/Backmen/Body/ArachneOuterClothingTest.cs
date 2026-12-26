@@ -12,7 +12,7 @@ public sealed class ArachneOuterClothingTest : GameTest
     };
 
     [Test]
-    public async Task OuterClothingAllowsClothesButBlocksSpacesuits()
+    public async Task OuterClothingAllowsJacketsButBlocksOtherOuterwear()
     {
         var map = await Pair.CreateTestMap();
 
@@ -22,18 +22,36 @@ public sealed class ArachneOuterClothingTest : GameTest
             var inventory = entMan.System<InventorySystem>();
             var arachne = entMan.SpawnAtPosition("MobArachneClassic", map.GridCoords);
 
-            foreach (var proto in new[] { "ClothingOuterCoatBomber", "ClothingOuterPoncho", "ClothingOuterArmorBasic" })
+            foreach (var proto in new[]
+                     {
+                         "ClothingOuterCoatBomber",
+                         "ClothingOuterWinterCoat",
+                         "ClothingOuterWinterColorRed",
+                         "ClothingOuterWinterHoS",
+                         "ClothingOuterCoatCaptain",
+                         "ClothingOuterCoatCaptainWhite",
+                         "ClothingOuterCoatInteQMedical",
+                         "ClothingOuterFlannelRed",
+                         "ClothingOuterVestArmorSec",
+                     })
             {
                 var item = entMan.SpawnAtPosition(proto, map.GridCoords);
                 Assert.That(inventory.CanEquip(arachne, item, "outerClothing", out var reason), Is.True,
-                    $"{proto} should be wearable by an arachne: {reason}");
+                    $"{proto} should be a jacket (or existing arachne armor) wearable by an arachne: {reason}");
             }
 
-            foreach (var proto in new[] { "ClothingOuterHardsuitBasic", "ClothingOuterHardsuitEVA" })
+            foreach (var proto in new[]
+                     {
+                         "ClothingOuterPoncho",
+                         "ClothingOuterCoatLab",
+                         "ClothingOuterCoatJensen",
+                         "ClothingOuterHardsuitBasic",
+                         "ClothingOuterHardsuitEVA",
+                     })
             {
                 var item = entMan.SpawnAtPosition(proto, map.GridCoords);
                 Assert.That(inventory.CanEquip(arachne, item, "outerClothing", out _), Is.False,
-                    $"{proto} must remain blocked for an arachne.");
+                    $"{proto} must not be whitelisted for an arachne.");
             }
         });
     }
