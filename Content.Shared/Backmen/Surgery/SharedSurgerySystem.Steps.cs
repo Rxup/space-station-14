@@ -178,7 +178,7 @@ public abstract partial class SharedSurgerySystem
             }
         }
 
-        if (!HasComp<ForcedSleepingStatusEffectComponent>(args.Body))
+        if (!IsForcedSleeping(args.Body))
             RaiseLocalEvent(args.Body, new MoodEffectEvent("SurgeryPain"));
 
         if (!_inventory.TryGetSlotEntity(args.User, "gloves", out var _)
@@ -1218,9 +1218,11 @@ public abstract partial class SharedSurgerySystem
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
+        // Forced sleep (including nitrous oxide sedation) suppresses surgical pain entirely.
+        if (IsForcedSleeping(args.Body))
+            return;
+
         var painToInflict = ent.Comp.Amount;
-        if (HasComp<ForcedSleepingStatusEffectComponent>(args.Body))
-            painToInflict *= ent.Comp.SleepModifier;
 
         if (!_pain.TryChangePainModifier(
                 nerveSys.Value.Owner,
@@ -1239,6 +1241,15 @@ public abstract partial class SharedSurgerySystem
                nerveSys,
                ent.Comp.PainDuration);
         }
+    }
+
+    /// <summary>
+    ///     Status effect components live on the effect entity, not on the body itself,
+    ///     so check the body's active status effects instead of HasComp on the body.
+    /// </summary>
+    protected bool IsForcedSleeping(EntityUid body)
+    {
+        return _statusEffects.HasEffectComp<ForcedSleepingStatusEffectComponent>(body);
     }
 
     private void OnPainInflicterCheck(Entity<SurgeryStepPainInflicterComponent> ent, ref SurgeryStepCompleteCheckEvent args)

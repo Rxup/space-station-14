@@ -33,6 +33,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Medical.Surgery.Conditions;
 using Content.Shared.Mobs;
 using Content.Shared.Standing;
+using Content.Shared.StatusEffectNew;
 using Content.Shared.Storage;
 using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
@@ -820,6 +821,40 @@ public sealed class SurgeryMechanicsTest : GameTest
                     setup.Patient, head, lobotomyStep, surgerySys.GetSingleton(lobotomy)!.Value),
                 Is.False,
                 "After the brain heals, a new lobotomy must be required again.");
+        });
+    }
+
+    [Test]
+    public async Task ForcedSleepingPatient_DoesNotGetSurgeryPain()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            Assert.That(entMan.System<StatusEffectsSystem>().TrySetStatusEffectDuration(
+                    setup.Patient, "StatusEffectForcedSleeping", TimeSpan.FromSeconds(60)),
+                Is.True);
+            Assert.That(entMan.System<StatusEffectsSystem>().HasStatusEffect(
+                    setup.Patient, "StatusEffectForcedSleeping"),
+                Is.True);
+        });
+
+        await RunSurgery(setup, OpenIncision);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var nerveSys = entMan.System<ConsciousnessSystem>().GetNerveSystem(setup.Patient);
+            Assert.That(nerveSys, Is.Not.Null);
+            Assert.That(entMan.System<ServerPainSystem>().TryGetPainModifier(
+                    nerveSys!.Value.Owner,
+                    setup.Chest,
+                    "SurgeryPain",
+                    out _),
+                Is.False,
+                "A patient under forced sleep must not receive SurgeryPain.");
         });
     }
 
