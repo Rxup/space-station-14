@@ -111,7 +111,8 @@ public sealed partial class FleshWormSystem : SharedFleshWormSystem
         if (!HasComp<HumanoidProfileComponent>(target))
             return false;
 
-        if (TryComp(target, out MobStateComponent? mobState) && mobState.CurrentState != MobState.Alive)
+        if (TryComp(target, out MobStateComponent? mobState) &&
+            mobState.CurrentState is not (MobState.Alive or MobState.SoftCritical))
             return false;
 
         return true;

@@ -41,6 +41,13 @@ public sealed partial class ZapOperator : HTNOperator, IHtnConditionalShutdown
     [DataField("targetState")]
     public MobState TargetState = MobState.Alive;
 
+    private bool IsAttackableState(MobState state)
+    {
+        return TargetState == MobState.Alive
+            ? state is MobState.Alive or MobState.SoftCritical
+            : state <= TargetState;
+    }
+
     [DataField("opaqueKey")]
     public bool UseOpaqueForLOSChecks;
 
@@ -67,7 +74,7 @@ public sealed partial class ZapOperator : HTNOperator, IHtnConditionalShutdown
         }
 
         if (_entManager.TryGetComponent<MobStateComponent>(target, out var mobState) &&
-            mobState.CurrentState > TargetState)
+            !IsAttackableState(mobState.CurrentState))
         {
             return (false, null);
         }
@@ -130,7 +137,7 @@ public sealed partial class ZapOperator : HTNOperator, IHtnConditionalShutdown
         }
 
         if (_entManager.TryGetComponent<MobStateComponent>(target, out var mobState) &&
-            mobState.CurrentState > TargetState)
+            !IsAttackableState(mobState.CurrentState))
         {
             return HTNOperatorStatus.Finished;
         }

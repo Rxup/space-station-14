@@ -136,6 +136,9 @@
   id: OrderedTargets
   query:
     - !type:NearbyHostilesQuery
+  # start-backmen: softcrit-target-priority
+  preferAliveTargets: true
+  # end-backmen: softcrit-target-priority
   considerations:
     # start-backmen: softcrit-target-priority
     - !type:TargetIsAliveOrSoftCritCon

@@ -132,13 +132,14 @@ public sealed partial class NPCUtilitySystem : EntitySystem
         var highestScore = 0f;
 
         // start-backmen: softcrit-target-priority
-        // Evaluate all candidates so an alive target is never skipped after a
-        // higher-scoring soft-critical target was found.
-        if (weh.PreferAliveTargets)
-            bestOnly = false;
+        // Evaluate alive candidates first so they cannot be lost to Limit
+        // when there are many soft-critical targets nearby.
+        var candidates = weh.PreferAliveTargets
+            ? ents.Where(target => _mobState.IsAlive(target)).Concat(ents.Where(target => !_mobState.IsAlive(target)))
+            : ents;
         // end-backmen: softcrit-target-priority
 
-        foreach (var ent in ents)
+        foreach (var ent in candidates)
         {
             if (results.Count > weh.Limit)
                 break;

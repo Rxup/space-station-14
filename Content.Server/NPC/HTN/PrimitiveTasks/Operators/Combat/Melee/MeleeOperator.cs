@@ -32,6 +32,15 @@ public sealed partial class MeleeOperator : HTNOperator, IHtnConditionalShutdown
     [DataField("targetState")]
     public MobState TargetState = MobState.Alive;
 
+    // start-backmen: softcrit-target-priority
+    private bool IsAttackableState(MobState state)
+    {
+        return TargetState == MobState.Alive
+            ? state is MobState.Alive or MobState.SoftCritical
+            : state <= TargetState;
+    }
+    // end-backmen: softcrit-target-priority
+
     // Like movement we add a component and pass it off to the dedicated system.
 
     public override void Startup(NPCBlackboard blackboard)
@@ -52,7 +61,7 @@ public sealed partial class MeleeOperator : HTNOperator, IHtnConditionalShutdown
         }
 
         if (_entManager.TryGetComponent<MobStateComponent>(target, out var mobState) &&
-            mobState.CurrentState > TargetState)
+            !IsAttackableState(mobState.CurrentState)) // backmen: softcrit-target-priority
         {
             return (false, null);
         }
@@ -96,7 +105,7 @@ public sealed partial class MeleeOperator : HTNOperator, IHtnConditionalShutdown
 
             // Success
             if (_entManager.TryGetComponent<MobStateComponent>(target, out var mobState) &&
-                mobState.CurrentState > TargetState)
+                !IsAttackableState(mobState.CurrentState)) // backmen: softcrit-target-priority
             {
                 status = HTNOperatorStatus.Finished;
             }
