@@ -465,15 +465,22 @@ public sealed partial class HealingSystem : EntitySystem
         if (!Resolve(target, ref target.Comp, false))
             return false;
 
-        // start-backmen: damage-container
-        if (!_backmenDamageModel.TryGetDamageContainer(target, out var damageContainer))
-            return false;
+        var isBodyConscious =
+            HasComp<BodyComponent>(target)
+            && HasComp<ConsciousnessComponent>(target);
 
-        if (healing.Comp.DamageContainers is not null &&
-            damageContainer is not null &&
-            !healing.Comp.DamageContainers.Contains(damageContainer.Value))
+        // start-backmen: damage-container
+        if (!isBodyConscious)
         {
-            return false;
+            if (!_backmenDamageModel.TryGetDamageContainer(target, out var damageContainer))
+                return false;
+
+            if (healing.Comp.DamageContainers is not null &&
+                damageContainer is not null &&
+                !healing.Comp.DamageContainers.Contains(damageContainer.Value))
+            {
+                return false;
+            }
         }
         // end-backmen: damage-container
 
@@ -485,9 +492,6 @@ public sealed partial class HealingSystem : EntitySystem
 
         // start-backmen: medical-targeting
         var healingEvent = new HealingDoAfterEvent();
-        var isBodyConscious =
-            TryComp<BodyComponent>(target, out var bodyComp)
-            && HasComp<ConsciousnessComponent>(target);
 
         bool anythingToDo;
         if (isBodyConscious)
@@ -501,7 +505,7 @@ public sealed partial class HealingSystem : EntitySystem
             else
             {
                 // Failure popups only when we are about to abort — not as an OR side-effect.
-                IsBodyDamaged((target, bodyComp!), user, healing, throwPopups: true);
+                IsBodyDamaged((target.Owner, Comp<BodyComponent>(target.Owner)), user, healing, throwPopups: true);
                 return false;
             }
         }

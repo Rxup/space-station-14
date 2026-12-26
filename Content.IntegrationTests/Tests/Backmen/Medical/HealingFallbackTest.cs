@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using Content.Server.Hands.Systems;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Medical;
@@ -17,6 +18,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Medical;
 using Content.Shared.Medical.Healing;
+using Content.Shared.Interaction;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -300,6 +302,61 @@ public sealed class HealingFallbackTest : GameTest
         {
             var damageAfter = damageSys.GetTotalDamage(patient);
             Assert.That(damageAfter, Is.LessThan(damageBefore));
+        });
+    }
+
+    [TestCase("Brutepack", "Blunt", false)]
+    [TestCase("Ointment", "Cold", false)]
+    [TestCase("Gauze", "Slash", true)]
+    public async Task TopicalMedicine_HealsArachneClassic(string medicine, string damageType, bool stopBleedingFirst)
+    {
+        var map = await Pair.CreateTestMap();
+        var damageSys = Server.EntMan.System<DamageableSystem>();
+        var woundSys = Server.EntMan.System<WoundSystem>();
+        var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+        EntityUid patient = default;
+        EntityUid healer = default;
+        EntityUid item = default;
+        FixedPoint2 severityBefore = default;
+
+        await Server.WaitPost(() =>
+        {
+            patient = Server.EntMan.SpawnAtPosition("MobArachneClassic", map.GridCoords);
+            healer = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            item = Server.EntMan.SpawnEntity(medicine, map.GridCoords);
+            Server.EntMan.GetComponent<HealingComponent>(item).Delay = TimeSpan.Zero;
+
+            var damage = new DamageSpecifier { DamageDict = { [damageType] = FixedPoint2.New(4) } };
+            damageSys.ChangeDamage(patient, damage, targetPart: TargetBodyPart.Chest);
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest), Is.True);
+            Assert.That(woundSys.HasDamageOfType(chest, damageType), Is.True);
+            severityBefore = woundSys.GetWoundableSeverityPoint(chest);
+            Assert.That(severityBefore, Is.GreaterThan(FixedPoint2.Zero));
+
+            if (stopBleedingFirst)
+                Assert.That(woundSys.TryHaltAllBleeding(chest), Is.True);
+
+            Assert.That(Server.EntMan.System<HandsSystem>().TryPickupAnyHand(
+                healer, item, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var interact = new AfterInteractEvent(
+                healer,
+                item,
+                patient,
+                Server.EntMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            Server.EntMan.EventBus.RaiseLocalEvent(item, interact);
+            Assert.That(interact.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest), Is.True);
+            Assert.That(woundSys.GetWoundableSeverityPoint(chest), Is.LessThan(severityBefore),
+                $"{medicine} should heal an ArachneClassic wound despite the HalfSpirit body damage container.");
         });
     }
 
