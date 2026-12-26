@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
+using System.Linq;
 using Content.Server.Hands.Systems;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.CCVar;
@@ -19,6 +20,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Medical;
 using Content.Shared.Medical.Healing;
 using Content.Shared.Interaction;
+using Content.Shared.Stacks;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 
@@ -357,6 +359,71 @@ public sealed class HealingFallbackTest : GameTest
             Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest), Is.True);
             Assert.That(woundSys.GetWoundableSeverityPoint(chest), Is.LessThan(severityBefore),
                 $"{medicine} should heal an ArachneClassic wound despite the HalfSpirit body damage container.");
+        });
+    }
+
+    [Test]
+    public async Task Gauze_StopsBleeding_ConsumesUse_AndUnblocksBrutepack()
+    {
+        var map = await Pair.CreateTestMap();
+        var damageSys = Server.EntMan.System<DamageableSystem>();
+        var woundSys = Server.EntMan.System<WoundSystem>();
+        var bodySys = Server.EntMan.System<BkmBodySharedSystem>();
+        EntityUid patient = default;
+        EntityUid healer = default;
+        EntityUid gauze = default;
+        EntityUid brutepack = default;
+        FixedPoint2 severityBefore = default;
+
+        await Server.WaitPost(() =>
+        {
+            patient = Server.EntMan.SpawnAtPosition("MobArachneClassic", map.GridCoords);
+            healer = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            gauze = Server.EntMan.SpawnEntity("Gauze", map.GridCoords);
+            brutepack = Server.EntMan.SpawnEntity("Brutepack", map.GridCoords);
+            Server.EntMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
+            Server.EntMan.GetComponent<HealingComponent>(brutepack).Delay = TimeSpan.Zero;
+
+            var slash = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(4) } };
+            damageSys.ChangeDamage(patient, slash, targetPart: TargetBodyPart.Chest);
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(patient, BodyPartType.Chest, null, out var chest), Is.True);
+            var chestWoundable = Server.EntMan.GetComponent<WoundableComponent>(chest);
+            Assert.That(woundSys.GetWoundableWoundsWithComp<BleedInflicterComponent>(chest, chestWoundable)
+                .Any(wound => wound.Comp2.IsBleeding), Is.True);
+            severityBefore = woundSys.GetWoundableSeverityPoint(chest);
+            Assert.That(severityBefore, Is.GreaterThan(FixedPoint2.Zero));
+
+            var hands = Server.EntMan.System<HandsSystem>();
+            Assert.That(hands.TryPickupAnyHand(
+                healer, gauze, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+            var gauzeUse = new AfterInteractEvent(
+                healer,
+                gauze,
+                patient,
+                Server.EntMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            Server.EntMan.EventBus.RaiseLocalEvent(gauze, gauzeUse);
+
+            Assert.That(gauzeUse.Handled, Is.True);
+            Assert.That(Server.EntMan.GetComponent<StackComponent>(gauze).Count, Is.EqualTo(9),
+                "Gauze should consume a use when it stops bleeding, even if it did not heal the wound in the same tick.");
+            Assert.That(woundSys.GetWoundableWoundsWithComp<BleedInflicterComponent>(chest, chestWoundable)
+                .Any(wound => wound.Comp2.IsBleeding), Is.False);
+
+            Assert.That(hands.TryPickupAnyHand(
+                healer, brutepack, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+            var brutepackUse = new AfterInteractEvent(
+                healer,
+                brutepack,
+                patient,
+                Server.EntMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            Server.EntMan.EventBus.RaiseLocalEvent(brutepack, brutepackUse);
+
+            Assert.That(brutepackUse.Handled, Is.True);
+            Assert.That(woundSys.GetWoundableSeverityPoint(chest), Is.LessThan(severityBefore),
+                "Once gauze has stopped the bleeding, a bruise pack should be able to heal the wound.");
         });
     }
 
