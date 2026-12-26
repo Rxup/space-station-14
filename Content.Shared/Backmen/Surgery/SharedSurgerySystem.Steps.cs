@@ -14,6 +14,8 @@ using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Popups;
+using Content.Shared.StatusEffectNew;
+using Content.Shared.StatusEffectNew.Components;
 using Robust.Shared.Prototypes;
 using System.Linq;
 using Content.Shared.Backmen.Mood;
@@ -1248,7 +1250,11 @@ public abstract partial class SharedSurgerySystem
     /// </summary>
     protected bool IsForcedSleeping(EntityUid body)
     {
-        return _statusEffects.HasStatusEffect(body, SleepingSystem.StatusEffectForcedSleeping);
+        if (!_statusEffects.TryGetStatusEffect(body, SleepingSystem.StatusEffectForcedSleeping, out var effect))
+            return false;
+
+        // Delayed status effects sit in the container before they are applied.
+        return TryComp<StatusEffectComponent>(effect, out var status) && status.Applied;
     }
 
     private void OnPainInflicterCheck(Entity<SurgeryStepPainInflicterComponent> ent, ref SurgeryStepCompleteCheckEvent args)

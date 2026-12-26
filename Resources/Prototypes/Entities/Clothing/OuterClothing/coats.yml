@@ -7,6 +7,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Coats/bomber.rsi
   - type: Clothing
@@ -465,6 +466,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Coats/space_asshole.rsi
   - type: Clothing

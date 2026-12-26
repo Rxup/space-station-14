@@ -7,6 +7,7 @@
     - type: Tag
       tags:
       - ArachneJacket
+      - WhitelistChameleon
     - type: Sprite
       sprite: Corvax/Clothing/OuterClothing/Coats/kim.rsi
     - type: Clothing

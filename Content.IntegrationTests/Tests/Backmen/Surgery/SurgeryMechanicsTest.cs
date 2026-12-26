@@ -859,6 +859,42 @@ public sealed class SurgeryMechanicsTest : GameTest
     }
 
     [Test]
+    public async Task DelayedForcedSleepingPatient_GetsSurgeryPain()
+    {
+        var map = await Pair.CreateTestMap();
+        var setup = await CreateSetup(map);
+
+        await Server.WaitAssertion(() =>
+        {
+            var statusEffects = Server.EntMan.System<StatusEffectsSystem>();
+            Assert.That(statusEffects.TrySetStatusEffectDuration(
+                    setup.Patient,
+                    "StatusEffectForcedSleeping",
+                    TimeSpan.FromMinutes(10),
+                    delay: TimeSpan.FromMinutes(5)),
+                Is.True);
+            Assert.That(statusEffects.HasStatusEffect(setup.Patient, "StatusEffectForcedSleeping"), Is.True,
+                "The delayed effect should already be present in the status effect container.");
+        });
+
+        await RunSurgery(setup, OpenIncision);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var nerveSys = entMan.System<ConsciousnessSystem>().GetNerveSystem(setup.Patient);
+            Assert.That(nerveSys, Is.Not.Null);
+            Assert.That(entMan.System<ServerPainSystem>().TryGetPainModifier(
+                    nerveSys!.Value.Owner,
+                    setup.Chest,
+                    "SurgeryPain",
+                    out _),
+                Is.True,
+                "A delayed forced-sleep effect must not suppress SurgeryPain before it is applied.");
+        });
+    }
+
+    [Test]
     public async Task DeadBody_DoesNotSkipOrganDamageSteps()
     {
         var map = await Pair.CreateTestMap();

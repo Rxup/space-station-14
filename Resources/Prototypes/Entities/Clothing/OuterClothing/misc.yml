@@ -70,6 +70,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/chef.rsi
   - type: Clothing
@@ -312,6 +313,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:
@@ -351,6 +353,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:
@@ -390,6 +393,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Clothing/OuterClothing/Misc/flannel_jacket.rsi
     layers:

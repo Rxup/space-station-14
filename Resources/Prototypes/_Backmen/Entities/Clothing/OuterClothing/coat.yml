@@ -253,6 +253,7 @@
   - type: Tag
     tags:
     - ArachneJacket
+    - WhitelistChameleon
   - type: Sprite
     sprite: Backmen/Clothing/OuterClothing/Coats/inteq_med_coat.rsi
   - type: Clothing
