@@ -1218,7 +1218,7 @@ public abstract partial class SharedSurgerySystem
         if (!_consciousness.TryGetNerveSystem(args.Body, out var nerveSys))
             return;
 
-        // Forced sleep (including nitrous oxide sedation) suppresses surgical pain entirely.
+        // Forced sleep suppresses surgical pain entirely.
         if (IsForcedSleeping(args.Body))
             return;
 
