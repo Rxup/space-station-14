@@ -48,7 +48,7 @@
                     <Control VerticalExpand="True" />
                     <!-- start-backmen: ui-rebell-lobby-brand -->
                     <Label Name="LabelName" Access="Public" HorizontalAlignment="Left"
-                           VerticalAlignment="Center" Margin="20 0 0 450" />
+                           VerticalAlignment="Center" Margin="40 0 0 470" />
                     <!-- end-backmen: ui-rebell-lobby-brand -->
 
 
