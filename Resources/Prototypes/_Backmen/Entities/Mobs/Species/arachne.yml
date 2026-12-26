@@ -11,9 +11,14 @@
     strippingWindowPos: 0,2
     displayName: Jumpsuit
   - name: outerClothing
-    whitelist:
+    # Обычные куртки, плащи и бронежилеты разрешены; скафандры и прочая
+    # защита от давления арахнам по-прежнему недоступна.
+    blacklist:
+      components:
+      - PressureProtection
       tags:
-      - BroneArachne
+      - Hardsuit
+      - SuitEVA
     slotTexture: suit
     slotFlags: OUTERCLOTHING
     stripTime: 6
