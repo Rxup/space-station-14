@@ -1,6 +1,9 @@
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.MouseRotator;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using PointLightComponent = Robust.Server.GameObjects.PointLightComponent;
 
 namespace Content.IntegrationTests.Tests.Backmen.Items;
 
@@ -26,6 +29,25 @@ public sealed class SmoothFlashlightRotationTest : InteractionTest
         {
             Assert.That(SEntMan.HasComponent<MouseRotatorComponent>(SPlayer), Is.False,
                 "Leaving combat mode should remove the mouse rotator.");
+        });
+    }
+
+    [Test]
+    public async Task FlashlightUsesDirectionalLightMask()
+    {
+        EntityUid lantern = default;
+        await Server.WaitPost(() =>
+        {
+            lantern = Server.EntMan.SpawnAtPosition("FlashlightLantern", MapData.GridCoords);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.TryGetComponent<PointLightComponent>(lantern, out var light), Is.True);
+            Assert.That(light!.LightMask, Is.EqualTo(new ProtoId<LightMaskPrototype>("ConeSingle")),
+                "Flashlights should use the directional cone light mask.");
+            Assert.That(light.MaskAutoRotate, Is.True,
+                "The flashlight cone should rotate with its holder.");
         });
     }
 }

@@ -136,7 +136,7 @@
     color: red
     enabled: false
     radius: 6.5
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
   - type: Pullable
   - type: Fixtures
