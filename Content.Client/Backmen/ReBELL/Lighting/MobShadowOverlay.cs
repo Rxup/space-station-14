@@ -62,7 +62,7 @@ public sealed partial class MobShadowOverlay : Overlay
 
     private float _frameTime = 1f / 60f;
 
-    private float MobShadowStrength { get; set; } = 0.7f;
+    private float MobShadowStrength { get; set; } = 0.55f;
     private bool MobShadowsEnabled { get; set; } = true;
     private float MobShadowTurnSpeed { get; set; } = 3.5f;
     private int MobShadowSources { get; set; } = 2;

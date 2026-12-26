@@ -146,7 +146,7 @@ public sealed partial class CCVars
     ///     Сила динамических теней от мобов. Тень направлена от ближайших источников света.
     /// </summary>
     public static readonly CVarDef<float> ReBELLMobShadows =
-        CVarDef.Create("rebell.mob_shadows", 0.7f, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("rebell.mob_shadows", 0.55f, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     ///     Максимальная скорость поворота тени (рад/с). Чем меньше, тем плавнее и медленнее.
