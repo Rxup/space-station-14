@@ -57,6 +57,22 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/WisdomHardSuit/helmet.rsi
   - type: Clothing
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/WisdomHardSuit/helmet.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        ArmorPiercing: 0.9
+        Blunt: 0.6
+        Caustic: 0.2
+        Heat: 0.3
+        Piercing: 0.9
+        Radiation: 0.2
+        Slash: 0.8
+    traumaDeductions:
+      Dismemberment: 0.22
+      OrganDamage: 1
+      BoneDamage: 0.22
+      VeinsDamage: 0
+      NerveDamage: 1
 
 - type: entity
   parent: ClothingBackpack
