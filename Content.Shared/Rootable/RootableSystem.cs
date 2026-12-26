@@ -166,6 +166,7 @@ public sealed partial class RootableSystem : EntitySystem
             return false;
 
         ent.Comp.Rooted = !ent.Comp.Rooted;
+        _actions.SetToggled(ent.Comp.ActionEntity, ent.Comp.Rooted);
         _movementSpeedModifier.RefreshMovementSpeedModifiers(ent);
         _gravity.RefreshWeightless(ent.Owner);
 

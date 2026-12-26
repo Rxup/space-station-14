@@ -1,4 +1,6 @@
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared.Actions.Components;
+using Content.Shared.CombatMode;
 using Content.Shared.MouseRotator;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
@@ -21,6 +23,11 @@ public sealed class SmoothFlashlightRotationTest : InteractionTest
                 "Combat mode should use smooth mouse rotation for flashlights.");
             Assert.That(rotator.AngleTolerance, Is.EqualTo(Angle.FromDegrees(1)),
                 "Combat mode should rotate flashlights with one-degree precision.");
+
+            var combat = SEntMan.GetComponent<CombatModeComponent>(SPlayer);
+            Assert.That(combat.CombatToggleActionEntity, Is.Not.Null);
+            Assert.That(SEntMan.GetComponent<ActionComponent>(combat.CombatToggleActionEntity!.Value).Toggled, Is.True,
+                "Entering combat mode should mark its action as toggled.");
         });
 
         await SetCombatMode(false);

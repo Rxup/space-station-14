@@ -79,6 +79,7 @@ public abstract partial class SharedActionsSystem : EntitySystem
 
     private void OnActionMapInit(Entity<ActionComponent> ent, ref MapInitEvent args)
     {
+        EnsureComp<AppearanceComponent>(ent);
         _appearance.SetData(ent, ActionState.Toggled, ent.Comp.Toggled);
     }
 
