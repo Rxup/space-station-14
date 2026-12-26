@@ -91,4 +91,26 @@ public sealed class ActionToggleIconTest : GameTest
                 "The normal icon must still have real sprite content.");
         });
     }
+
+    [Test]
+    public async Task ChargedActionWithoutAlternateLayerHasNoToggleIcon()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitRunTicks(2);
+
+        EntityUid action = default;
+        await Server.WaitPost(() =>
+        {
+            action = Server.EntMan.SpawnEntity("ActionActivateFreedomImplant", map.MapCoords);
+        });
+
+        await Pair.RunTicksSync(5);
+        await Client.WaitAssertion(() =>
+        {
+            var clientAction = ToClientUid(action);
+            var actions = Client.EntMan.System<Content.Client.Actions.ActionsSystem>();
+            Assert.That(actions.HasToggleIcon(clientAction), Is.False,
+                "Charged actions without a real IconToggled layer must keep the regular selected-action highlight style.");
+        });
+    }
 }

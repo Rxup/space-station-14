@@ -94,6 +94,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
             {
                 rot.AngleTolerance = Angle.FromDegrees(1);
                 rot.Simple4DirMode = false;
+                Dirty(uid, rot);
             }
             // BACKMEN EDIT END
             EnsureComp<NoRotateOnMoveComponent>(uid);

@@ -407,8 +407,10 @@ public sealed partial class HealingSystem : EntitySystem
             var stuffToHeal = healing.Comp.Damage.DamageDict
                 .Where(damage => _wounds.HasDamageOfType(targetedWoundable, damage.Key))
                 .ToDictionary(damage => damage.Key, damage => damage.Value);
-            var hasHealableMatchingDamage = healing.Comp.Damage.DamageDict
-                .Any(damage => _wounds.HasDamageOfType(targetedWoundable, damage.Key, healable: true));
+            var hasBleedingMatchingDamage = _wounds.GetWoundableWounds(targetedWoundable).Any(wound =>
+                TryComp<BleedInflicterComponent>(wound.Owner, out var woundBleeds)
+                && woundBleeds.IsBleeding
+                && healing.Comp.Damage.DamageDict.Keys.Any(damage => damage.Id == wound.Comp.DamageType));
 
             if (totalBleeds > healing.Comp.UnableToHealBleedsThreshold
                 && (healing.Comp.BloodlossModifier != 0 || stuffToHeal.Count == 0))
@@ -419,7 +421,7 @@ public sealed partial class HealingSystem : EntitySystem
                     user,
                     PopupType.MediumCaution);
             }
-            else if (totalBleeds > 0 && stuffToHeal.Count > 0 && !hasHealableMatchingDamage)
+            else if (hasBleedingMatchingDamage)
             {
                 _popupSystem.PopupEntity(
                     Loc.GetString("medical-item-cant-use-bleeding-wound", ("target", target)),
