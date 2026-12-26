@@ -57,4 +57,38 @@ public sealed class ActionToggleIconTest : GameTest
             }
         });
     }
+
+    [Test]
+    public async Task ToggledActionWithoutAlternateLayerKeepsIconVisible()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitRunTicks(2);
+
+        EntityUid action = default;
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var actions = entMan.System<Content.Server.Actions.ActionsSystem>();
+            action = entMan.SpawnEntity("ActionChangelingTakeOverCorpse", map.MapCoords);
+            actions.SetToggled(action, true);
+        });
+
+        await Pair.RunTicksSync(5);
+        await Client.WaitAssertion(() =>
+        {
+            var entMan = Client.EntMan;
+            var spriteSystem = entMan.System<SpriteSystem>();
+            var actionSystem = entMan.System<Content.Client.Actions.ActionsSystem>();
+            var clientAction = ToClientUid(action);
+
+            Assert.That(actionSystem.GetAction(clientAction)?.Comp.Toggled, Is.True);
+            var sprite = entMan.GetComponent<SpriteComponent>(clientAction);
+            Assert.That(spriteSystem.TryGetLayer((clientAction, sprite), ActionVisuals.Icon, out var icon, false),
+                Is.True);
+            Assert.That(icon!.Visible, Is.True,
+                "An action without an IconToggled sprite must keep showing its normal icon when toggled.");
+            Assert.That(icon.ActualState != null || icon.Texture != null, Is.True,
+                "The normal icon must still have real sprite content.");
+        });
+    }
 }

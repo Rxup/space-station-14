@@ -12,6 +12,15 @@ public sealed partial class ActionIconVisualsSystem : VisualizerSystem<ActionCom
         if (args.Sprite == null)
             return;
 
+        // A blank layer can be reserved by GenericVisualizer even if the action prototype has no
+        // IconToggled sprite. Do not treat that layer as a real alternate icon.
+        var hasToggledLayer = SpriteSystem.TryGetLayer(
+                (uid, args.Sprite),
+                ActionVisuals.IconToggled,
+                out var toggledLayer,
+                false)
+            && (toggledLayer!.ActualState != null || toggledLayer.Texture != null);
+
         if (AppearanceSystem.TryGetData<SpriteSpecifier>(uid, ActionState.DynamicIcon, out var icon, args.Component))
         {
             if (icon is SpriteSpecifier.EntityPrototype)
@@ -24,11 +33,11 @@ public sealed partial class ActionIconVisualsSystem : VisualizerSystem<ActionCom
         {
             SpriteSystem.LayerSetColor((uid, args.Sprite), ActionVisuals.Icon, color);
 
-            if (SpriteSystem.LayerExists((uid, args.Sprite), ActionVisuals.IconToggled))
+            if (hasToggledLayer)
                 SpriteSystem.LayerSetColor((uid, args.Sprite), ActionVisuals.IconToggled, color);
         }
 
-        if (SpriteSystem.LayerExists((uid, args.Sprite), ActionVisuals.IconToggled))
+        if (hasToggledLayer)
         {
             var toggled = AppearanceSystem.TryGetData<bool>(uid, ActionState.Toggled, out var isToggled, args.Component)
                 && isToggled;
