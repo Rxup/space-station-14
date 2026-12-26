@@ -144,8 +144,8 @@ public sealed class GlimmerResearchTest : GameTest
     }
 
     [Test]
-    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.ResearchPointsMultiplier), 0f)]
-    public async Task ResearchDisk_IsNotConsumedWhenMultiplierIsZero()
+    [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.ResearchPointsMultiplier), 0.4f)]
+    public async Task ResearchDisk_IsNotAffectedByResearchPointMultiplier()
     {
         var map = await Pair.CreateTestMap();
         EntityUid disk = default;
@@ -171,8 +171,11 @@ public sealed class GlimmerResearchTest : GameTest
         await Pair.RunTicksSync(2);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(Server.EntMan.EntityExists(disk), Is.True,
-                "A research disk must not be consumed when it grants zero points.");
+            var entMan = Server.EntMan;
+            Assert.That(entMan.Deleted(disk), Is.True,
+                "A research disk must still be consumed when it grants points.");
+            Assert.That(entMan.GetComponent<ResearchServerComponent>(server).Points, Is.EqualTo(1000),
+                "A research disk must grant its full point value regardless of the research multiplier.");
         });
     }
 
