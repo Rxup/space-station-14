@@ -1,8 +1,12 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Body.Part;
 using Content.Shared.Body;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Containers;
 
 namespace Content.IntegrationTests.Tests.Backmen.Body;
 
@@ -56,6 +60,47 @@ public sealed class LeglessFootwearEquipTest : GameTest
             Assert.That(invSystem.TryGetSlot(human, "shoes", out _), Is.False);
             Assert.That(invSystem.IsSlotDisabled(human, "shoes"), Is.True);
             Assert.That(invSystem.IsSlotDisabled(human, "socks"), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task LosingOneLeg_DropsEquippedShoes()
+    {
+        var testMap = await Pair.CreateTestMap();
+        EntityUid human = default;
+        EntityUid shoes = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySystem = entMan.System<BkmBodySharedSystem>();
+            var invSystem = entMan.System<InventorySystem>();
+            var woundSystem = entMan.System<WoundSystem>();
+
+            human = entMan.Spawn("MobHuman", testMap.MapCoords);
+            shoes = entMan.Spawn("ClothingShoesColorBlack", testMap.MapCoords);
+            Assert.That(invSystem.TryEquip(human, shoes, "shoes"), Is.True);
+            Assert.That(bodySystem.TryGetWoundableTargetByType(
+                human, BodyPartType.Leg, BodyPartSymmetry.Left, out var leg), Is.True);
+            woundSystem.DestroyWoundable(
+                human, leg, entMan.GetComponent<WoundableComponent>(leg));
+            Assert.That(bodySystem.TryGetWoundableTargetByType(
+                human, BodyPartType.Leg, BodyPartSymmetry.Left, out _), Is.False);
+        });
+
+        await Server.WaitIdleAsync();
+        await Server.WaitRunTicks(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var containerSys = entMan.System<SharedContainerSystem>();
+            var invSystem = entMan.System<InventorySystem>();
+
+            Assert.That(invSystem.IsSlotDisabled(human, "shoes"), Is.True);
+            Assert.That(containerSys.TryGetContainingContainer(shoes, out _), Is.False,
+                "Shoes must be unequipped and dropped when one leg is lost.");
+            Assert.That(entMan.GetComponent<TransformComponent>(shoes).ParentUid, Is.Not.EqualTo(human));
         });
     }
 }

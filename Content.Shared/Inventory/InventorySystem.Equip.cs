@@ -51,7 +51,23 @@ public abstract partial class InventorySystem
     private void OnEntRemoved(EntityUid uid, InventoryComponent component, EntRemovedFromContainerMessage args)
     {
         if (!TryGetSlot(uid, args.Container.ID, out var slotDef, inventory: component))
-            return;
+        {
+            // start-backmen: amputate-slot-disable
+            // Removing footwear when its slot is disabled in the same state update must still
+            // raise the unequip events that remove the clothing visual on the client.
+            foreach (var candidate in component.Slots)
+            {
+                if (candidate.Name != args.Container.ID)
+                    continue;
+
+                slotDef = candidate;
+                break;
+            }
+
+            if (slotDef == null)
+                return;
+            // end-backmen: amputate-slot-disable
+        }
 
         var unequippedEvent = new DidUnequipEvent(uid, args.Entity, slotDef);
         RaiseLocalEvent(uid, unequippedEvent, true);
