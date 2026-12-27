@@ -79,7 +79,7 @@
   - type: HumanoidProfile
     species: Shark
   - type: Inventory
-    speciesId: reptilian
+    speciesId: human
 
 - type: entity
   parent:

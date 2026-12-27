@@ -3,6 +3,9 @@ using Content.Client.Clothing;
 using Content.Client.Items.Systems;
 using Content.Shared.Clothing;
 using Content.Shared.Hands;
+// start-backmen: shark-helmet-visuals
+using Content.Shared.Humanoid;
+// end-backmen: shark-helmet-visuals
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Light.Components;
@@ -81,9 +84,17 @@ public sealed partial class ToggleableVisualsSystem : VisualizerSystem<Toggleabl
             return;
         List<PrototypeLayerData>? layers = null;
 
+        // start-backmen: shark-helmet-visuals
+        var speciesId = inventory.SpeciesId;
+        if (args.Slot == "head"
+            && speciesId == "human"
+            && CompOrNull<HumanoidProfileComponent>(args.Equipee)?.Species.Id == "Shark")
+            speciesId = "reptilian";
+
         // attempt to get species specific data
-        if (inventory.SpeciesId != null)
-            component.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
+        if (speciesId != null)
+            component.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
+        // end-backmen: shark-helmet-visuals
 
         // No species specific data.  Try to default to generic data.
         if (layers == null && !component.ClothingVisuals.TryGetValue(args.Slot, out layers))
