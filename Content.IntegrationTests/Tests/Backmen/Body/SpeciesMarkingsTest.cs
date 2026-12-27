@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using Content.IntegrationTests.Fixtures;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
+
+namespace Content.IntegrationTests.Tests.Backmen.Body;
+
+[TestFixture]
+public sealed class SpeciesMarkingsTest : GameTest
+{
+    public override PoolSettings PoolSettings => new() { Connected = false, Dirty = true };
+
+    [Test]
+    public async Task OniExposesOniMarkings()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var markingManager = Server.ResolveDependency<MarkingManager>();
+            var data = markingManager.GetMarkingData("Oni");
+
+            Assert.That(data, Is.Not.Empty);
+            Assert.That(data.TryGetValue("Chest", out var chest), Is.True);
+            Assert.That(chest.Group, Is.EqualTo(new ProtoId<MarkingsGroupPrototype>("Oni")));
+            Assert.That(chest.Layers, Does.Contain(HumanoidVisualLayers.Chest));
+            Assert.That(data.TryGetValue("Head", out var head), Is.True);
+            Assert.That(head.Group, Is.EqualTo(new ProtoId<MarkingsGroupPrototype>("Oni")));
+            Assert.That(head.Layers, Does.Contain(HumanoidVisualLayers.HeadTop));
+
+            var group = Server.ProtoMan.Index<MarkingsGroupPrototype>("Oni");
+            foreach (var rawLayer in group.Limits.Keys)
+            {
+                var layer = (HumanoidVisualLayers) rawLayer;
+                Assert.That(data.Values.Any(value =>
+                    value.Group == new ProtoId<MarkingsGroupPrototype>("Oni")
+                    && value.Layers.Contains(layer)), Is.True,
+                    $"Oni has a limit for {layer}, but no Oni-group organ exposes that layer.");
+            }
+
+            var horns = markingManager.MarkingsByLayerAndGroupAndSex(
+                HumanoidVisualLayers.HeadTop,
+                head.Group,
+                Sex.Male);
+            Assert.That(horns.Keys, Does.Contain("OniHornSingleCurved"));
+        });
+    }
+
+    [Test]
+    public async Task DemonTailKeepsBaseSprite()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var markingManager = Server.ResolveDependency<MarkingManager>();
+            var data = markingManager.GetMarkingData("Demon");
+            Assert.That(data.TryGetValue("Chest", out var chest), Is.True);
+            Assert.That(chest.Group, Is.EqualTo(new ProtoId<MarkingsGroupPrototype>("Demon")));
+            Assert.That(chest.Layers, Does.Contain(HumanoidVisualLayers.Tail));
+
+            var group = Server.ProtoMan.Index<MarkingsGroupPrototype>("Demon");
+            var tailLimit = group.Limits[HumanoidVisualLayers.Tail];
+            Assert.That(tailLimit.Required, Is.True);
+            Assert.That(tailLimit.Default, Does.Contain(new ProtoId<MarkingPrototype>("DemonBaseTail")));
+
+            foreach (var id in new[] { "DemomTail1", "DemomTailLong", "DemomTailUp" })
+            {
+                var marking = Server.ProtoMan.Index<MarkingPrototype>(id);
+                Assert.That(marking.Sprites.OfType<SpriteSpecifier.Rsi>()
+                    .Any(sprite => sprite.RsiState == "tail"), Is.True,
+                    $"{id} must draw the base tail underneath its overlay.");
+            }
+
+            var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>();
+            markingManager.EnsureValidLimits(markings, "Demon", chest.Layers, Color.White, Color.White);
+            Assert.That(markings.TryGetValue(HumanoidVisualLayers.Tail, out var tails), Is.True);
+            Assert.That(tails!.Any(marking => marking.MarkingId == "DemonBaseTail"), Is.True);
+        });
+    }
+}

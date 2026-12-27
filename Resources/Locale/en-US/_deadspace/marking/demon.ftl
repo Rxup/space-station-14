@@ -1,3 +1,6 @@
+# start-backmen: demon-tail-base
+marking-DemonBaseTail = базовый хвост, хвост
+# end-backmen: demon-tail-base
 marking-DemomTail1 = острый конец, хвост
 marking-DemomTailLong = длинный и пушистый, хвост
 marking-DemomTailUp = длинный и пушистый, хвост (приподнят)
