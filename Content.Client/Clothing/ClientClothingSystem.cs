@@ -114,27 +114,19 @@ public sealed partial class ClientClothingSystem : ClothingSystem
         if (!TryComp(args.Equipee, out InventoryComponent? inventory))
             return;
 
-        // start-backmen: shark-helmet-visuals
-        var speciesId = inventory.SpeciesId;
-        if (args.Slot == "head"
-            && speciesId == "human"
-            && CompOrNull<HumanoidProfileComponent>(args.Equipee)?.Species.Id == "Shark")
-            speciesId = "reptilian";
-
         List<PrototypeLayerData>? layers = null;
 
         // first attempt to get species specific data.
-        if (speciesId != null)
-            item.ClothingVisuals.TryGetValue($"{args.Slot}-{speciesId}", out layers);
+        if (inventory.SpeciesId != null)
+            item.ClothingVisuals.TryGetValue($"{args.Slot}-{inventory.SpeciesId}", out layers);
 
         // if that returned nothing, attempt to find generic data
         if (layers == null && !item.ClothingVisuals.TryGetValue(args.Slot, out layers))
         {
             // No generic data either. Attempt to generate defaults from the item's RSI & item-prefixes
-            if (!TryGetDefaultVisuals(uid, item, args.Slot, speciesId, out layers))
+            if (!TryGetDefaultVisuals(uid, item, args.Slot, inventory.SpeciesId, out layers))
                 return;
         }
-        // end-backmen: shark-helmet-visuals
 
         // add each layer to the visuals
         var i = 0;

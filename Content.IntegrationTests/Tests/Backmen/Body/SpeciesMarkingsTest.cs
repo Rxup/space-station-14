@@ -82,24 +82,16 @@ public sealed class SpeciesMarkingsTest : GameTest
     }
 
     [Test]
-    public async Task SharkKeepsHumanInventorySpeciesForBaseClothing()
+    public async Task SharkUsesReptilianClothingVisuals()
     {
-        var map = await Pair.CreateTestMap();
-
         await Server.WaitAssertion(() =>
         {
             var prototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceShark");
             var componentFactory = Server.ResolveDependency<IComponentFactory>();
 
             Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
-            Assert.That(inventory!.SpeciesId, Is.EqualTo("human"),
-                "Shark base clothing must keep human visuals; only the head slot resolves reptilian helmet sprites.");
-
-            var shark = Server.EntMan.SpawnAtPosition("MobPlaf", map.GridCoords);
-            var runtimeInventory = Server.EntMan.GetComponent<InventoryComponent>(shark);
-            Assert.That(runtimeInventory.SpeciesId, Is.EqualTo("human"),
-                "The spawned shark inventory should keep the human species id for non-helmet clothing at runtime.");
-            Server.EntMan.DeleteEntity(shark);
+            Assert.That(inventory!.SpeciesId, Is.EqualTo("reptilian"),
+                "Sharks should use the reptilian hardsuit helmet sprites, as their faces poke through the human ones.");
         });
     }
 }
