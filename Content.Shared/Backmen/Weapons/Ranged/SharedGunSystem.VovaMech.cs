@@ -27,8 +27,13 @@ public abstract partial class SharedGunSystem
     {
         var fromEntity = GetGunHandsHolder(user);
         var fromCoordinates = Transform(gun).Coordinates;
-        // start-backmen: casing-eject-grid-parent
         var fromMap = TransformSystem.ToMapCoordinates(fromCoordinates);
+        if (fromMap.MapId == MapId.Nullspace || !fromCoordinates.IsValid(EntityManager))
+        {
+            fromCoordinates = Transform(fromEntity).Coordinates;
+            fromMap = TransformSystem.ToMapCoordinates(fromCoordinates);
+        }
+        // start-backmen: casing-eject-grid-parent
         var spawnCoordinates = Maps.TryFindGridAt(fromMap, out var gridUid, out _)
             ? TransformSystem.WithEntityId(fromCoordinates, gridUid)
             : new EntityCoordinates(Maps.GetMapOrInvalid(fromMap.MapId), fromMap.Position);
