@@ -92,6 +92,11 @@ public sealed class SpeciesMarkingsTest : GameTest
             Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
             Assert.That(inventory!.SpeciesId, Is.EqualTo("reptilian"),
                 "Sharks should use the reptilian hardsuit helmet sprites, as their faces poke through the human ones.");
+
+            var reptilianPrototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceReptilian");
+            Assert.That(reptilianPrototype.TryGetComponent<InventoryComponent>(out var reptilianInventory, componentFactory), Is.True);
+            Assert.That(inventory.Displacements.Keys, Is.EquivalentTo(reptilianInventory!.Displacements.Keys));
+            Assert.That(inventory.FemaleDisplacements.Keys, Is.EquivalentTo(reptilianInventory.FemaleDisplacements.Keys));
         });
     }
 }
