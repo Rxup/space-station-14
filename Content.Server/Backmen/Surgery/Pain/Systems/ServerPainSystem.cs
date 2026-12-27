@@ -281,8 +281,9 @@ public sealed partial class ServerPainSystem : PainSystem
             return;
 
         var nerveSystemEnt = nerveSystem.Value;
+        var carriedPain = GetWoundableModifierPain(nerve.Owner, nerveSystemEnt.Comp);
         ClearPainModifiersForWoundable(nerveSystemEnt.Owner, nerve.Owner, nerveSystemEnt.Comp);
-        ApplyPhantomPainOnSeverance(nerveSystemEnt.Owner, nerve, nerveSystemEnt.Comp);
+        ApplyPhantomPainOnSeverance(nerveSystemEnt.Owner, nerve, nerveSystemEnt.Comp, carriedPain);
         UpdateNerveSystemNerves(nerveSystemEnt.Owner, body, nerveSystemEnt.Comp);
 
         // Removing the brain also removes the nerve system it owns. Drop the stale
@@ -315,10 +316,32 @@ public sealed partial class ServerPainSystem : PainSystem
             TryRemovePainModifier(nerveSysUid, key.Item1, key.Item2, nerveSys);
     }
 
+    private FixedPoint2 GetWoundableModifierPain(
+        EntityUid woundableUid,
+        NerveSystemComponent nerveSys)
+    {
+        var pain = FixedPoint2.Zero;
+        foreach (var (key, modifier) in nerveSys.Modifiers)
+        {
+            if (key.Item1 != woundableUid)
+                continue;
+
+            if (modifier.Time is { } expires && expires <= Timing.CurTime)
+                continue;
+
+            var actualPain = ApplyModifiersToPain(key.Item1, modifier.Change, nerveSys, modifier.PainType);
+            if (actualPain > FixedPoint2.Zero)
+                pain += actualPain;
+        }
+
+        return pain;
+    }
+
     private void ApplyPhantomPainOnSeverance(
         EntityUid nerveSysUid,
         Entity<NerveOrganComponent> nerve,
-        NerveSystemComponent nerveSys)
+        NerveSystemComponent nerveSys,
+        FixedPoint2 carriedPain)
     {
         if (nerve.Owner == nerveSys.RootNerve || TerminatingOrDeleted(nerveSys.RootNerve))
             return;
@@ -326,7 +349,7 @@ public sealed partial class ServerPainSystem : PainSystem
         if (!TryComp<WoundableComponent>(nerve.Owner, out var woundable))
             return;
 
-        var pain = woundable.IntegrityCap / 3f;
+        var pain = FixedPoint2.Max(woundable.IntegrityCap / 3f, carriedPain);
         if (!TryChangePainModifier(
                 nerveSysUid,
                 nerveSys.RootNerve,
