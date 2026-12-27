@@ -8,9 +8,11 @@
   id: ConeSingle
   maskPath: /Textures/Effects/LightMasks/cone.png
   lightCones:
-  - direction: 0
+  # start-backmen: cone-light-masks
+  - direction: 180
     innerWidth: 30
     outerWidth: 60
+  # end-backmen: cone-light-masks
 
 - type: lightMask
   id: ConeDouble

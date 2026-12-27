@@ -88,7 +88,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
     {
         if (value)
         {
-            // start-backmen: smooth-flashlight-rotation
+            // start-backmen: flashlight-smooth-rotation
             var rot = EnsureComp<MouseRotatorComponent>(uid);
             if (TryComp<CombatModeComponent>(uid, out var comp) && comp.SmoothRotation)
             {
@@ -96,7 +96,7 @@ public abstract partial class SharedCombatModeSystem : EntitySystem
                 rot.Simple4DirMode = false;
                 Dirty(uid, rot);
             }
-            // end-backmen: smooth-flashlight-rotation
+            // end-backmen: flashlight-smooth-rotation
             EnsureComp<NoRotateOnMoveComponent>(uid);
         }
         else

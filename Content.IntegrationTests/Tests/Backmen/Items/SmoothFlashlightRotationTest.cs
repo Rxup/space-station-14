@@ -55,6 +55,10 @@ public sealed class SmoothFlashlightRotationTest : InteractionTest
                 "Flashlights should use the directional cone light mask.");
             Assert.That(light.MaskAutoRotate, Is.True,
                 "The flashlight cone should rotate with its holder.");
+
+            var cone = Server.ProtoMan.Index<LightMaskPrototype>("ConeSingle");
+            Assert.That(cone.LightCones[0].Direction.Degrees, Is.EqualTo(180).Within(0.01),
+                "The ConeSingle lighting calculation must point north like its cone texture.");
         });
     }
 }
