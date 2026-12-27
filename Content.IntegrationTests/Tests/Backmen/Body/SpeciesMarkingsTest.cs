@@ -3,6 +3,8 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -76,6 +78,20 @@ public sealed class SpeciesMarkingsTest : GameTest
             markingManager.EnsureValidLimits(markings, "Demon", chest.Layers, Color.White, Color.White);
             Assert.That(markings.TryGetValue(HumanoidVisualLayers.Tail, out var tails), Is.True);
             Assert.That(tails!.Any(marking => marking.MarkingId == "DemonBaseTail"), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task SharkUsesReptilianClothingVisuals()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var prototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceShark");
+            var componentFactory = Server.ResolveDependency<IComponentFactory>();
+
+            Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
+            Assert.That(inventory!.SpeciesId, Is.EqualTo("reptilian"),
+                "Sharks should use the reptilian hardsuit helmet sprites, as their faces poke through the human ones.");
         });
     }
 }
