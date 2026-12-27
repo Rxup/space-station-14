@@ -374,7 +374,9 @@
       color: "#f7d61a"
   - type: GuideHelp
     guides:
-    - CorporateLaw # Corvax-MRP
+    # start-backmen: space-law-guide
+    - SpaceLaw
+    # end-backmen: space-law-guide
 
 - type: entity
   parent: BookBase
