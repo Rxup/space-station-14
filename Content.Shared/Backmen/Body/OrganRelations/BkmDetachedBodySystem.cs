@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Tools;
@@ -6,11 +7,16 @@ using Content.Shared.Backmen.Surgery.Wounds.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
 using Content.Shared.Body.Part;
+using Content.Shared.DoAfter;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Kitchen.Components;
+using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
 using Robust.Shared.Network;
@@ -31,9 +37,13 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
     [Dependency] private SharedTargetingSystem _targeting = default!;
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedPopupSystem _popup = default!;
 
     private static readonly ResPath ScalpelIcon =
         new("/Textures/_Shitmed/Objects/Specific/Medical/Surgery/scalpel.rsi/scalpel.png");
+    private const float HeadBrainExtractionDelay = 5f;
 
     public override void Initialize()
     {
@@ -41,8 +51,150 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
 
         SubscribeLocalEvent<BkmDetachedBodyComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<BkmDetachedBodyComponent, GetVerbsEvent<ExamineVerb>>(OnGetVerbs);
+        SubscribeLocalEvent<BkmDetachedBodyComponent, GetVerbsEvent<InteractionVerb>>(OnGetBrainExtractionVerbs);
+        SubscribeLocalEvent<BkmDetachedBodyComponent, AfterInteractUsingEvent>(OnHeadBrainExtractionAfterInteract);
+        SubscribeLocalEvent<BkmDetachedBodyComponent, HeadBrainExtractionDoAfterEvent>(OnHeadBrainExtractionDoAfter);
         SubscribeLocalEvent<BkmDetachedBodyComponent, DamageDealtEvent>(OnDetachedBodyDamageDealt);
         SubscribeLocalEvent<BkmDetachedBodyComponent, GibDetachedBundleRequestEvent>(OnGibDetachedBundleRequest);
+    }
+
+    /// <summary>
+    /// Starts cutting a brain out of a detached head with a sharp item.
+    /// </summary>
+    public bool TryStartHeadBrainExtraction(
+        Entity<BkmDetachedBodyComponent> bundle,
+        EntityUid user,
+        EntityUid? tool)
+    {
+        if (!TryGetHeadBrain(bundle, out _))
+            return false;
+
+        EntityUid sharpUid;
+        SharpComponent? sharp;
+        if (tool is { } toolUid)
+        {
+            if (!TryComp<SharpComponent>(toolUid, out sharp))
+                return false;
+
+            sharpUid = toolUid;
+        }
+        else if (TryComp<SharpComponent>(user, out sharp))
+        {
+            sharpUid = user;
+        }
+        else
+        {
+            return false;
+        }
+
+        var doAfter = new DoAfterArgs(
+            EntityManager,
+            user,
+            TimeSpan.FromSeconds(HeadBrainExtractionDelay * sharp!.ButcherDelayModifier),
+            new HeadBrainExtractionDoAfterEvent(),
+            bundle,
+            target: bundle,
+            used: sharpUid)
+        {
+            BreakOnDamage = true,
+            BreakOnMove = true,
+            NeedHand = sharpUid != user,
+        };
+
+        return _doAfter.TryStartDoAfter(doAfter);
+    }
+
+    private void OnGetBrainExtractionVerbs(
+        Entity<BkmDetachedBodyComponent> ent,
+        ref GetVerbsEvent<InteractionVerb> args)
+    {
+        if (!args.CanInteract || !args.CanAccess || !TryGetHeadBrain(ent, out _))
+            return;
+
+        var hasSharp = args.Using is { } used && HasComp<SharpComponent>(used)
+            || HasComp<SharpComponent>(args.User);
+        var userId = args.User;
+        var usingUid = args.Using;
+
+        args.Verbs.Add(new InteractionVerb
+        {
+            Act = () =>
+            {
+                if (hasSharp)
+                    TryStartHeadBrainExtraction(ent, userId, usingUid);
+            },
+            Text = Loc.GetString("bkm-detached-head-brain-extract-verb"),
+            Message = hasSharp ? null : Loc.GetString("bkm-detached-head-brain-extract-need-sharp"),
+            Disabled = !hasSharp,
+            Icon = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/cutlery.svg.192dpi.png")),
+        });
+    }
+
+    private void OnHeadBrainExtractionAfterInteract(
+        Entity<BkmDetachedBodyComponent> ent,
+        ref AfterInteractUsingEvent args)
+    {
+        if (args.Handled || !args.CanReach || args.Target != ent.Owner)
+            return;
+
+        if (!HasComp<SharpComponent>(args.Used))
+            return;
+
+        if (TryStartHeadBrainExtraction(ent, args.User, args.Used))
+            args.Handled = true;
+    }
+
+    private void OnHeadBrainExtractionDoAfter(
+        Entity<BkmDetachedBodyComponent> ent,
+        ref HeadBrainExtractionDoAfterEvent args)
+    {
+        if (args.Cancelled || args.Handled)
+            return;
+
+        args.Handled = true;
+
+        if (!_net.IsServer || !TryGetHeadBrain(ent, out var brainUid))
+            return;
+
+        if (!TryComp<OrganComponent>(brainUid, out var brain))
+            return;
+
+        _organRelation.Orphan(brainUid);
+        _body.RemoveOrgan(brainUid, brain);
+
+        if (_containers.TryGetContainingContainer(brainUid, out var container))
+            _containers.Remove(brainUid, container, force: true);
+
+        _popup.PopupEntity(
+            Loc.GetString("bkm-detached-head-brain-extracted", ("user", args.User), ("target", ent.Owner)),
+            ent,
+            args.User);
+
+        _hands.TryPickupAnyHand(args.User, brainUid, checkActionBlocker: false, animateUser: false, animate: false);
+    }
+
+    private bool TryGetHeadBrain(Entity<BkmDetachedBodyComponent> bundle, out EntityUid brainUid)
+    {
+        brainUid = default;
+
+        if (!TryComp<BodyComponent>(bundle, out var body) || body.Organs == null)
+            return false;
+
+        if (bundle.Comp.RootOrgan is not { } root
+            || TerminatingOrDeleted(root)
+            || !_targeting.MatchesBodyPartType(root, BodyPartType.Head, null))
+            return false;
+
+        foreach (var organUid in body.Organs.ContainedEntities)
+        {
+            if (HasComp<BrainComponent>(organUid))
+            {
+                brainUid = organUid;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void OnGibDetachedBundleRequest(Entity<BkmDetachedBodyComponent> ent, ref GibDetachedBundleRequestEvent args)

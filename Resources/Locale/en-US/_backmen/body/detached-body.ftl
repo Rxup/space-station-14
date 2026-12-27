@@ -10,3 +10,6 @@ bkm-detached-body-examine-integrity = Integrity: [color=yellow]{$integrity}%[/co
 destroyed-organ-examine = [color=red]DESTROYED — this organ cannot be reattached.[/color]
 bkm-detached-body-examine-intro-destroyed = [color=red]Organs destroyed by trauma[/color]. They cannot be reattached; their condition can still be examined:
 bkm-detached-body-examine-organ-line-destroyed = • [color=red]{$organ} — DESTROYED[/color]
+bkm-detached-head-brain-extract-verb = Extract brain
+bkm-detached-head-brain-extract-need-sharp = You need a sharp object.
+bkm-detached-head-brain-extracted = {$user} cuts open {$target} and removes the brain.
