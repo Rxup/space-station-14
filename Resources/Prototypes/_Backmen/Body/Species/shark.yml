@@ -127,8 +127,6 @@
   components:
   - type: HumanoidProfile
     species: Shark
-  - type: Consciousness
-    capBonus: -20
   - type: MobThresholds
     thresholds:
       0: Alive
