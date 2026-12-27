@@ -7,6 +7,7 @@
   id: BaseAction
   components:
   - type: Action
+  # start-backmen: action-toggle-visuals
   - type: Sprite
     layers:
     - map: ["enum.ActionVisuals.Icon"]
@@ -20,6 +21,7 @@
         enum.ActionVisuals.IconToggled:
           True: { color: White }
           False: { color: DimGray }
+  # end-backmen: action-toggle-visuals
 # base proto for an action that requires a DoAfter
 
 - type: entity

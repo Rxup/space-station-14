@@ -22,6 +22,7 @@
         !type:DamageTrigger
         damage: 5
       behaviors:
+      # start-backmen: glassware-break
       - !type:PlaySoundBehavior
         sound:
           collection: GlassBreak
@@ -34,6 +35,7 @@
         transferForensics: true
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+      # end-backmen: glassware-break
 
 - type: entity
   parent: [DrinkBaseMaterialMetal, SolutionLarge, DrinkBase]
@@ -230,6 +232,7 @@
         !type:DamageTrigger
         damage: 5
       behaviors:
+      # start-backmen: glassware-break
       - !type:PlaySoundBehavior
         sound:
           collection: GlassBreak
@@ -242,6 +245,7 @@
         transferForensics: true
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+      # end-backmen: glassware-break
 
 - type: entity
   parent: DrinkShakeBase

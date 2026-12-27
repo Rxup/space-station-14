@@ -482,11 +482,11 @@ public sealed partial class HealingSystem : EntitySystem
         if (!Resolve(target, ref target.Comp, false))
             return false;
 
+        // start-backmen: damage-container
         var isBodyConscious =
             HasComp<BodyComponent>(target)
             && HasComp<ConsciousnessComponent>(target);
 
-        // start-backmen: damage-container
         if (!isBodyConscious)
         {
             if (!_backmenDamageModel.TryGetDamageContainer(target, out var damageContainer))

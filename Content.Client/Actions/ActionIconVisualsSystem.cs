@@ -12,6 +12,7 @@ public sealed partial class ActionIconVisualsSystem : VisualizerSystem<ActionCom
         if (args.Sprite == null)
             return;
 
+        // start-backmen: action-toggle-visuals
         // A blank layer can be reserved by GenericVisualizer even if the action prototype has no
         // IconToggled sprite. Do not treat that layer as a real alternate icon.
         var hasToggledLayer = SpriteSystem.TryGetLayer(
@@ -44,5 +45,6 @@ public sealed partial class ActionIconVisualsSystem : VisualizerSystem<ActionCom
             SpriteSystem.LayerSetVisible((uid, args.Sprite), ActionVisuals.Icon, !toggled);
             SpriteSystem.LayerSetVisible((uid, args.Sprite), ActionVisuals.IconToggled, toggled);
         }
+        // end-backmen: action-toggle-visuals
     }
 }

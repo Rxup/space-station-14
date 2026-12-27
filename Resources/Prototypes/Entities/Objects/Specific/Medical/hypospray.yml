@@ -12,7 +12,9 @@
     - HyposprayInjectMode
   - type: Spillable
     solution: hypospray
+    # start-backmen: hypospray-no-spill
     spillWhenThrown: false
+    # end-backmen: hypospray-no-spill
   - type: ExaminableSolution
     solution: hypospray
     exactVolume: true

@@ -84,6 +84,7 @@
         !type:DamageTrigger
         damage: 5
       behaviors:
+      # start-backmen: glassware-break
       - !type:PlaySoundBehavior
         sound:
           collection: GlassBreak
@@ -96,6 +97,7 @@
         transferForensics: true
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+      # end-backmen: glassware-break
 
 # Mopwata
 - type: weightedRandomFillSolution

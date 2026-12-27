@@ -34,8 +34,10 @@
     state: base
   - type: PointLight
     color: "#FFE4CE" # 5000K color temp
+    # start-backmen: brighter-lights
     energy: 1.5
     falloff: 5
+    # end-backmen: brighter-lights
     radius: 10
     softness: 1
     offset: "0, 0.495"
@@ -458,7 +460,9 @@
     energy: 0.6
     offset: "0, 0.4"
     color: "#7CFC00"
+    # start-backmen: cone-light-masks
     lightMask: ConeDouble
+    # end-backmen: cone-light-masks
   - type: ApcPowerReceiver
   - type: ExtensionCableReceiver
   - type: Battery

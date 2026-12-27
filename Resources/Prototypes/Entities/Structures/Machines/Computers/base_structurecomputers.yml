@@ -52,7 +52,9 @@
     radius: 1.5
     energy: 3.0
     enabled: false
+    # start-backmen: cone-light-masks
     lightMask: ConeSingle
+    # end-backmen: cone-light-masks
     autoRot: true
     offset: "0, 0.4" # shine from the top, not bottom of the computer
     castShadows: false

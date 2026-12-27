@@ -107,7 +107,9 @@
     enabled: false
     radius: 3.5
     softness: 2
+    # start-backmen: cone-light-masks
     lightMask: ConeSingle
+    # end-backmen: cone-light-masks
     autoRot: true
   - type: Destructible
     thresholds:

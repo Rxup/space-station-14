@@ -1480,7 +1480,9 @@
     radius: 1.5
     energy: 3.0
     color: "#b89f25"
+    # start-backmen: cone-light-masks
     lightMask: ConeSingle
+    # end-backmen: cone-light-masks
     autoRot: true
   # start-backmen: salvage-shop-vendor
   - type: ShopVendor # DeltaV

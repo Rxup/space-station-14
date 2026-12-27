@@ -31,7 +31,9 @@
       shader: unshaded
     state: base
   - type: PointLight
+    # start-backmen: cone-light-masks
     lightMask: ConeDouble
+    # end-backmen: cone-light-masks
     color: "#FFE4CE"
     energy: 5
     radius: 10

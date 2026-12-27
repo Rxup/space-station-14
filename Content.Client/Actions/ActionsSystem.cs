@@ -157,9 +157,11 @@ namespace Content.Client.Actions
         /// </summary>
         public bool HasToggleIcon(EntityUid? actionId)
         {
+            // start-backmen: action-toggle-visuals
             return TryComp<SpriteComponent>(actionId, out var sprite)
                 && _sprite.TryGetLayer((actionId.Value, sprite), ActionVisuals.IconToggled, out var layer, false)
                 && (layer!.ActualState != null || layer.Texture != null);
+            // end-backmen: action-toggle-visuals
         }
 
         public IEnumerable<Entity<ActionComponent>> GetClientActions()
