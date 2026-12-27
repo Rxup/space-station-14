@@ -47,6 +47,13 @@ public sealed partial class BackmenMedicalTargetSystem : EntitySystem
         if (!TryComp<WoundableComponent>(candidate, out var woundableComp))
             return false;
 
+        if (healing.DamageContainers != null
+            && woundableComp.DamageContainer is { } woundableContainer
+            && !healing.DamageContainers.Contains(woundableContainer))
+        {
+            return false;
+        }
+
         healDict = healing.Damage.DamageDict
             .Where(damage => _wounds.HasDamageOfType(candidate, damage.Key, healable: true))
             .ToDictionary(damage => damage.Key.Id, damage => damage.Value);

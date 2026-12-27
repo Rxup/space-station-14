@@ -19,6 +19,9 @@ public abstract partial class SharedJetpackSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private ActionContainerSystem _actionContainer = default!;
+    // start-backmen: action-toggle-visuals
+    [Dependency] private SharedActionsSystem _actions = default!;
+    // end-backmen: action-toggle-visuals
 
     [Dependency] private EntityQuery<JetpackComponent> _jetpackQuery = default!;
 
@@ -192,6 +195,9 @@ public abstract partial class SharedJetpackSystem : EntitySystem
 
 
         Appearance.SetData(uid, JetpackVisuals.Enabled, enabled);
+        // start-backmen: action-toggle-visuals
+        _actions.SetToggled(component.ToggleActionEntity, enabled);
+        // end-backmen: action-toggle-visuals
         Dirty(uid, component);
     }
 

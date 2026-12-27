@@ -363,7 +363,9 @@
     color: "#80ff80"
     radius: 5
     energy: 2
-    mask: /Textures/Effects/LightMasks/cone.png
+    # start-backmen: cone-light-masks
+    lightMask: ConeSingle
+    # end-backmen: cone-light-masks
     autoRot: true
     netsync: false
   - type: LightBehaviour

@@ -28,9 +28,9 @@ namespace Content.Server.Research.Disk
             if (!TryComp<ResearchServerComponent>(args.Target, out var server))
                 return;
 
-            _research.ModifyServerPoints(args.Target.Value, component.Points, server);
             // start-backmen: research-multiplier
-            var gained = _research.ApplyResearchPointGainMultiplier(component.Points);
+            var gained = component.Points;
+            _research.ModifyServerPoints(args.Target.Value, gained, server, scale: false);
             _popupSystem.PopupEntity(Loc.GetString("research-disk-inserted", ("points", gained)), args.Target.Value, args.User);
             if (gained > 0)
                 QueueDel(uid);

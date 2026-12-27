@@ -72,7 +72,7 @@
       enabled: true
       radius: 3.5
       softness: 1
-      mask: /Textures/Effects/LightMasks/cone.png
+      lightMask: ConeSingle
       autoRot: true
     - type: AmbientSound
       range: 5

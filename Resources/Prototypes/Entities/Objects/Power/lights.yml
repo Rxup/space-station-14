@@ -234,7 +234,9 @@
   components:
   - type: LightBulb
     color: "#FFE4CE" # 5000K color temp
-    lightEnergy: 0.8
+    # start-backmen: brighter-lights
+    lightEnergy: 1.5
+    # end-backmen: brighter-lights
     lightRadius: 10
     lightSoftness: 1
     PowerUse: 25

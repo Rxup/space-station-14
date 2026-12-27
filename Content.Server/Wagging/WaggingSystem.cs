@@ -86,6 +86,9 @@ public sealed partial class WaggingSystem : EntitySystem
             return false;
 
         ent.Comp.Wagging = !ent.Comp.Wagging;
+        // start-backmen: action-toggle-visuals
+        _actions.SetToggled(ent.Comp.ActionEntity, ent.Comp.Wagging);
+        // end-backmen: action-toggle-visuals
 
         markingsSet = markingsSet.ShallowClone();
         foreach (var (layers, markings) in markingsSet)

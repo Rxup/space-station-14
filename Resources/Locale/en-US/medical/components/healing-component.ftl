@@ -6,6 +6,7 @@ medical-item-popup-target = {CAPITALIZE(THE($user))} is trying to heal you with 
 # start-backmen: healing-fallback
 medical-item-cant-use-bleeding-heavy = You can't help {$target}. Too much bleeding — use a medicated suture, gauze, or surgery (clamp bleeders).
 medical-item-no-healable-damage = You can't help {$target}. No healable damage on suitable body parts.
+medical-item-cant-use-bleeding-wound = You can't help {$target}. The wound is bleeding — stop the bleeding first.
 medical-item-requires-surgery-rebell = You can't help {$target}. {$target} requires surgery.
 medical-item-cant-use-rebell = Вы не можете помочь { $target }. Слишком много крови.
 rebell-medical-item-stop-bleeding-fully = Вы остановили кровотечение.

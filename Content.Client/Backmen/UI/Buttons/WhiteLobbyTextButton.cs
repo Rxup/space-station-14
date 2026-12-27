@@ -15,6 +15,14 @@ public partial class WhiteLobbyTextButton : TextureButton
 
     private readonly Font _font;
 
+    private static readonly (Vector2 Offset, float Alpha)[] TextShadowLayers =
+    {
+        (new Vector2(0f, 1f), 0.12f),
+        (new Vector2(0.8f, 1.7f), 0.22f),
+        (new Vector2(1.3f, 2.5f), 0.24f),
+        (new Vector2(2f, 3.2f), 0.16f),
+    };
+
     private string? _buttonText;
 
     public string ButtonText
@@ -111,6 +119,10 @@ public partial class WhiteLobbyTextButton : TextureButton
             return;
 
         RebuildTexture();
+
+        var shadow = Color.FromHex("#09050C");
+        foreach (var (offset, alpha) in TextShadowLayers)
+            handle.DrawString(_font, offset, _buttonText!, shadow.WithAlpha(alpha));
 
         handle.DrawString(
             _font,

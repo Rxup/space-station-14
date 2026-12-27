@@ -232,7 +232,11 @@ public sealed partial class HealingSystem : EntitySystem
                 if (!bleeds.IsBleeding)
                     continue;
 
-                if (bleedStopAbility > bleeds.BleedingAmount)
+                if (bleedStopAbility <= 0)
+                    break;
+
+                bleedsManipulated = true;
+                if (bleedStopAbility >= bleeds.BleedingAmount)
                 {
                     bleedStopAbility -= bleeds.BleedingAmountRaw;
 
@@ -244,6 +248,7 @@ public sealed partial class HealingSystem : EntitySystem
                 else
                 {
                     bleeds.BleedingAmountRaw -= bleedStopAbility;
+                    bleedStopAbility = 0;
                 }
             }
         }
@@ -402,12 +407,24 @@ public sealed partial class HealingSystem : EntitySystem
             var stuffToHeal = healing.Comp.Damage.DamageDict
                 .Where(damage => _wounds.HasDamageOfType(targetedWoundable, damage.Key))
                 .ToDictionary(damage => damage.Key, damage => damage.Value);
+            var hasBleedingMatchingDamage = _wounds.GetWoundableWounds(targetedWoundable).Any(wound =>
+                TryComp<BleedInflicterComponent>(wound.Owner, out var woundBleeds)
+                && woundBleeds.IsBleeding
+                && healing.Comp.Damage.DamageDict.Keys.Any(damage => damage.Id == wound.Comp.DamageType));
 
             if (totalBleeds > healing.Comp.UnableToHealBleedsThreshold
                 && (healing.Comp.BloodlossModifier != 0 || stuffToHeal.Count == 0))
             {
                 _popupSystem.PopupEntity(
                     Loc.GetString("medical-item-cant-use-bleeding-heavy", ("target", target)),
+                    target,
+                    user,
+                    PopupType.MediumCaution);
+            }
+            else if (hasBleedingMatchingDamage)
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("medical-item-cant-use-bleeding-wound", ("target", target)),
                     target,
                     user,
                     PopupType.MediumCaution);
@@ -466,14 +483,21 @@ public sealed partial class HealingSystem : EntitySystem
             return false;
 
         // start-backmen: damage-container
-        if (!_backmenDamageModel.TryGetDamageContainer(target, out var damageContainer))
-            return false;
+        var isBodyConscious =
+            HasComp<BodyComponent>(target)
+            && HasComp<ConsciousnessComponent>(target);
 
-        if (healing.Comp.DamageContainers is not null &&
-            damageContainer is not null &&
-            !healing.Comp.DamageContainers.Contains(damageContainer.Value))
+        if (!isBodyConscious)
         {
-            return false;
+            if (!_backmenDamageModel.TryGetDamageContainer(target, out var damageContainer))
+                return false;
+
+            if (healing.Comp.DamageContainers is not null &&
+                damageContainer is not null &&
+                !healing.Comp.DamageContainers.Contains(damageContainer.Value))
+            {
+                return false;
+            }
         }
         // end-backmen: damage-container
 
@@ -485,9 +509,6 @@ public sealed partial class HealingSystem : EntitySystem
 
         // start-backmen: medical-targeting
         var healingEvent = new HealingDoAfterEvent();
-        var isBodyConscious =
-            TryComp<BodyComponent>(target, out var bodyComp)
-            && HasComp<ConsciousnessComponent>(target);
 
         bool anythingToDo;
         if (isBodyConscious)
@@ -501,7 +522,7 @@ public sealed partial class HealingSystem : EntitySystem
             else
             {
                 // Failure popups only when we are about to abort — not as an OR side-effect.
-                IsBodyDamaged((target, bodyComp!), user, healing, throwPopups: true);
+                IsBodyDamaged((target.Owner, Comp<BodyComponent>(target.Owner)), user, healing, throwPopups: true);
                 return false;
             }
         }

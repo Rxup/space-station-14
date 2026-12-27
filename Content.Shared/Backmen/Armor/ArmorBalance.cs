@@ -5,12 +5,12 @@ using Content.Shared.FixedPoint;
 namespace Content.Shared.Backmen.Armor;
 
 /// <summary>
-/// Shared armor balance tuning. The effective protection is increased by a global
-/// factor so every armor piece benefits consistently without editing every prototype.
+/// Shared armor balance tuning. Effective protection is scaled by a global factor
+/// so every armor piece changes consistently without editing every prototype.
 /// </summary>
 public static class ArmorBalance
 {
-    public const float ProtectionMultiplier = 1.2f;
+    public const float ProtectionMultiplier = 0.8f;
     /// <summary>
     /// Additional protection applied to damage coefficients and flat reductions.
     /// </summary>

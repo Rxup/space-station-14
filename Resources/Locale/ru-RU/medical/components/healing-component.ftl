@@ -19,4 +19,5 @@ medical-item-popup-target = { CAPITALIZE($user) } пытается лечить 
 # start-backmen: healing-fallback
 medical-item-cant-use-bleeding-heavy = Вы не можете помочь { $target }. Слишком много крови. Используйте медицинскую нить, марлю или хирургию (зажимание кровоточащих сосудов).
 medical-item-no-healable-damage = Вы не можете помочь { $target }. Нет лечимых повреждений на подходящих частях тела.
+medical-item-cant-use-bleeding-wound = Вы не можете помочь { $target }. Рана кровоточит — сначала остановите кровотечение.
 # end-backmen: healing-fallback

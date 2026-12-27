@@ -22,7 +22,9 @@
     equippedPrefix: off
   - type: PointLight
     enabled: false
-    mask: /Textures/Effects/LightMasks/cone.png
+    # start-backmen: cone-light-masks
+    lightMask: ConeSingle
+    # end-backmen: cone-light-masks
     autoRot: true
     radius: 7
     netsync: false
