@@ -262,6 +262,9 @@
   - MusicianOuterClothing
   - Glasses
   - Trinkets
+  # start-backmen: musician-instruments
+  - Instruments
+  # end-backmen: musician-instruments
   - Medals #backmen
   - Werx #backmen
   - Niz #backmen
