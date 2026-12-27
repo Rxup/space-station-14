@@ -5,7 +5,13 @@ using Content.Server.Materials;
 using Content.Server.Power.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Audio;
+// start-backmen: reclaimer-body-parts
+using Content.Shared.Body;
+// end-backmen: reclaimer-body-parts
 using Content.Shared.Body.Components;
+// start-backmen: reclaimer-body-parts
+using Content.Shared.Body.Part;
+// end-backmen: reclaimer-body-parts
 using Content.Shared.CCVar;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Climbing.Events;
@@ -240,8 +246,11 @@ namespace Content.Server.Medical.BiomassReclaimer
                 return false;
 
             bool isPlant = HasComp<ProduceComponent>(dragged);
-            if (!isPlant && !HasComp<MobStateComponent>(dragged))
+            // start-backmen: reclaimer-body-parts
+            bool isBodyPart = HasComp<OrganComponent>(dragged) || HasComp<BodyPartComponent>(dragged);
+            if (!isPlant && !isBodyPart && !HasComp<MobStateComponent>(dragged))
                 return false;
+            // end-backmen: reclaimer-body-parts
 
             if (!Transform(reclaimer).Anchored)
                 return false;
@@ -249,8 +258,10 @@ namespace Content.Server.Medical.BiomassReclaimer
             if (TryComp<ApcPowerReceiverComponent>(reclaimer, out var power) && !power.Powered)
                 return false;
 
-            if (!isPlant && reclaimer.Comp.SafetyEnabled && !_mobState.IsDead(dragged))
+            // start-backmen: reclaimer-body-parts
+            if (!isPlant && !isBodyPart && reclaimer.Comp.SafetyEnabled && !_mobState.IsDead(dragged))
                 return false;
+            // end-backmen: reclaimer-body-parts
 
             // Reject souled bodies in easy mode.
             if (_configManager.GetCVar(CCVars.BiomassEasyMode) &&
