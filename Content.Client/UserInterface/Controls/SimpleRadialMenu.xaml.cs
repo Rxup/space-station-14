@@ -16,6 +16,10 @@ namespace Content.Client.UserInterface.Controls;
 public sealed partial class SimpleRadialMenu : RadialMenu
 {
     private EntityUid? _attachMenuToEntity;
+    // start-backmen: emote-interactions
+    private SimpleRadialMenuSettings _settings = new();
+    public RadialContainer? RootLayer { get; private set; }
+    // end-backmen: emote-interactions
 
     [Dependency] private IClyde _clyde = default!;
     [Dependency] private IEntityManager _entManager = default!;
@@ -37,7 +41,11 @@ public sealed partial class SimpleRadialMenu : RadialMenu
         ClearExistingChildrenRadialButtons();
 
         var sprites = _entManager.System<SpriteSystem>();
-        Fill(models, sprites, Children, settings ?? new SimpleRadialMenuSettings());
+        // start-backmen: emote-interactions
+        _settings = settings ?? new SimpleRadialMenuSettings();
+        RootLayer = null;
+        Fill(models, sprites, Children, _settings);
+        // end-backmen: emote-interactions
     }
 
     public void OpenOverMouseScreenPosition()
@@ -62,6 +70,10 @@ public sealed partial class SimpleRadialMenu : RadialMenu
             Visible = true
         };
         rootControlChildren.Add(rootContainer);
+        // start-backmen: emote-interactions
+        if (RootLayer == null)
+            RootLayer = rootContainer;
+        // end-backmen: emote-interactions
 
         foreach (var model in models)
         {
@@ -149,6 +161,29 @@ public sealed partial class SimpleRadialMenu : RadialMenu
 
         return button;
     }
+
+    // start-backmen: emote-interactions
+    public RadialContainer AddLayer()
+    {
+        var layer = new RadialContainer
+        {
+            HorizontalExpand = true,
+            VerticalExpand = true,
+            InitialRadius = _settings.DefaultContainerRadius,
+            ReserveSpaceForHiddenChildren = false,
+            Visible = false,
+        };
+        Children.Add(layer);
+        return layer;
+    }
+
+    public RadialMenuButton CreateButton(RadialMenuOptionBase model)
+    {
+        return ConvertToButton(model, _entManager.System<SpriteSystem>(), _settings, false);
+    }
+
+    public bool IsActiveLayer(Control layer) => layer.Visible;
+    // end-backmen: emote-interactions
 
     private Control CreateEntityPrototypeView(EntProtoId protoId)
     {

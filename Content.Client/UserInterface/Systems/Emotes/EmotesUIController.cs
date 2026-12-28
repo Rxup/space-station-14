@@ -33,6 +33,12 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
                 new SpriteSpecifier.Rsi(new ResPath("/Textures/Clothing/Hands/Gloves/latex.rsi"), "icon")),
             [EmoteCategory.Vocal] = ("emote-menu-category-vocal",
                 new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Emotes/vocal.png"))),
+            // start-backmen: emote-categories
+            [EmoteCategory.Face] = ("emote-menu-category-face",
+                new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Interface/Emotes/emote_menu.rsi"), "face")),
+            [EmoteCategory.Body] = ("emote-menu-category-body",
+                new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Interface/Emotes/emote_menu.rsi"), "body")),
+            // end-backmen: emote-categories
         };
 
     public void OnStateEntered(GameplayState state)
@@ -58,6 +64,9 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
 
             _menu = new SimpleRadialMenu();
             _menu.SetButtons(models);
+            // start-backmen: emote-interactions
+            SetupInteractions(centered);
+            // end-backmen: emote-interactions
 
             _menu.Open();
 
@@ -128,6 +137,9 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
         if (_menu == null)
             return;
 
+        // start-backmen: emote-interactions
+        ClearInteractions();
+        // end-backmen: emote-interactions
         _menu.Dispose();
         _menu = null;
     }

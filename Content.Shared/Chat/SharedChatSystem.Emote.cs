@@ -133,7 +133,9 @@ public abstract partial class SharedChatSystem
     /// <returns>True if emote sound was played.</returns>
     public bool TryPlayEmoteSound(EntityUid uid, EmoteSoundsPrototype? proto, EmotePrototype emote, AudioParams? audioParams = null)
     {
-        return TryPlayEmoteSound(uid, proto, emote.ID, audioParams);
+        // start-backmen: emote-categories
+        return TryPlayEmoteSound(uid, proto, emote.SoundEmote ?? emote.ID, audioParams);
+        // end-backmen: emote-categories
     }
 
     /// <summary>

@@ -68,6 +68,11 @@ public sealed partial class EmotePrototype : IPrototype
     /// </summary>
     [DataField]
     public HashSet<string> ChatTriggers = new();
+
+    // start-backmen: emote-categories
+    [DataField]
+    public ProtoId<EmotePrototype>? SoundEmote;
+    // end-backmen: emote-categories
 }
 
 /// <summary>
@@ -81,5 +86,9 @@ public enum EmoteCategory : byte
     Invalid = 0,
     Vocal = 1 << 0,
     Hands = 1 << 1,
+    // start-backmen: emote-categories
+    Face = 1 << 2,
+    Body = 1 << 3,
+    // end-backmen: emote-categories
     General = byte.MaxValue
 }

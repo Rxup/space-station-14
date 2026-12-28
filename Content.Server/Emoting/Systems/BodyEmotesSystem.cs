@@ -25,10 +25,16 @@ public sealed partial class BodyEmotesSystem : EntitySystem
             return;
 
         var cat = args.Emote.Category;
-        if (cat.HasFlag(EmoteCategory.Hands))
+        // start-backmen: emote-categories
+        if (cat == EmoteCategory.Hands)
         {
             args.Handled = TryEmoteHands(uid, args.Emote, component);
         }
+        else if (cat is EmoteCategory.General or EmoteCategory.Face or EmoteCategory.Body)
+        {
+            args.Handled = TryPlayBodySound(uid, component, args.Emote);
+        }
+        // end-backmen: emote-categories
     }
 
     private bool TryEmoteHands(EntityUid uid, EmotePrototype emote, BodyEmotesComponent component)
@@ -40,6 +46,8 @@ public sealed partial class BodyEmotesSystem : EntitySystem
         if (!_proto.Resolve(component.SoundsId, out var sounds))
             return false;
 
-        return _chat.TryPlayEmoteSound(uid, sounds, emote);
+        // start-backmen: emote-categories
+        return TryPlayBodySound(uid, component, emote);
+        // end-backmen: emote-categories
     }
 }
