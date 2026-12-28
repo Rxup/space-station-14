@@ -7,7 +7,7 @@
   - Defusal
   - CriminalRecords
   # start-backmen: space-law-guide
-  # CorporateLaw removed: Backmen uses the SpaceLaw guide tree instead.
+  - SpaceLaw
   # end-backmen: space-law-guide
 
 - type: guideEntry

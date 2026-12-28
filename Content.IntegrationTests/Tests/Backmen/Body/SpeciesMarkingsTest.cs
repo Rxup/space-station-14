@@ -82,6 +82,25 @@ public sealed class SpeciesMarkingsTest : GameTest
     }
 
     [Test]
+    public async Task LegacyDemonTailColorsAreMigrated()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var markingManager = Server.ResolveDependency<MarkingManager>();
+            var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>
+            {
+                [HumanoidVisualLayers.Tail] = [new Marking("DemomTail1", new[] { Color.Red })],
+            };
+
+            markingManager.EnsureValidColors(markings, Color.Blue);
+
+            Assert.That(markings[HumanoidVisualLayers.Tail][0].MarkingColors.ToArray(),
+                Is.EqualTo(new[] { Color.Blue, Color.Red }),
+                "Old single-color demon tails should keep their saved color as the overlay and use the skin color for the new base layer.");
+        });
+    }
+
+    [Test]
     public async Task SharkUsesReptilianClothingVisuals()
     {
         await Server.WaitAssertion(() =>

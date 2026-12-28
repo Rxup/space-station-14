@@ -106,7 +106,7 @@ public sealed partial class PlayTimeAddRoleEui : BaseEui
         _adminLogger.Add(
             LogType.AdminCommands,
             LogImpact.High,
-            $"{Player:actor} added {addTime.Minutes} minutes to {player.Name:subject}'s {role} playtime tracker (now {newTime}).");
+            $"{Player:actor} added {addTime.Minutes} minutes to {player:subject}'s {role} playtime tracker (now {newTime}).");
     }
 
     private void SetStatus(string message, bool isError)

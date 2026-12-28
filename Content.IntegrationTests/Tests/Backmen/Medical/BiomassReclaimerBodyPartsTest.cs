@@ -205,4 +205,43 @@ public sealed class BiomassReclaimerBodyPartsTest : GameTest
             Assert.That(reclaimerComp.ProcessingTimer, Is.EqualTo(0f));
         });
     }
+
+    [Test]
+    public async Task BiomassReclaimerRechecksSoulBeforeStartingProcessing()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid reclaimer = default;
+        EntityUid brain = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            reclaimer = CreateReclaimer(entMan, map);
+            entMan.GetComponent<BiomassReclaimerComponent>(reclaimer).BaseInsertionDelay = 1f;
+            brain = entMan.SpawnAtPosition("OrganHumanBrain", map.GridCoords);
+            var user = CreateUserWithItem(entMan, map, brain);
+            var ev = new AfterInteractUsingEvent(user, brain, reclaimer, map.GridCoords, true);
+            entMan.EventBus.RaiseLocalEvent(reclaimer, ev);
+        });
+
+        await Pair.RunTicksSync(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            var minds = Server.EntMan.System<SharedMindSystem>();
+            var mind = minds.CreateMind(ServerSession!.UserId);
+            minds.TransferTo(mind, brain);
+            Assert.That(minds.TryGetMind(brain, out _, out _), Is.True);
+        });
+
+        await Pair.RunTicksSync(160);
+
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.EntityExists(brain), Is.True,
+                "A brain that gains an active mind during the DoAfter must not be processed.");
+            var reclaimerComp = Server.EntMan.GetComponent<BiomassReclaimerComponent>(reclaimer);
+            Assert.That(reclaimerComp.ProcessingTimer, Is.EqualTo(0f));
+        });
+    }
 }
