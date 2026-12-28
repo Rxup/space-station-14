@@ -111,7 +111,7 @@ public sealed partial class WallLeanSystem : EntitySystem
 
         var towardWall = -(Vector2) cardinal;
         spot = _map.GridTileToLocal(gridUid, grid, spotTile).Offset(towardWall * WallHugDistance);
-        if (!_interaction.InRangeUnobstructed(user, spot, MaxLeanReach))
+        if (!_interaction.InRangeUnobstructed(user, spot, MaxLeanReach, CollisionGroup.MobMask))
             return false;
 
         worldDir = _transform.GetWorldRotation(gridUid).RotateVec(towardWall);

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Shared.Backmen.Emoting.Interactions.Leaning;
+using Content.Shared.Jittering;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 
@@ -11,26 +12,70 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
+    private readonly Dictionary<EntityUid, Vector2> _pendingOffset = new();
+
     [SubscribeLocalEvent]
     private void OnShutdown(Entity<WallLeaningComponent> ent, ref ComponentShutdown args)
     {
+        var appliedOffset = ent.Comp.AppliedOffset;
+        var appliedRotation = ent.Comp.AppliedRotation;
+        ent.Comp.AppliedOffset = Vector2.Zero;
+        ent.Comp.AppliedRotation = Angle.Zero;
+
         if (!TryComp<SpriteComponent>(ent, out var sprite))
             return;
 
-        _sprite.SetOffset((ent, sprite), sprite.Offset - ent.Comp.AppliedOffset);
-        _sprite.SetRotation((ent, sprite), sprite.Rotation - ent.Comp.AppliedRotation);
-        ent.Comp.AppliedOffset = Vector2.Zero;
-        ent.Comp.AppliedRotation = Angle.Zero;
+        _sprite.SetRotation((ent, sprite), sprite.Rotation - appliedRotation);
+        if (HasComp<JitteringComponent>(ent))
+        {
+            if (appliedOffset != Vector2.Zero)
+                _pendingOffset[ent.Owner] = _pendingOffset.GetValueOrDefault(ent.Owner) + appliedOffset;
+            return;
+        }
+
+        _sprite.SetOffset((ent, sprite), sprite.Offset - appliedOffset);
+    }
+
+    private void RestorePendingOffsets()
+    {
+        if (_pendingOffset.Count == 0)
+            return;
+
+        List<EntityUid>? restore = null;
+        foreach (var (uid, offset) in _pendingOffset)
+        {
+            if (TerminatingOrDeleted(uid) || HasComp<JitteringComponent>(uid))
+                continue;
+
+            restore ??= new List<EntityUid>(_pendingOffset.Count);
+            restore.Add(uid);
+
+            if (offset == Vector2.Zero || !TryComp<SpriteComponent>(uid, out var sprite))
+                continue;
+
+            _sprite.SetOffset((uid, sprite), sprite.Offset - offset);
+        }
+
+        if (restore == null)
+            return;
+
+        foreach (var uid in restore)
+            _pendingOffset.Remove(uid);
     }
 
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
 
+        RestorePendingOffsets();
+
         var eyeRotation = _eye.CurrentEye.Rotation;
         var query = EntityQueryEnumerator<WallLeaningComponent, SpriteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var leaning, out var sprite, out var xform))
         {
+            if (HasComp<JitteringComponent>(uid))
+                continue;
+
             var target = Vector2.Zero;
             var rotation = Angle.Zero;
             if (Exists(leaning.Wall))
@@ -38,10 +83,7 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
                 var delta = _transform.GetWorldPosition(leaning.Wall) - _transform.GetWorldPosition(xform);
                 if (delta.LengthSquared() > 0.0001f)
                 {
-                    var cardinal = MathF.Abs(delta.X) >= MathF.Abs(delta.Y)
-                        ? new Vector2(MathF.Sign(delta.X), 0f)
-                        : new Vector2(0f, MathF.Sign(delta.Y));
-                    var worldOffset = cardinal * leaning.Distance;
+                    var worldOffset = delta.Normalized() * leaning.Distance;
                     target = sprite.NoRotation
                         ? eyeRotation.RotateVec(worldOffset)
                         : (-_transform.GetWorldRotation(xform)).RotateVec(worldOffset);

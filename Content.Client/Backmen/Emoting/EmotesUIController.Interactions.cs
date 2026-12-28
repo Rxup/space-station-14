@@ -171,12 +171,12 @@ public sealed partial class EmotesUIController
             if (seenGroups.Contains(key))
                 continue;
 
+            if (_menu.IsActiveLayer(layer) || _menu.IsInHistory(layer))
+                continue;
+
             link.Orphan();
-            if (!_menu.IsActiveLayer(layer))
-            {
-                layer.Orphan();
-                _interactionGroups.Remove(key);
-            }
+            layer.Orphan();
+            _interactionGroups.Remove(key);
         }
 
         foreach (var (layer, order) in orders)

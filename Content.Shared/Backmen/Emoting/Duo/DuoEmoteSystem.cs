@@ -228,7 +228,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             || !_proto.Resolve(offering.Emote, out var proto))
             return false;
 
-        if (!_mobState.IsAlive(offerer) || !CanParticipate(accepter, proto))
+        if (!CanParticipate(offerer, proto, !proto.GiveItem) || !CanParticipate(accepter, proto))
         {
             _popup.PopupEntity(Loc.GetString("duo-emote-cannot"), accepter, accepter);
             return false;
@@ -294,7 +294,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         if (!_hands.TryDrop(offerer, item, checkActionBlocker: false))
             return false;
 
-        if (_hands.TryPickupAnyHand(accepter, item, checkActionBlocker: false))
+        if (_hands.TryPickupAnyHand(accepter, item))
             return true;
 
         _hands.TryPickupAnyHand(offerer, item, checkActionBlocker: false);
@@ -341,16 +341,37 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         if (!Exists(target) || !_proto.Resolve(emote, out var proto))
             return;
 
+        RefreshTargetAlert(target, proto);
+    }
+
+    private void RefreshTargetAlert(EntityUid target, DuoEmotePrototype endedProto, EntityUid? ignoreOfferer = null)
+    {
+        var endedKey = _proto.Index(endedProto.Alert).AlertKey;
+        EntityUid? nextOfferer = null;
+        TimeSpan nextExpiry = default;
+        DuoEmotePrototype? nextProto = null;
+
         var query = EntityQueryEnumerator<DuoEmoteOfferingComponent>();
-        while (query.MoveNext(out _, out var other))
+        while (query.MoveNext(out var offerer, out var other))
         {
-            if (other.Target == target
-                && _proto.Resolve(other.Emote, out var otherProto)
-                && otherProto.Alert == proto.Alert)
-                return;
+            if (offerer == ignoreOfferer || other.Target != target || !_proto.Resolve(other.Emote, out var otherProto))
+                continue;
+
+            if (!_proto.Index(otherProto.Alert).AlertKey.Equals(endedKey))
+                continue;
+
+            if (nextOfferer == null || other.ExpiresAt > nextExpiry)
+            {
+                nextOfferer = offerer;
+                nextExpiry = other.ExpiresAt;
+                nextProto = otherProto;
+            }
         }
 
-        _alerts.ClearAlert(target, proto.Alert);
+        if (nextOfferer != null && nextProto != null)
+            _alerts.ShowAlert(target, nextProto.Alert, cooldown: (_timing.CurTime, nextExpiry));
+        else
+            _alerts.ClearAlert(target, endedProto.Alert);
     }
 
     private void SendEmote(EntityUid source, EntityUid target, LocId message, params (string, object)[] extraArgs)
@@ -415,10 +436,18 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnOffererShutdown(Entity<DuoEmoteOfferingComponent> ent, ref ComponentShutdown args)
     {
-        if (_net.IsClient || TerminatingOrDeleted(ent))
+        if (_net.IsClient)
             return;
 
-        _alerts.ClearAlert(ent.Owner, ent.Comp.OfferingAlert);
+        var target = ent.Comp.Target;
+        var emote = ent.Comp.Emote;
+        var offeringAlert = ent.Comp.OfferingAlert;
+
+        if (!TerminatingOrDeleted(ent))
+            _alerts.ClearAlert(ent.Owner, offeringAlert);
+
+        if (Exists(target) && _proto.Resolve(emote, out var proto))
+            RefreshTargetAlert(target, proto, ent.Owner);
     }
 
     public override void Update(float frameTime)

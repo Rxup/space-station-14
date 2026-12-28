@@ -222,6 +222,13 @@ public class RadialMenu : BaseWindow
         if (_path.Count == 0 && ContextualButton != null && CloseButtonStyleClass != null)
             ContextualButton.SetOnlyStyleClass(CloseButtonStyleClass);
     }
+
+    // start-backmen: emote-interactions
+    public bool IsInHistory(Control layer)
+    {
+        return _path.Contains(layer);
+    }
+    // end-backmen: emote-interactions
 }
 
 /// <summary>
