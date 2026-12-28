@@ -115,13 +115,16 @@ public sealed partial class BkmDetachedBodySystem : EntitySystem
             || HasComp<SharpComponent>(args.User);
         var userId = args.User;
         var usingUid = args.Using;
+        var sharpToolUid = usingUid is { } usedUid && HasComp<SharpComponent>(usedUid)
+            ? usingUid
+            : null;
 
         args.Verbs.Add(new InteractionVerb
         {
             Act = () =>
             {
                 if (hasSharp)
-                    TryStartHeadBrainExtraction(ent, userId, usingUid);
+                    TryStartHeadBrainExtraction(ent, userId, sharpToolUid);
             },
             Text = Loc.GetString("bkm-detached-head-brain-extract-verb"),
             Message = hasSharp ? null : Loc.GetString("bkm-detached-head-brain-extract-need-sharp"),

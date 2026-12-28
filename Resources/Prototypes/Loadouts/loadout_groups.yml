@@ -1193,6 +1193,9 @@
   - DetectiveCoat
   - DetectiveCoatGrey
 
+# start-backmen: detective-revolver-removed
+# DetectiveRevolver loadout group was removed; the filled holster no longer exposes revolver choices.
+# end-backmen: detective-revolver-removed
 - type: loadoutGroup
   id: SecurityCadetJumpsuit
   name: loadout-group-security-cadet-jumpsuit

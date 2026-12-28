@@ -57,6 +57,9 @@
   equipment:
     outerClothing: ClothingOuterCoatDetectiveLoadout
 
+# start-backmen: detective-revolver-removed
+# Detective revolver loadout entries were removed; the filled holster uses its own revolver.
+# end-backmen: detective-revolver-removed
 - type: loadout
   id: DetectiveCoatGrey
   equipment:

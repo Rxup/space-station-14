@@ -174,7 +174,9 @@ namespace Content.Server.Medical.BiomassReclaimer
             if (!TryComp<PhysicsComponent>(args.Used, out var physics))
                 return;
 
+            // start-backmen: reclaimer-body-parts
             var delay = reclaimer.Comp.BaseInsertionDelay * GetProcessingMass(args.Used, physics);
+            // end-backmen: reclaimer-body-parts
             _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, delay, new ReclaimerDoAfterEvent(), reclaimer, target: args.Target, used: args.Used)
             {
                 NeedHand = true,
@@ -203,8 +205,10 @@ namespace Content.Server.Medical.BiomassReclaimer
             if (args.Args.Used == null || args.Args.Target == null || !HasComp<BiomassReclaimerComponent>(args.Args.Target.Value))
                 return;
 
+            // start-backmen: reclaimer-body-parts
             if (!CanGib(reclaimer, args.Args.Used.Value))
                 return;
+            // end-backmen: reclaimer-body-parts
 
             _adminLogger.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(args.Args.User):player} used a biomass reclaimer to gib {ToPrettyString(args.Args.Target.Value):target} in {ToPrettyString(reclaimer):reclaimer}");
             StartProcessing(args.Args.Used.Value, reclaimer);
@@ -231,13 +235,17 @@ namespace Content.Server.Medical.BiomassReclaimer
                 component.SpawnedEntities = butcherableComponent.SpawnedEntities;
             }
 
+            // start-backmen: reclaimer-body-parts
             var processingMass = GetProcessingMass(toProcess, physics);
             var expectedYield = processingMass * component.YieldPerUnitMass;
+            // end-backmen: reclaimer-body-parts
             if (HasComp<ProduceComponent>(toProcess))
                 expectedYield *= component.ProduceYieldMultiplier;
             component.CurrentExpectedYield += expectedYield;
 
+            // start-backmen: reclaimer-body-parts
             component.ProcessingTimer = processingMass * component.ProcessingTimePerUnitMass;
+            // end-backmen: reclaimer-body-parts
 
             var inventory = _inventory.GetHandOrInventoryEntities(toProcess);
             foreach (var item in inventory)
@@ -245,10 +253,13 @@ namespace Content.Server.Medical.BiomassReclaimer
                 _transform.DropNextTo(item, ent.Owner);
             }
 
+            // start-backmen: reclaimer-body-parts
             DeleteDetachedBodyContents(toProcess);
+            // end-backmen: reclaimer-body-parts
             QueueDel(toProcess);
         }
 
+        // start-backmen: reclaimer-body-parts
         private float GetProcessingMass(EntityUid uid, PhysicsComponent physics)
         {
             var mass = physics.FixturesMass;
@@ -301,6 +312,7 @@ namespace Content.Server.Medical.BiomassReclaimer
 
             return false;
         }
+        // end-backmen: reclaimer-body-parts
 
         private bool CanGib(Entity<BiomassReclaimerComponent> reclaimer, EntityUid dragged)
         {
@@ -326,9 +338,11 @@ namespace Content.Server.Medical.BiomassReclaimer
                 return false;
             // end-backmen: reclaimer-body-parts
 
+            // start-backmen: reclaimer-body-parts
             // Reject souled bodies, organs, and detached bundles in easy mode.
             if (_configManager.GetCVar(CCVars.BiomassEasyMode) && HasActiveMind(dragged))
                 return false;
+            // end-backmen: reclaimer-body-parts
 
             return true;
         }

@@ -166,4 +166,42 @@ public sealed class HeadBrainExtractionTest : GameTest
             AssertBrainExtracted(Server.EntMan, setup);
         });
     }
+
+    [Test]
+    public async Task InteractionVerbUsesUserSharpnessWithoutSharpItem()
+    {
+        var map = await Pair.CreateTestMap();
+        Setup setup = default!;
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            setup = CreateSetup(entMan, map);
+
+            var hands = entMan.System<HandsSystem>();
+            Assert.That(hands.TryDrop(setup.User, setup.Knife), Is.True);
+            var item = entMan.SpawnEntity("Crowbar", map.MapCoords);
+            Assert.That(hands.TryPickupAnyHand(setup.User, item,
+                checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var sharp = entMan.EnsureComponent<SharpComponent>(setup.User);
+            sharp.ButcherDelayModifier = 0.01f;
+
+            var verbSys = entMan.System<VerbSystem>();
+            var verbs = verbSys.GetLocalVerbs(setup.Bundle, setup.User, typeof(InteractionVerb));
+            var verb = verbs.FirstOrDefault(v => v.Text == Loc.GetString("bkm-detached-head-brain-extract-verb"));
+
+            Assert.That(verb, Is.Not.Null, "Detached head should offer the brain extraction verb.");
+            Assert.That(verb!.Disabled, Is.False,
+                "The verb must be enabled for a sharp user even when the held item is not sharp.");
+            verb.Act?.Invoke();
+        });
+
+        await Pair.RunTicksSync(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            AssertBrainExtracted(Server.EntMan, setup);
+        });
+    }
 }

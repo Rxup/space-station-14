@@ -534,6 +534,9 @@
   - SecurityBackpack
   - DetectiveOuterClothing
   - SecurityShoes
+  # start-backmen: detective-revolver-removed
+  # DetectiveRevolver removed: the detective uses the revolver from the filled holster.
+  # end-backmen: detective-revolver-removed
   - SecurityStar
   - Trinkets
   - Medals #backmen
