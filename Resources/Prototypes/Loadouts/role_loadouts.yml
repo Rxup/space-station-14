@@ -9,6 +9,9 @@
   - CaptainOuterClothing
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -28,6 +31,9 @@
   - Glasses
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -287,6 +293,9 @@
   - Glasses
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -343,6 +352,9 @@
   - ChiefEngineerShoes
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -416,6 +428,9 @@
   - Glasses
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -476,6 +491,9 @@
   - SecurityStar
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen
@@ -577,7 +595,9 @@
   - ChiefMedicalOfficerShoes
   - MedicalEyewear
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
   - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Trinkets
   - Werx #backmen
   - Niz #backmen
