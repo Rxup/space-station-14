@@ -1,5 +1,6 @@
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Storage.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.Physics.Components;
@@ -49,6 +50,11 @@ public sealed partial class MagnetPickupSystem : EntitySystem
 
             comp.NextScan += ScanDelay;
             Dirty(uid, comp);
+
+            // start-backmen: ore-bag-toggle
+            if (TryComp<ItemToggleComponent>(uid, out var toggle) && !toggle.Activated)
+                continue;
+            // end-backmen: ore-bag-toggle
 
             var parentUid = xform.ParentUid;
 
