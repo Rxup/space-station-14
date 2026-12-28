@@ -12,6 +12,14 @@ public sealed class PlayTimeAddRoleEuiState : EuiStateBase
 
 public static class PlayTimeAddRoleEuiMsg
 {
+    public const int MinMinutes = 1;
+    public const int MaxMinutes = 525600;
+
+    public static bool IsValidMinutes(int minutes)
+    {
+        return minutes is >= MinMinutes and <= MaxMinutes;
+    }
+
     [Serializable, NetSerializable]
     public sealed class AddTime : EuiMessageBase
     {

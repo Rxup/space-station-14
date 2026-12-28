@@ -10,4 +10,5 @@ playtime-addrole-ui-minutes-placeholder = Введите количество м
 playtime-addrole-ui-submit = Добавить время
 playtime-addrole-ui-error-ckey = Введите ckey игрока.
 playtime-addrole-ui-error-role = Выберите роль.
+playtime-addrole-ui-error-minutes = Введите целое число минут от { $min } до { $max }.
 playtime-addrole-ui-error-not-loaded = Игровое время этого игрока ещё не загружено.

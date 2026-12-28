@@ -10,4 +10,5 @@ playtime-addrole-ui-minutes-placeholder = Enter minutes
 playtime-addrole-ui-submit = Add playtime
 playtime-addrole-ui-error-ckey = Enter a player ckey.
 playtime-addrole-ui-error-role = Choose a role.
+playtime-addrole-ui-error-minutes = Enter a whole number of minutes from { $min } to { $max }.
 playtime-addrole-ui-error-not-loaded = Playtime for this player is not loaded yet.

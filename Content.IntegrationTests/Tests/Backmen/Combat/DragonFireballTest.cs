@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
@@ -28,15 +29,27 @@ public sealed class DragonFireballTest : GameTest
 
             Assert.That(actionGun.ActionEntity, Is.Not.Null);
             Assert.That(ammo.Count, Is.EqualTo(1));
+            var target = map.GridCoords.Offset(new Vector2(5, 0));
 
             var ev = new ActionGunShootEvent
             {
                 Performer = dragon,
-                Target = map.GridCoords,
+                Target = target,
             };
-            Server.EntMan.EventBus.RaiseLocalEvent(dragon, ev);
+            Assert.That(() => Server.EntMan.EventBus.RaiseLocalEvent(dragon, ev), Throws.Nothing);
 
             Assert.That(ammo.Count, Is.EqualTo(0), "Dragon breath action should consume ammo.");
+
+            var projectileCount = 0;
+            var query = Server.EntMan.EntityQueryEnumerator<MetaDataComponent>();
+            while (query.MoveNext(out _, out var meta))
+            {
+                if (meta.EntityPrototype?.ID == "ProjectileDragonsBreath")
+                    projectileCount++;
+            }
+
+            Assert.That(projectileCount, Is.GreaterThan(0),
+                "Dragon breath action should spawn a fireball projectile.");
         });
     }
 }

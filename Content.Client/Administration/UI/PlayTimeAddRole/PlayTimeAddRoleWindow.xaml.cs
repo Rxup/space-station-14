@@ -19,6 +19,8 @@ public sealed partial class PlayTimeAddRoleWindow : DefaultWindow
     [Dependency] private IPrototypeManager _prototypeManager = default!;
 
     private string? _selectedRole;
+    private string? _statusMessage;
+    private bool _statusIsError;
 
     public event Action<string, string, int>? OnSubmit;
 
@@ -40,15 +42,37 @@ public sealed partial class PlayTimeAddRoleWindow : DefaultWindow
             UpdateSubmitButton();
         };
         CkeyInput.OnTextChanged += _ => UpdateSubmitButton();
-        MinutesInput.OnTextChanged += _ => UpdateSubmitButton();
+        MinutesInput.OnTextChanged += _ =>
+        {
+            UpdateSubmitButton();
+            UpdateStatusDisplay();
+        };
         SubmitButton.OnPressed += _ => Submit();
         UpdateSubmitButton();
     }
 
     public void ApplyState(PlayTimeAddRoleEuiState state)
     {
-        StatusLabel.Text = state.StatusMessage ?? string.Empty;
-        StatusLabel.FontColorOverride = state.StatusIsError
+        _statusMessage = state.StatusMessage;
+        _statusIsError = state.StatusIsError;
+        UpdateStatusDisplay();
+    }
+
+    private void UpdateStatusDisplay()
+    {
+        if (!string.IsNullOrWhiteSpace(MinutesInput.Text)
+            && !TryParseMinutes(MinutesInput.Text, out _))
+        {
+            StatusLabel.Text = Loc.GetString(
+                "playtime-addrole-ui-error-minutes",
+                ("min", PlayTimeAddRoleEuiMsg.MinMinutes),
+                ("max", PlayTimeAddRoleEuiMsg.MaxMinutes));
+            StatusLabel.FontColorOverride = Color.FromHex("#ff7b7b");
+            return;
+        }
+
+        StatusLabel.Text = _statusMessage ?? string.Empty;
+        StatusLabel.FontColorOverride = _statusIsError
             ? Color.FromHex("#ff7b7b")
             : Color.FromHex("#9be56f");
     }
@@ -97,14 +121,20 @@ public sealed partial class PlayTimeAddRoleWindow : DefaultWindow
     {
         SubmitButton.Disabled = string.IsNullOrWhiteSpace(CkeyInput.Text)
             || _selectedRole == null
-            || !int.TryParse(MinutesInput.Text.Trim(), out _);
+            || !TryParseMinutes(MinutesInput.Text, out _);
     }
 
     private void Submit()
     {
-        if (_selectedRole == null || !int.TryParse(MinutesInput.Text.Trim(), out var minutes))
+        if (_selectedRole == null || !TryParseMinutes(MinutesInput.Text, out var minutes))
             return;
 
         OnSubmit?.Invoke(CkeyInput.Text.Trim(), _selectedRole, minutes);
+    }
+
+    private static bool TryParseMinutes(string text, out int minutes)
+    {
+        return int.TryParse(text.Trim(), out minutes)
+            && PlayTimeAddRoleEuiMsg.IsValidMinutes(minutes);
     }
 }

@@ -1,8 +1,10 @@
 using System;
 using Content.Server.Administration.Managers;
+using Content.Server.Administration.Logs;
 using Content.Server.EUI;
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared.Administration;
+using Content.Shared.Database;
 using Content.Shared.Eui;
 using Content.Shared.Players.PlayTimeTracking;
 using Robust.Server.Player;
@@ -16,6 +18,7 @@ public sealed partial class PlayTimeAddRoleEui : BaseEui
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private PlayTimeTrackingManager _playTimeTracking = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private IAdminLogManager _adminLogger = default!;
 
     private string? _statusMessage;
     private bool _statusIsError;
@@ -73,6 +76,15 @@ public sealed partial class PlayTimeAddRoleEui : BaseEui
             return;
         }
 
+        if (!PlayTimeAddRoleEuiMsg.IsValidMinutes(addTime.Minutes))
+        {
+            SetStatus(Loc.GetString(
+                "playtime-addrole-ui-error-minutes",
+                ("min", PlayTimeAddRoleEuiMsg.MinMinutes),
+                ("max", PlayTimeAddRoleEuiMsg.MaxMinutes)), true);
+            return;
+        }
+
         TimeSpan newTime;
         try
         {
@@ -90,6 +102,11 @@ public sealed partial class PlayTimeAddRoleEui : BaseEui
             ("username", player.Name),
             ("role", role),
             ("time", newTime)), false);
+
+        _adminLogger.Add(
+            LogType.AdminCommands,
+            LogImpact.High,
+            $"{Player:actor} added {addTime.Minutes} minutes to {player.Name:subject}'s {role} playtime tracker (now {newTime}).");
     }
 
     private void SetStatus(string message, bool isError)

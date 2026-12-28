@@ -329,9 +329,8 @@ public sealed partial class ServerPainSystem : PainSystem
             if (modifier.Time is { } expires && expires <= Timing.CurTime)
                 continue;
 
-            var actualPain = ApplyModifiersToPain(key.Item1, modifier.Change, nerveSys, modifier.PainType);
-            if (actualPain > FixedPoint2.Zero)
-                pain += actualPain;
+            if (modifier.Change > FixedPoint2.Zero)
+                pain += modifier.Change;
         }
 
         return pain;
@@ -350,6 +349,18 @@ public sealed partial class ServerPainSystem : PainSystem
             return;
 
         var pain = FixedPoint2.Max(woundable.IntegrityCap / 3f, carriedPain);
+        if (TryGetPainModifier(
+                nerveSysUid,
+                nerveSys.RootNerve,
+                PainPhantomPainIdentifier,
+                out var existing,
+                nerveSys)
+            && existing!.Value.Change > FixedPoint2.Zero
+            && (existing.Value.Time is not { } expires || expires > Timing.CurTime))
+        {
+            pain += existing.Value.Change;
+        }
+
         if (!TryChangePainModifier(
                 nerveSysUid,
                 nerveSys.RootNerve,
