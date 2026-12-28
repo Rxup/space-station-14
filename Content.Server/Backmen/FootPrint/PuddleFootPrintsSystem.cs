@@ -1,7 +1,6 @@
 using System.Linq;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.FootPrint;
-using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
@@ -21,7 +20,6 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     private EntityQuery<AppearanceComponent> _appearanceQuery;
     private EntityQuery<PuddleComponent> _puddleQuery;
     private EntityQuery<FootPrintsComponent> _footPrintsQuery;
-    private EntityQuery<SolutionManagerComponent> _solutionManagerQuery;
 
     private static readonly ProtoId<ReagentPrototype> WaterId = "Water";
 
@@ -35,7 +33,6 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
        _appearanceQuery = GetEntityQuery<AppearanceComponent>();
        _puddleQuery = GetEntityQuery<PuddleComponent>();
        _footPrintsQuery = GetEntityQuery<FootPrintsComponent>();
-       _solutionManagerQuery = GetEntityQuery<SolutionManagerComponent>();
 
        Subs.CVar(_configuration, CCVars.EnableFootPrints, value => _footprintEnabled = value, true);
    }
@@ -47,8 +44,7 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
 
         if (!_appearanceQuery.TryComp(uid, out var appearance) ||
             !_puddleQuery.TryComp(uid, out var puddle) ||
-            !_footPrintsQuery.TryComp(args.OtherEntity, out var tripper) ||
-            !_solutionManagerQuery.HasComponent(uid))
+            !_footPrintsQuery.TryComp(args.OtherEntity, out var tripper))
         {
             return;
         }

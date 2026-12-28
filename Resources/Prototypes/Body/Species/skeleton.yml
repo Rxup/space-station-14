@@ -84,6 +84,9 @@
   id: MobSkeletonPerson
   name: Urist McSkelly
   components:
+  # start-backmen: footprints
+  - type: FootPrints
+  # end-backmen: footprints
   - type: LanguageSpeaker
     currentLanguage: TauCetiBasic
   - type: LanguageKnowledge

@@ -6,7 +6,6 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Backmen.FootPrint;
-using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Gravity;
 using Content.Shared.Movement.Pulling.Components;
@@ -198,8 +197,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
             : comp.PrintsColor.WithAlpha(newAlpha);
         comp.StepPos = transform.LocalPosition;
 
-        if (!TryComp<SolutionManagerComponent>(entity, out _)
-            || !_solutionSystem.ResolveSolution(entity,
+        if (!_solutionSystem.ResolveSolution(entity,
                 footPrintComponent.SolutionName,
                 ref footPrintComponent.Solution,
                 out var solution)

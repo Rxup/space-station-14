@@ -103,6 +103,9 @@
   id: MobHuman
   name: Urist McHands
   components:
+  # start-backmen: footprints
+  - type: FootPrints
+  # end-backmen: footprints
   - type: LanguageSpeaker
     currentLanguage: TauCetiBasic
   - type: LanguageKnowledge
