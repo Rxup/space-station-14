@@ -14,7 +14,7 @@ cmd-playtime_addoverall-error-args = Ожидается ровно два арг
 # - playtime_addrole
 cmd-playtime_addrole-desc = Добавляет указанное число минут к времени игрока на определённой роли
 cmd-playtime_addrole-help = Использование: { $command } <user name> <role> <minutes>
-cmd-playtime_addrole-succeed = Игровое время для { $username } / \'{ $role }\' увеличено на { TOSTRING($time, "dddd\\:hh\\:mm") }.
+cmd-playtime_addrole-succeed = Игровое время для { $username } / \'{ $role }\' увеличено до { TOSTRING($time, "dddd\\:hh\\:mm") }.
 cmd-playtime_addrole-arg-user = <user name>
 cmd-playtime_addrole-arg-role = <role>
 cmd-playtime_addrole-arg-minutes = <minutes>

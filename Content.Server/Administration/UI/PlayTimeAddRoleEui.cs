@@ -89,6 +89,7 @@ public sealed partial class PlayTimeAddRoleEui : BaseEui
         try
         {
             _playTimeTracking.AddTimeToTracker(player, role, TimeSpan.FromMinutes(addTime.Minutes));
+            _playTimeTracking.QueueSendTimers(player);
             newTime = _playTimeTracking.GetPlayTimeForTracker(player, role);
         }
         catch (InvalidOperationException)
