@@ -14,9 +14,6 @@ public sealed partial class HideLayerClothingComponent : Component
     /// <summary>
     /// The appearance layer(s) to hide. Use <see cref='Layers'>Layers</see> instead.
     /// </summary>
-    // start-backmen: hide-head-layers
-    [AlwaysPushInheritance]
-    // end-backmen: hide-head-layers
     [DataField]
     [Obsolete("This attribute is deprecated, please use Layers instead.")]
     public HashSet<HumanoidVisualLayers>? Slots;
