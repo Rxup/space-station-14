@@ -8,11 +8,16 @@ using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Backmen.Laundry;
 using Content.Shared.Backmen.Showers;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.FixedPoint;
+using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests.Backmen.Hygiene;
@@ -115,6 +120,38 @@ public sealed class HygieneTest : GameTest
 
             Assert.That(stains.HasBlood(showerMob), Is.False,
                 "A mob standing next to the running shower still has blood on them.");
+        });
+    }
+
+    [Test]
+    public async Task SteppingOnFootprintsDoesNotStain()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            var print = entMan.SpawnAtPosition("Footstep", testMap.GridCoords);
+
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            var puddle = entMan.GetComponent<PuddleComponent>(print);
+            Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(solutionEnt!.Value, "Blood", FixedPoint2.New(2), out _), Is.True);
+
+            var ev = new EndCollideEvent(
+                print,
+                mob,
+                "fix1",
+                "fix1",
+                null!,
+                null!,
+                entMan.GetComponent<PhysicsComponent>(print),
+                entMan.GetComponent<PhysicsComponent>(mob));
+            entMan.EventBus.RaiseLocalEvent(print, ref ev);
+
+            Assert.That(entMan.HasComponent<StainableComponent>(mob), Is.False,
+                "Walking over a footprint should not stain the character.");
         });
     }
 }
