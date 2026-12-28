@@ -47,7 +47,7 @@ public sealed partial class LaundrySystem : EntitySystem
 
     private void OnBreak(EntityUid uid, SharedWashingMachineComponent component, BreakageEventArgs args)
     {
-        if (component.Running)
+        if (component.IsRunning)
             Stop((uid, component), false);
 
         _appearanceSystem.SetData(uid, WashingMachineVisualState.Broken, true);
@@ -61,7 +61,7 @@ public sealed partial class LaundrySystem : EntitySystem
 
     private void OnGetVerbs(Entity<SharedWashingMachineComponent> ent, ref GetVerbsEvent<AlternativeVerb> args)
     {
-        if (!args.CanInteract || !args.CanAccess || ent.Comp.Running)
+        if (!args.CanInteract || !args.CanAccess || ent.Comp.IsRunning)
             return;
 
         if (!_containerSystem.TryGetContainer(ent, "storagebase", out var container) || container.ContainedEntities.Count == 0)
@@ -77,13 +77,13 @@ public sealed partial class LaundrySystem : EntitySystem
 
     private void OnStorageInteractUsing(Entity<SharedWashingMachineComponent> ent, ref StorageInteractUsingAttemptEvent args)
     {
-        if (ent.Comp.Running)
+        if (ent.Comp.IsRunning)
             args.Cancelled = true;
     }
 
     public bool TryStart(Entity<SharedWashingMachineComponent> ent, EntityUid user)
     {
-        if (ent.Comp.Running)
+        if (ent.Comp.IsRunning)
             return false;
 
         if (_appearanceSystem.TryGetData<bool>(ent, WashingMachineVisualState.Broken, out var broken) && broken)
@@ -98,7 +98,7 @@ public sealed partial class LaundrySystem : EntitySystem
             return false;
         }
 
-        ent.Comp.Running = true;
+        ent.Comp.IsRunning = true;
         ent.Comp.EndTime = _timing.CurTime + ent.Comp.Duration;
         ent.Comp.Stream = _audio.PlayPvs(ent.Comp.RunningSound, ent)?.Entity;
         _popup.PopupEntity(Loc.GetString("washing-machine-start"), ent, user);
@@ -113,7 +113,7 @@ public sealed partial class LaundrySystem : EntitySystem
         var query = EntityQueryEnumerator<SharedWashingMachineComponent>();
         while (query.MoveNext(out var uid, out var machine))
         {
-            if (!machine.Running || now < machine.EndTime)
+            if (!machine.IsRunning || now < machine.EndTime)
                 continue;
 
             Stop((uid, machine), true);
@@ -122,7 +122,7 @@ public sealed partial class LaundrySystem : EntitySystem
 
     private void Stop(Entity<SharedWashingMachineComponent> ent, bool finished)
     {
-        ent.Comp.Running = false;
+        ent.Comp.IsRunning = false;
         ent.Comp.Stream = _audio.Stop(ent.Comp.Stream);
 
         if (finished)

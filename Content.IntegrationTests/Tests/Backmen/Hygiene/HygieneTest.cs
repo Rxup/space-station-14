@@ -105,7 +105,7 @@ public sealed class HygieneTest : GameTest
             machineComp.Duration = TimeSpan.FromMilliseconds(50);
             var laundry = entMan.System<LaundrySystem>();
             Assert.That(laundry.TryStart((machine, machineComp), mob), Is.True);
-            Assert.That(machineComp.Running, Is.True);
+            Assert.That(machineComp.IsRunning, Is.True);
         });
 
         await Server.WaitRunTicks(120);
@@ -117,7 +117,7 @@ public sealed class HygieneTest : GameTest
             var stains = entMan.System<StainSystem>();
             var query = entMan.EntityQueryEnumerator<SharedWashingMachineComponent>();
             Assert.That(query.MoveNext(out var machine, out var comp), Is.True);
-            Assert.That(comp.Running, Is.False);
+            Assert.That(comp.IsRunning, Is.False);
             Assert.That(entMan.System<SharedContainerSystem>().TryGetContainer(machine, "storagebase", out var storage), Is.True);
             foreach (var item in storage.ContainedEntities)
                 Assert.That(stains.IsStained(item), Is.False);

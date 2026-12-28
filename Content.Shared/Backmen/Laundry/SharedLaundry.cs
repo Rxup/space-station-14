@@ -1,4 +1,4 @@
-﻿using Robust.Shared.Audio;
+using Robust.Shared.Audio;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.Backmen.Laundry;
@@ -11,7 +11,7 @@ public sealed partial class SharedWashingMachineComponent : Component
     public TimeSpan Duration = TimeSpan.FromSeconds(20);
 
     [ViewVariables]
-    public bool Running;
+    public bool IsRunning;
 
     [ViewVariables]
     public TimeSpan EndTime;
