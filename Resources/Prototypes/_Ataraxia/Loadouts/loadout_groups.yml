@@ -5,5 +5,5 @@
   minLimit: 1
   maxLimit: 2
   loadouts:
-  - TelescopicBaton
   - Flash
+  - TelescopicBaton

@@ -48,9 +48,9 @@
     id: CMOPDA
     ears: ClothingHeadsetCMO
     belt: ClothingBeltMedicalFilled
-  storage:
-    back:
-    - Flash
+  # start-backmen: head-self-defence-loadout
+  # Flash is provided by the SelfDefenceDevices loadout group.
+  # end-backmen: head-self-defence-loadout
 
 - type: chameleonOutfit
   id: ChiefMedicalOfficerChameleonOutfit

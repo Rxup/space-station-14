@@ -48,10 +48,10 @@
     gloves: ClothingHandsGlovesCaptain
     id: CaptainPDA
     ears: ClothingHeadsetAltCommand
-  storage:
-    back:
-    - Flash
-    # - StationCharter
+  # start-backmen: head-self-defence-loadout
+  # Flash is provided by the SelfDefenceDevices loadout group.
+  # end-backmen: head-self-defence-loadout
+  # - StationCharter
 
 - type: chameleonOutfit
   id: CaptainChameleonOutfit
