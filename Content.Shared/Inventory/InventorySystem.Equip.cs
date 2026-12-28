@@ -64,7 +64,10 @@ public abstract partial class InventorySystem
                 break;
             }
 
-            if (slotDef == null)
+            if (slotDef == null
+                || !slotDef.Disabled
+                || EntityManager.IsQueuedForDeletion(uid)
+                || MetaData(uid).EntityLifeStage >= EntityLifeStage.Terminating)
                 return;
             // end-backmen: amputate-slot-disable
         }
