@@ -40,9 +40,6 @@ public sealed partial class ShowerSystem : SharedShowerSystem
                 continue;
 
             shower.NextWash = now + shower.WashInterval;
-            if (!xform.Anchored)
-                continue;
-
             Wash((uid, shower), xform);
             WetFloor(xform);
         }

@@ -30,6 +30,7 @@ public sealed class HygieneTest : GameTest
     public async Task StainsBloodVomitAndWashingWork()
     {
         var testMap = await Pair.CreateTestMap();
+        EntityUid showerMob = default;
 
         await Server.WaitAssertion(() =>
         {
@@ -73,6 +74,16 @@ public sealed class HygieneTest : GameTest
 
             var shower = entMan.SpawnAtPosition("Shower", testMap.GridCoords.Offset(new Vector2(3f, 0f)));
             Assert.That(entMan.HasComponent<ShowerComponent>(shower), Is.True);
+            var showerComp = entMan.GetComponent<ShowerComponent>(shower);
+            showerComp.ToggleShower = true;
+            showerComp.WashInterval = TimeSpan.FromMilliseconds(50);
+            showerComp.SkinWashFraction = 1f;
+            showerComp.ClothingWashFraction = 1f;
+            showerComp.ItemWashFraction = 1f;
+
+            showerMob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords.Offset(new Vector2(4f, 0f)));
+            stains.StainMob(showerMob, new Solution("Blood", 10f), 5f, StainRegion.Body);
+            Assert.That(stains.HasBlood(showerMob), Is.True);
 
             var machine = entMan.SpawnAtPosition("WashingMachine", testMap.GridCoords.Offset(new Vector2(6f, 0f)));
             var machineComp = entMan.GetComponent<SharedWashingMachineComponent>(machine);
@@ -101,6 +112,9 @@ public sealed class HygieneTest : GameTest
             Assert.That(entMan.System<SharedContainerSystem>().TryGetContainer(machine, "storagebase", out var storage), Is.True);
             foreach (var item in storage.ContainedEntities)
                 Assert.That(stains.IsStained(item), Is.False);
+
+            Assert.That(stains.HasBlood(showerMob), Is.False,
+                "A mob standing next to the running shower still has blood on them.");
         });
     }
 }
