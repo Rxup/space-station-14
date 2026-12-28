@@ -1,11 +1,10 @@
 using System.Numerics;
-using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
 namespace Content.Shared.Backmen.FootPrint;
 
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent]
 public sealed partial class FootPrintsComponent : Component
 {
     [ViewVariables(VVAccess.ReadOnly), DataField("path")]
@@ -67,5 +66,4 @@ public sealed partial class FootPrintsComponent : Component
     [ViewVariables(VVAccess.ReadWrite), DataField]
     public string? ReagentToTransfer;
 }
-
 

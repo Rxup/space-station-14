@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.FootPrint;
 using Content.Shared.Chemistry.EntitySystems;
@@ -26,20 +25,20 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     private bool _footprintEnabled = false;
 
     public override void Initialize()
-   {
-       base.Initialize();
-       SubscribeLocalEvent<PuddleFootPrintsComponent, EndCollideEvent>(OnStepTrigger);
-
-       _appearanceQuery = GetEntityQuery<AppearanceComponent>();
-       _puddleQuery = GetEntityQuery<PuddleComponent>();
-       _footPrintsQuery = GetEntityQuery<FootPrintsComponent>();
-
-       Subs.CVar(_configuration, CCVars.EnableFootPrints, value => _footprintEnabled = value, true);
-   }
-
-    private void OnStepTrigger(EntityUid uid, PuddleFootPrintsComponent comp, ref EndCollideEvent args)
     {
-        if(!_footprintEnabled)
+        base.Initialize();
+        SubscribeLocalEvent<PuddleFootPrintsComponent, EndCollideEvent>(OnEndCollide);
+
+        _appearanceQuery = GetEntityQuery<AppearanceComponent>();
+        _puddleQuery = GetEntityQuery<PuddleComponent>();
+        _footPrintsQuery = GetEntityQuery<FootPrintsComponent>();
+
+        Subs.CVar(_configuration, CCVars.EnableFootPrints, value => _footprintEnabled = value, true);
+    }
+
+    private void OnEndCollide(EntityUid uid, PuddleFootPrintsComponent comp, ref EndCollideEvent args)
+    {
+        if (!_footprintEnabled)
             return;
 
         if (!_appearanceQuery.TryComp(uid, out var appearance) ||
@@ -49,27 +48,37 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
             return;
         }
 
-        if (!_solutionContainerSystem.ResolveSolution(uid, puddle.SolutionName, ref puddle.Solution, out var solutions))
+        if (!_solutionContainerSystem.ResolveSolution(uid, puddle.SolutionName, ref puddle.Solution, out var solution))
             return;
 
-        if (solutions.Contents.Count <= 0)
+        var volume = solution.Volume;
+        if (volume <= FixedPoint2.Zero || volume < comp.MinVolume)
             return;
 
-        var volume = solutions.Volume;
-        if (volume <= FixedPoint2.Zero)
-            return;
+        var waterQuantity = 0f;
+        var dominantReagent = string.Empty;
+        var dominantQuantity = FixedPoint2.Zero;
 
-        if (volume < comp.MinVolume)
-            return;
+        foreach (var reagent in solution.Contents)
+        {
+            if (reagent.Reagent.Prototype == WaterId)
+                waterQuantity += reagent.Quantity.Float();
+
+            if (reagent.Quantity > dominantQuantity)
+            {
+                dominantQuantity = reagent.Quantity;
+                dominantReagent = reagent.Reagent.Prototype;
+            }
+        }
 
         var totalSolutionQuantity = volume.Float();
-        var waterQuantity = (from sol in solutions.Contents where sol.Reagent.Prototype == WaterId select (float) sol.Quantity).FirstOrDefault();
-
-        if (totalSolutionQuantity <= 0f || waterQuantity / (totalSolutionQuantity / 100f) > comp.OffPercent)
+        if (totalSolutionQuantity <= 0f || waterQuantity / totalSolutionQuantity * 100f > comp.OffPercent)
             return;
 
-        tripper.ReagentToTransfer =
-            solutions.Contents.Aggregate((l, r) => l.Quantity > r.Quantity ? l : r).Reagent.Prototype;
+        if (dominantReagent.Length == 0)
+            return;
+
+        tripper.ReagentToTransfer = dominantReagent;
 
         if (_appearance.TryGetData(uid, PuddleVisuals.SolutionColor, out var color, appearance) &&
             _appearance.TryGetData(uid, PuddleVisuals.CurrentVolume, out var volumeRatio, appearance))
@@ -77,10 +86,10 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
             AddColor((Color)color, (float)volumeRatio * comp.SizeRatio, tripper);
         }
 
-        if (puddle.Solution is not { } solution)
+        if (puddle.Solution is not { } solutionUid)
             return;
 
-        _solutionContainerSystem.RemoveEachReagent(solution, 1);
+        _solutionContainerSystem.RemoveEachReagent(solutionUid, 1);
     }
 
     private void AddColor(Color col, float quantity, FootPrintsComponent comp)

@@ -8,9 +8,11 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Slippery;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Spawners;
 
 namespace Content.IntegrationTests.Tests.Backmen.FootPrints;
 
@@ -62,11 +64,13 @@ public sealed class FootPrintsTest : MovementTest
 
             var footprintCount = 0;
             var hasBlood = false;
+            EntityUid? footprintUid = null;
             var solutionContainer = SEntMan.System<SharedSolutionContainerSystem>();
             var query = SEntMan.EntityQueryEnumerator<FootPrintComponent>();
             while (query.MoveNext(out var uid, out var footprint))
             {
                 footprintCount++;
+                footprintUid ??= uid;
                 if (solutionContainer.TryGetSolution(uid, footprint.SolutionName, out _, out var solution)
                     && solution!.ContainsPrototype(BloodId))
                 {
@@ -76,6 +80,16 @@ public sealed class FootPrintsTest : MovementTest
 
             Assert.That(footprintCount, Is.GreaterThan(0), "Walking through blood did not spawn any footprints.");
             Assert.That(hasBlood, Is.True, "Spawned footprints did not receive any reagent from the puddle.");
+
+            Assert.That(footprintUid, Is.Not.Null);
+            Assert.That(SEntMan.TryGetComponent<TimedDespawnComponent>(footprintUid!.Value, out var despawn), Is.True,
+                "Footprints must expire so they cannot accumulate for the whole round.");
+            Assert.That(despawn!.Lifetime, Is.GreaterThan(0f));
+            Assert.That(despawn.Lifetime, Is.LessThanOrEqualTo(120f));
+            Assert.That(SEntMan.HasComponent<SlipperyComponent>(footprintUid.Value), Is.False,
+                "Footprints should not be slippery physics hazards.");
+            Assert.That(SEntMan.HasComponent<StepTriggerComponent>(footprintUid.Value), Is.False,
+                "Footprints should not keep a StepTrigger collider active.");
         });
     }
 }

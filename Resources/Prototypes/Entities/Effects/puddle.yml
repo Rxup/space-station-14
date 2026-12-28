@@ -210,8 +210,7 @@
   save: false
   description: След жидкости
   components:
-    - type: Slippery
-    - type: StepTrigger
+    # Footprints are visual stains; puddles themselves handle slipping.
     - type: Tag
       tags:
       - HideContextMenu
@@ -251,4 +250,6 @@
       viscosityAffectsMovement: false
       overflowVolume: 2
     - type: Appearance
+    - type: TimedDespawn
+      lifetime: 120
 # end-backmen: footsteps

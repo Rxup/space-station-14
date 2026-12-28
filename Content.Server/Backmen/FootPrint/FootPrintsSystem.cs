@@ -22,7 +22,8 @@ namespace Content.Server.Backmen.FootPrint;
 public sealed partial class FootPrintsSystem : EntitySystem
 {
 
-    [Dependency] private SharedMapSystem _map = default!;    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private IRobustRandom _random = default!;
     [Dependency] private InventorySystem _inventorySystem = default!;
 
     [Dependency] private SharedSolutionContainerSystem _solutionSystem = default!;
@@ -72,6 +73,10 @@ public sealed partial class FootPrintsSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+
+        if (_pendingFootprintMoves.Count == 0)
+            return;
+
         _actionJobQueue.Process();
     }
 
@@ -86,7 +91,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
         {
             try
             {
-                system.MoveProccessing(ent);
+                system.MoveProcessing(ent);
             }
             finally
             {
@@ -123,13 +128,20 @@ public sealed partial class FootPrintsSystem : EntitySystem
             return;
         }
 
+        if (_gravity.IsWeightless(uid) || !_transformQuery.TryComp(uid, out var transform))
+            return;
+
+        var minStepSize = MathF.Min(comp.StepSize, comp.DragSize);
+        if ((transform.LocalPosition - comp.StepPos).LengthSquared() <= minStepSize * minStepSize)
+            return;
+
         if (!_pendingFootprintMoves.Add(uid))
             return;
 
         _actionJobQueue.EnqueueJob(new FootprintsMoveProcess((uid, comp), this, ActionJobTime));
     }
 
-    private void MoveProccessing(Entity<FootPrintsComponent> ent)
+    private void MoveProcessing(Entity<FootPrintsComponent> ent)
     {
         if (TerminatingOrDeleted(ent))
             return;
@@ -149,17 +161,19 @@ public sealed partial class FootPrintsSystem : EntitySystem
 
         var useDragPrints = UsesDragFootprints(uid, mobThreshHolds);
 
-        var distance = (transform.LocalPosition - comp.StepPos).Length();
         var stepSize = useDragPrints ? comp.DragSize : comp.StepSize;
-
-        if (!(distance > stepSize))
+        if ((transform.LocalPosition - comp.StepPos).LengthSquared() <= stepSize * stepSize)
             return;
 
         comp.RightStep = !comp.RightStep;
 
         var entity = Spawn(comp.StepProtoId, CalcCoords(gridUid, comp, transform, useDragPrints));
-        var footPrintComponent =
-            Comp<FootPrintComponent>(entity); // There's NO way there's no footprint component in a FOOTPRINT
+        if (!TryComp<FootPrintComponent>(entity, out var footPrintComponent))
+        {
+            Log.Error($"Footprint prototype {comp.StepProtoId} has no {nameof(FootPrintComponent)} component.");
+            Del(entity);
+            return;
+        }
 
         if (!_appearanceQuery.TryComp(entity, out var appearance))
         {
