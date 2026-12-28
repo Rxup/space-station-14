@@ -10,6 +10,11 @@
   name: asteroid rock
   description: A rocky asteroid.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Transform
     noRot: true
   - type: IconSmooth
@@ -779,6 +784,11 @@
   name: rock
   suffix: planetmap
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Transform
     noRot: true
   - type: SoundOnGather

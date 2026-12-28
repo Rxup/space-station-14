@@ -36,6 +36,9 @@
     damageModifierSet: StructuralMetallic
   - type: Injurable
     damageContainer: StructuralInorganic
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+  # end-backmen: impact-marks
   - type: Physics
     bodyType: Static
   - type: Fixtures
@@ -63,6 +66,9 @@
   id: BaseWall
   components:
   - type: Occluder # Breaks on diagonal walls
+  # start-backmen: impact-marks
+  - type: BulletHoles
+  # end-backmen: impact-marks
 
 - type: entity
   abstract: true
@@ -211,6 +217,11 @@
   name: meat wall
   description: Sticky.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: None
+    smoke: None
+  # end-backmen: impact-marks
   - type: Tag
     tags:
       - Wall
@@ -412,6 +423,11 @@
   id: WallIce
   name: ice wall
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Snow
+    smoke: Snow
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/ice.rsi
   - type: Icon
@@ -809,6 +825,11 @@
   id: WallSandstone
   name: sandstone wall
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/sandstone.rsi
   - type: Icon
@@ -1322,6 +1343,11 @@
   name: wood wall
   description: The traditional greytide defense.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Wood
+    smoke: Wood
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/wood.rsi
   - type: Icon
@@ -1361,6 +1387,11 @@
   name: web wall
   description: Keeps the spiders in and the greytide out.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: None
+    smoke: None
+  # end-backmen: impact-marks
   - type: MeleeSound
     soundGroups:
       Brute:
@@ -1412,6 +1443,11 @@
   id: WallNecropolis
   name: stone wall
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/necropolis.rsi
   - type: Icon
@@ -1525,6 +1561,11 @@
   id: WallVaultRock
   name: rock vault wall
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/vault.rsi
     state: rockvault
@@ -1537,6 +1578,11 @@
   id: WallVaultSandstone
   name: sandstone vault wall
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/vault.rsi
     state: sandstonevault
@@ -1604,6 +1650,11 @@
   name: cobblestone brick wall
   description: Stone by stone, perfectly fitted together to form a wall.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Rock
+    smoke: Rock
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/cobblebrick.rsi
   - type: Icon
@@ -1643,6 +1694,11 @@
   name: snow brick wall
   description: A cold, not-so-impenetrable wall.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Snow
+    smoke: Snow
+  # end-backmen: impact-marks
   - type: Sprite
     sprite: Structures/Walls/cobblebrick_snow.rsi
   - type: Icon
