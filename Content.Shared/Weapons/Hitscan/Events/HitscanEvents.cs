@@ -58,6 +58,11 @@ public record struct HitscanRaycastFiredData
     public EntityUid Gun;
 
     /// <summary>
+    /// World position where the raycast hit, if any.
+    /// </summary>
+    public MapCoordinates HitPosition;
+
+    /// <summary>
     /// Player who shot the gun, if null the gun was fired by itself.
     /// </summary>
     public EntityUid? Shooter;

@@ -23,26 +23,32 @@ public sealed partial class ImpactParticleOverlay : Overlay
     private const int MaxParticles = 512;
 
     private readonly List<ImpactParticle> _particles = new();
-    private readonly Texture _spark;
-    private readonly Texture _rock;
-    private readonly Texture _wood;
-    private readonly Texture _glass;
-    private readonly Texture _snow;
-    private readonly Texture _smoke;
+    private readonly ParticleTexture _spark;
+    private readonly ParticleTexture _rock;
+    private readonly ParticleTexture _wood;
+    private readonly ParticleTexture _glass;
+    private readonly ParticleTexture _snow;
+    private readonly ParticleTexture _smoke;
 
     public ImpactParticleOverlay()
     {
         IoCManager.InjectDependencies(this);
 
         var debris = _cache.GetResource<RSIResource>("/Textures/_Goobstation/Effects/impact_debris.rsi").RSI;
-        _spark = debris["spark_streak"].GetFrames(RsiDirection.South)[0];
-        _rock = debris["rock"].GetFrames(RsiDirection.South)[0];
-        _wood = debris["wood"].GetFrames(RsiDirection.South)[0];
-        _glass = debris["glass"].GetFrames(RsiDirection.South)[0];
-        _snow = debris["snow"].GetFrames(RsiDirection.South)[0];
+        _spark = new ParticleTexture(debris["spark_streak"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.515625f, 0.5f), new Vector2(0.09375f, 0.25f));
+        _rock = new ParticleTexture(debris["rock"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.09375f));
+        _wood = new ParticleTexture(debris["wood"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.515625f, 0.515625f), new Vector2(0.09375f, 0.21875f));
+        _glass = new ParticleTexture(debris["glass"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.15625f));
+        _snow = new ParticleTexture(debris["snow"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.09375f));
 
         var smoke = _cache.GetResource<RSIResource>("/Textures/Effects/chemsmoke.rsi").RSI;
-        _smoke = smoke["chemsmoke"].GetFrames(RsiDirection.South)[0];
+        _smoke = new ParticleTexture(smoke["chemsmoke"].GetFrames(RsiDirection.South)[0],
+            new Vector2(0.5f, 0.5f), new Vector2(1f, 1f));
     }
 
     private static float Rand(float min, float max) => min + Random.Shared.NextSingle() * (max - min);
@@ -216,14 +222,18 @@ public sealed partial class ImpactParticleOverlay : Overlay
             var size = particle.Growth > 0f
                 ? 1f + (particle.Growth - 1f) * progress
                 : 1f;
-            var scale = new Vector2(particle.Width * size, particle.Height * size);
-            var transform = Matrix3x2.CreateScale(scale)
+            var visibleSize = new Vector2(particle.Width * size, particle.Height * size);
+            var texture = particle.Texture;
+            var fullSize = new Vector2(visibleSize.X / texture.UvSize.X, visibleSize.Y / texture.UvSize.Y);
+            var quadOffset = new Vector2(0.5f - texture.UvCenter.X, 0.5f - texture.UvCenter.Y) * fullSize;
+            var transform = Matrix3x2.CreateScale(fullSize)
+                            * Matrix3x2.CreateTranslation(quadOffset)
                             * Matrix3x2.CreateRotation(particle.Rotation)
                             * Matrix3x2.CreateTranslation(particle.Position);
 
             handle.SetTransform(transform);
             handle.DrawTextureRect(
-                particle.Texture,
+                texture.Texture,
                 new Box2(-0.5f, -0.5f, 0.5f, 0.5f),
                 particle.Color.WithAlpha(alpha));
         }
@@ -233,7 +243,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
 
     private sealed class ImpactParticle
     {
-        public Texture Texture = default!;
+        public ParticleTexture Texture = default!;
         public MapId MapId;
         public Vector2 Position;
         public Vector2 Velocity;
@@ -248,5 +258,12 @@ public sealed partial class ImpactParticleOverlay : Overlay
         public float Gravity;
         public float Rotation;
         public float Spin;
+    }
+
+    private sealed class ParticleTexture(Texture texture, Vector2 uvCenter, Vector2 uvSize)
+    {
+        public readonly Texture Texture = texture;
+        public readonly Vector2 UvCenter = uvCenter;
+        public readonly Vector2 UvSize = uvSize;
     }
 }
