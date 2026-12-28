@@ -31,6 +31,7 @@ public sealed partial class LaundrySystem : EntitySystem
         SubscribeLocalEvent<SharedWashingMachineComponent, EntRemovedFromContainerMessage>(OnContainerModified);
         SubscribeLocalEvent<SharedWashingMachineComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
         SubscribeLocalEvent<SharedWashingMachineComponent, StorageInteractUsingAttemptEvent>(OnStorageInteractUsing);
+        SubscribeLocalEvent<SharedWashingMachineComponent, ContainerIsInsertingAttemptEvent>(OnContainerInserting);
 
     }
 
@@ -79,6 +80,12 @@ public sealed partial class LaundrySystem : EntitySystem
     {
         if (ent.Comp.IsRunning)
             args.Cancelled = true;
+    }
+
+    private void OnContainerInserting(Entity<SharedWashingMachineComponent> ent, ref ContainerIsInsertingAttemptEvent args)
+    {
+        if (ent.Comp.IsRunning && args.Container.ID == "storagebase")
+            args.Cancel();
     }
 
     public bool TryStart(Entity<SharedWashingMachineComponent> ent, EntityUid user)

@@ -69,7 +69,8 @@ public sealed class HygieneTest : GameTest
 
             var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
             var vomit = new VomitedEvent(mob, new Solution("Vomit", 10f));
-            entMan.EventBus.RaiseLocalEvent(mob, ref vomit);
+            entMan.EventBus.RaiseLocalEvent(mob, ref vomit, true);
+            Assert.That(stains.IsStained(mob), Is.True, "Vomit should leave a stain on the victim.");
             Assert.That(stains.HasBlood(mob), Is.False);
 
             var vomitBlood = new Solution("Blood", 10f);

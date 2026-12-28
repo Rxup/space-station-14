@@ -270,7 +270,7 @@ namespace Content.Server.Forensics
 
             // start-backmen: hygiene
             var cleaned = new ForensicsCleanedEvent(args.Target.Value);
-            RaiseLocalEvent(args.Target.Value, ref cleaned);
+            RaiseLocalEvent(args.Target.Value, ref cleaned, broadcast: true);
             // end-backmen: hygiene
         }
 

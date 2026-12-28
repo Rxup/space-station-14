@@ -132,7 +132,7 @@ public sealed partial class VomitSystem : EntitySystem
 
         // start-backmen: hygiene
         var vomited = new VomitedEvent(uid, solution);
-        RaiseLocalEvent(uid, ref vomited);
+        RaiseLocalEvent(uid, ref vomited, broadcast: true);
         // end-backmen: hygiene
 
 
