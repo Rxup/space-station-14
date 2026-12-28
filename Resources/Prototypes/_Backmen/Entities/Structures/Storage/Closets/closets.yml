@@ -51,7 +51,7 @@
     stateDoorOpen: egov_open
     stateDoorClosed: egov_door
   - type: AccessReader
-    access: [ [ "CCOfficer" ] ]
+    access: [ [ "BlueShield" ] ]
 
 - type: entity
   id: LockerSecurityPilot

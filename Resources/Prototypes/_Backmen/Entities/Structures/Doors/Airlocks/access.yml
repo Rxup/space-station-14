@@ -119,7 +119,7 @@
   components:
   - type: ContainerFill
     containers:
-      board: [ DoorElectronicsCCOfficer ]
+      board: [ DoorElectronicsBlueShield ]
 
 - type: entity
   parent: AirlockBlueShieldGlass
@@ -128,7 +128,7 @@
   components:
   - type: ContainerFill
     containers:
-      board: [ DoorElectronicsCCOfficer ]
+      board: [ DoorElectronicsBlueShield ]
 
 #Windoor CC
 - type: entity
