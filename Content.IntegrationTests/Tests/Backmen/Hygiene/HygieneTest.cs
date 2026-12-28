@@ -10,9 +10,13 @@ using Content.Shared.Backmen.Showers;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Body.Components;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -152,6 +156,38 @@ public sealed class HygieneTest : GameTest
 
             Assert.That(entMan.HasComponent<StainableComponent>(mob), Is.False,
                 "Walking over a footprint should not stain the character.");
+        });
+    }
+
+    [Test]
+    public async Task MeleeHitsStainAttackerWithVictimBlood()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var stains = entMan.System<StainSystem>();
+            var attacker = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            var victim = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords.Offset(new Vector2(1f, 0f)));
+
+            Assert.That(stains.HasBlood(attacker), Is.False);
+
+            Assert.That(entMan.TryGetComponent<BloodstreamComponent>(victim, out var bloodstream), Is.True);
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(victim, bloodstream!.BloodSolutionName, out _, out var bloodSolution), Is.True);
+            Assert.That(bloodSolution!.Volume, Is.GreaterThan(FixedPoint2.Zero));
+
+            var damage = new DamageSpecifier(
+                Server.ProtoMan.Index<DamageTypePrototype>("Blunt"),
+                FixedPoint2.New(5));
+            var hit = new MeleeHitEvent(new List<EntityUid> { victim }, attacker, attacker, damage, null);
+            Assert.That(hit.IsHit, Is.True);
+            Assert.That(hit.BaseDamage.GetTotal().Float(), Is.GreaterThan(0f));
+            entMan.EventBus.RaiseLocalEvent(attacker, hit);
+
+            Assert.That(stains.HasBlood(attacker), Is.True,
+                "A melee hit should leave the victim's blood on the attacker.");
         });
     }
 }
