@@ -87,8 +87,18 @@
     data:
       state: head
   - type: VisualOrganMarkings
+    # start-backmen: hide-head-layers
     hideableLayers:
     - enum.HumanoidVisualLayers.Hair
+    - enum.HumanoidVisualLayers.FacialHair
+    - enum.HumanoidVisualLayers.Snout
+    - enum.HumanoidVisualLayers.HeadTop
+    - enum.HumanoidVisualLayers.HeadSide
+    - enum.HumanoidVisualLayers.SnoutOverlay
+    dependentHidingLayers:
+      enum.HumanoidVisualLayers.Snout:
+      - enum.HumanoidVisualLayers.SnoutCover
+    # end-backmen: hide-head-layers
     markingData:
       layers:
       - Head
