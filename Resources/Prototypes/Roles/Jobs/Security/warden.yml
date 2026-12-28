@@ -42,12 +42,16 @@
     eyes: ClothingEyesGlassesSecurity
     id: WardenPDA
     ears: ClothingHeadsetSecurity
-    pocket1: WeaponPistolMk58
+    # start-backmen: security-loadout-sidearm
+    # The sidearm comes from the mandatory SecurityPocket loadout group.
+    # end-backmen: security-loadout-sidearm
   storage:
     back:
     - Flash
     - HandHeldCameras
-    - MagazinePistol9x17 # backmen: ammo-calibers
+    # start-backmen: security-loadout-sidearm
+    # The magazine comes from the selected sidearm loadout.
+    # end-backmen: security-loadout-sidearm
 
 - type: chameleonOutfit
   id: WardenChameleonOutfit
