@@ -16,8 +16,8 @@ namespace Content.Client.UserInterface.Systems.Emotes;
 
 public sealed partial class EmotesUIController
 {
-    [Dependency] private readonly IInputManager _inputManager = default!;
-    [Dependency] private readonly IStateManager _stateManager = default!;
+    [Dependency] private IInputManager _inputManager = default!;
+    [Dependency] private IStateManager _stateManager = default!;
 
     private const int MaxInteractionCandidates = 6;
     private const float InteractionRefreshInterval = 0.2f;
