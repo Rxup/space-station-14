@@ -84,5 +84,19 @@ markings-layer-LFoot = Левая стопа
 markings-layer-Overlay = Наложение
 markings-layer-TailOverlay = Наложение
 markings-reorder = Изменить порядок
-markings-limits = Достигнут лимит разметок для этого слоя.
-
+# start-backmen: markings-limit-message
+markings-limits = { $required ->
+    [true] { $count ->
+        [-1] Выберите хотя бы одну черту.
+        [0] Вы не можете выбрать ни одной черты, но должны? Это баг.
+        [one] Выберите одну черту.
+       *[other] Выберите от одной до { $count } черт. { -markings-selection(selectable: $selectable) }
+    }
+   *[false] { $count ->
+        [-1] Выберите любое количество черт.
+        [0] Вы не можете выбрать ни одной черты.
+        [one] Выберите до одной черты.
+       *[other] Выберите до { $count } черт. { -markings-selection(selectable: $selectable) }
+    }
+}
+# end-backmen: markings-limit-message

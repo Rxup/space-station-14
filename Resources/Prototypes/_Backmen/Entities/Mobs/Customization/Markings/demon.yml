@@ -1,8 +1,18 @@
 - type: marking
+  id: DemonBaseTail
+  bodyPart: Tail
+  groupWhitelist: [Demon]
+  sprites:
+  - sprite: _ADT/Mobs/Demon/parts.rsi
+    state: tail
+
+- type: marking
   id: DemomTail1
   bodyPart: Tail
   groupWhitelist: [Demon]
   sprites:
+  - sprite: _ADT/Mobs/Demon/parts.rsi
+    state: tail
   - sprite: _ADT/Mobs/Demon/custom.rsi
     state: demon_tail
 
@@ -11,6 +21,8 @@
   bodyPart: Tail
   groupWhitelist: [Demon]
   sprites:
+  - sprite: _ADT/Mobs/Demon/parts.rsi
+    state: tail
   - sprite: _ADT/Mobs/Demon/custom.rsi
     state: long
 
@@ -19,6 +31,8 @@
   bodyPart: Tail
   groupWhitelist: [Demon]
   sprites:
+  - sprite: _ADT/Mobs/Demon/parts.rsi
+    state: tail
   - sprite: _ADT/Mobs/Demon/custom.rsi
     state: up
 

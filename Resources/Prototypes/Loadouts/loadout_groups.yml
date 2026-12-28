@@ -1193,17 +1193,9 @@
   - DetectiveCoat
   - DetectiveCoatGrey
 
-- type: loadoutGroup #Backmen
-  id: DetectiveRevolver
-  name: loadout-group-security-pocket
-  minLimit: 1
-  loadouts:
-  - WeaponRevolverCMB
-  - WeaponRevolverR44
-  - WeaponRevolverRebota
-  - WeaponRevolverNY
-  - WeaponRevolverInspector
-
+# start-backmen: detective-revolver-removed
+# DetectiveRevolver loadout group was removed; the filled holster no longer exposes revolver choices.
+# end-backmen: detective-revolver-removed
 - type: loadoutGroup
   id: SecurityCadetJumpsuit
   name: loadout-group-security-cadet-jumpsuit

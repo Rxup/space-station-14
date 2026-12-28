@@ -47,16 +47,16 @@
   components:
   - type: InitialBody
     organs:
-      Chest: OrganHumanChest
-      Head: OrganHumanHead
-      ArmLeft: OrganHumanArmLeft
-      ArmRight: OrganHumanArmRight
-      HandRight: OrganHumanHandRight
-      HandLeft: OrganHumanHandLeft
-      LegLeft: OrganHumanLegLeft
-      LegRight: OrganHumanLegRight
-      FootLeft: OrganHumanFootLeft
-      FootRight: OrganHumanFootRight
+      Chest: OrganOniChest
+      Head: OrganOniHead
+      ArmLeft: OrganOniArmLeft
+      ArmRight: OrganOniArmRight
+      HandRight: OrganOniHandRight
+      HandLeft: OrganOniHandLeft
+      LegLeft: OrganOniLegLeft
+      LegRight: OrganOniLegRight
+      FootLeft: OrganOniFootLeft
+      FootRight: OrganOniFootRight
       Brain: OrganHumanBrain
       Eyes: OrganHumanEyes
       Tongue: OrganHumanTongue
@@ -138,3 +138,66 @@
   - type: HumanoidProfile
     species: Oni
   description: A dummy oni meant to be used in character setup.
+
+- type: entity
+  parent: OrganHumanExternal
+  id: OrganOniExternal
+  abstract: true
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Oni
+
+- type: entity
+  parent: [ OrganBaseChestSexed, OrganBaseChest, OrganOniExternal ]
+  id: OrganOniChest
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Oni
+      layers:
+      - Chest
+
+- type: entity
+  parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganOniExternal ]
+  id: OrganOniHead
+  components:
+  - type: VisualOrganMarkings
+    markingData:
+      group: Oni
+      layers:
+      - Hair
+      - FacialHair
+      - HeadTop
+
+- type: entity
+  parent: [ OrganBaseArmLeft, OrganOniExternal ]
+  id: OrganOniArmLeft
+
+- type: entity
+  parent: [ OrganBaseArmRight, OrganOniExternal ]
+  id: OrganOniArmRight
+
+- type: entity
+  parent: [ OrganBaseHandLeft, OrganOniExternal ]
+  id: OrganOniHandLeft
+
+- type: entity
+  parent: [ OrganBaseHandRight, OrganOniExternal ]
+  id: OrganOniHandRight
+
+- type: entity
+  parent: [ OrganBaseLegLeft, OrganOniExternal ]
+  id: OrganOniLegLeft
+
+- type: entity
+  parent: [ OrganBaseLegRight, OrganOniExternal ]
+  id: OrganOniLegRight
+
+- type: entity
+  parent: [ OrganBaseFootLeft, OrganOniExternal ]
+  id: OrganOniFootLeft
+
+- type: entity
+  parent: [ OrganBaseFootRight, OrganOniExternal ]
+  id: OrganOniFootRight

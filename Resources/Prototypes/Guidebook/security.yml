@@ -6,7 +6,9 @@
   - Forensics
   - Defusal
   - CriminalRecords
-  - CorporateLaw # Corvax-Corporate-Law
+  # start-backmen: space-law-guide
+  - SpaceLaw
+  # end-backmen: space-law-guide
 
 - type: guideEntry
   id: Forensics

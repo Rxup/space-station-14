@@ -198,7 +198,9 @@ public sealed partial class HumanoidCharacterAppearance : IEquatable<HumanoidCha
 
                 var actualMarkings = appearance.Markings.GetValueOrDefault(organ)?.ShallowClone() ?? [];
 
-                markingManager.EnsureValidColors(actualMarkings);
+                // start-backmen: demon-tail-colors
+                markingManager.EnsureValidColors(actualMarkings, skinColor);
+                // end-backmen: demon-tail-colors
                 markingManager.EnsureValidGroupAndSex(actualMarkings, organData.Value.Group, sex);
                 markingManager.EnsureValidLayers(actualMarkings, organData.Value.Layers);
                 markingManager.EnsureValidLimits(actualMarkings, organData.Value.Group, organData.Value.Layers, skinColor, eyeColor);

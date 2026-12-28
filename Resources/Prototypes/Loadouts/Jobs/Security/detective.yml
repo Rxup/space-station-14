@@ -57,47 +57,9 @@
   equipment:
     outerClothing: ClothingOuterCoatDetectiveLoadout
 
-# Weapon #Backmen
-- type: loadout
-  id: WeaponRevolverCMB
-  dummyEntity: WeaponRevolverCMB
-  storage:
-    back:
-    - WeaponRevolverCMB
-    - SpeedLoader38Special
-
-- type: loadout
-  id: WeaponRevolverR44
-  dummyEntity: WeaponRevolverR44
-  storage:
-    back:
-    - WeaponRevolverR44
-    - SpeedLoader357Magnum
-
-- type: loadout
-  id: WeaponRevolverRebota
-  dummyEntity: WeaponRevolverRebota
-  storage:
-    back:
-    - WeaponRevolverRebota
-    - SpeedLoader38Special
-
-- type: loadout
-  id: WeaponRevolverNY
-  dummyEntity: WeaponRevolverNY
-  storage:
-    back:
-    - WeaponRevolverNY
-    - SpeedLoader38Special
-
-- type: loadout
-  id: WeaponRevolverInspector
-  dummyEntity: WeaponRevolverInspector
-  storage:
-    back:
-    - WeaponRevolverInspector
-    - SpeedLoader357Magnum
-
+# start-backmen: detective-revolver-removed
+# Detective revolver loadout entries were removed; the filled holster uses its own revolver.
+# end-backmen: detective-revolver-removed
 - type: loadout
   id: DetectiveCoatGrey
   equipment:

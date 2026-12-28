@@ -135,7 +135,9 @@ public sealed partial class MarkingManager
     /// <summary>
     /// Ensures that the <see cref="markingSets"/> have a valid amount of colors
     /// </summary>
-    public void EnsureValidColors(Dictionary<HumanoidVisualLayers, List<Marking>> markingSets)
+    // start-backmen: demon-tail-colors
+    public void EnsureValidColors(Dictionary<HumanoidVisualLayers, List<Marking>> markingSets, Color? skinColor = null)
+    // end-backmen: demon-tail-colors
     {
         foreach (var markings in markingSets.Values)
         {
@@ -149,7 +151,19 @@ public sealed partial class MarkingManager
 
                 if (marking.Sprites.Count != markings[i].MarkingColors.Count)
                 {
-                    markings[i] = new Marking(marking.ID, marking.Sprites.Count);
+                    // start-backmen: demon-tail-colors
+                    if (marking.ID is "DemomTail1" or "DemomTailLong" or "DemomTailUp"
+                        && markings[i].MarkingColors.Count == 1)
+                    {
+                        markings[i] = new Marking(
+                            marking.ID,
+                            new[] { skinColor ?? Color.White, markings[i].MarkingColors[0] });
+                    }
+                    else
+                    {
+                        markings[i] = new Marking(marking.ID, marking.Sprites.Count);
+                    }
+                    // end-backmen: demon-tail-colors
                 }
             }
         }

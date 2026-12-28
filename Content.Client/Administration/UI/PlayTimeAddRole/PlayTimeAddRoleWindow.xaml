@@ -1,0 +1,26 @@
+<DefaultWindow
+    xmlns="https://spacestation14.io"
+    Title="{Loc playtime-addrole-ui-title}"
+    MinWidth="420"
+    MinHeight="500">
+    <BoxContainer Orientation="Vertical" Margin="4" SeparationOverride="4">
+        <Label Text="{Loc playtime-addrole-ui-ckey}" />
+        <LineEdit Name="CkeyInput" Access="Public"
+                  PlaceHolder="{Loc playtime-addrole-ui-ckey-placeholder}"
+                  HorizontalExpand="True" />
+
+        <Label Text="{Loc playtime-addrole-ui-roles}" Margin="0 8 0 0" />
+        <ItemList Name="RoleList" Access="Public" SelectMode="Single"
+                  VerticalExpand="True" MinHeight="260" />
+
+        <Label Text="{Loc playtime-addrole-ui-minutes}" Margin="0 8 0 0" />
+        <LineEdit Name="MinutesInput" Access="Public"
+                  PlaceHolder="{Loc playtime-addrole-ui-minutes-placeholder}"
+                  HorizontalExpand="True" />
+
+        <Button Name="SubmitButton" Access="Public"
+                Text="{Loc playtime-addrole-ui-submit}"
+                HorizontalExpand="True" Margin="0 8 0 0" />
+        <Label Name="StatusLabel" Access="Public" HorizontalExpand="True" />
+    </BoxContainer>
+</DefaultWindow>

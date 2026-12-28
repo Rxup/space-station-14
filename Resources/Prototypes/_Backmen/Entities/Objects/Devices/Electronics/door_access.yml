@@ -40,6 +40,14 @@
 
 - type: entity
   parent: DoorElectronics
+  id: DoorElectronicsBlueShield
+  suffix: Blue Shield, Locked
+  components:
+  - type: AccessReader
+    access: [["BlueShield"]]
+
+- type: entity
+  parent: DoorElectronics
   id: DoorElectronicsCCAdmiral
   suffix: CentCom, Admiral Locked
   components:

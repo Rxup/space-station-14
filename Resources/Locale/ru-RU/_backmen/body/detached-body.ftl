@@ -10,3 +10,6 @@ bkm-detached-body-examine-integrity = Целостность: [color=yellow]{ $i
 destroyed-organ-examine = [color=red]УНИЧТОЖЕНО — орган не подлежит пришиванию.[/color]
 bkm-detached-body-examine-intro-destroyed = [color=red]Органы, уничтоженные травмой[/color]. Их нельзя пришить обратно; можно осмотреть состояние:
 bkm-detached-body-examine-organ-line-destroyed = • [color=red]{ $organ } — УНИЧТОЖЕНО[/color]
+bkm-detached-head-brain-extract-verb = Извлечь мозг
+bkm-detached-head-brain-extract-need-sharp = Нужен острый предмет.
+bkm-detached-head-brain-extracted = { $user } вскрывает { $target } и извлекает мозг.
