@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using System.Numerics;
+using Content.IntegrationTests.Fixtures;
+using Content.Server.Backmen.Hygiene;
+using Content.Server.Backmen.Laundry;
+using Content.Server.Forensics;
+using Content.Shared.Backmen.Hygiene;
+using Content.Shared.Backmen.Laundry;
+using Content.Shared.Backmen.Showers;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Medical;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Timing;
+
+namespace Content.IntegrationTests.Tests.Backmen.Hygiene;
+
+[TestFixture]
+public sealed class HygieneTest : GameTest
+{
+    public override PoolSettings PoolSettings => new()
+    {
+        Connected = false,
+        Dirty = true,
+    };
+
+    [Test]
+    public async Task StainsBloodVomitAndWashingWork()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var stains = entMan.System<StainSystem>();
+
+            var paper = entMan.SpawnAtPosition("Paper", testMap.GridCoords);
+            var blood = new Solution("Blood", 10f);
+            Assert.That(stains.Stain(paper, blood, 5f), Is.True);
+            Assert.That(entMan.HasComponent<StainableComponent>(paper), Is.True);
+            Assert.That(stains.HasBlood(paper), Is.True);
+            Assert.That(stains.IsStained(paper), Is.True);
+
+            stains.Wash(paper, 1f);
+            Assert.That(stains.HasBlood(paper), Is.False);
+            stains.CleanResidue(paper, 1f);
+            Assert.That(stains.IsStained(paper), Is.False);
+
+            var dnaBlood = new Solution("Blood", 10f, new List<ReagentData>
+            {
+                new DnaData { DNA = "ACGTACGTACGTACGT" },
+            });
+            Assert.That(stains.Stain(paper, dnaBlood, 5f), Is.True);
+            Assert.That(entMan.HasComponent<ForensicsComponent>(paper), Is.True);
+            stains.CleanForensics(paper, true, true, true, true);
+            stains.Scrub(paper);
+
+            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            var vomit = new VomitedEvent(mob, new Solution("Vomit", 10f));
+            entMan.EventBus.RaiseLocalEvent(mob, ref vomit);
+            Assert.That(stains.HasBlood(mob), Is.False);
+
+            var vomitBlood = new Solution("Blood", 10f);
+            stains.StainMob(mob, vomitBlood, 5f, StainRegion.Body);
+            Assert.That(stains.HasBlood(mob), Is.True);
+            stains.WashMob(mob, 1f, true);
+            Assert.That(stains.HasBlood(mob), Is.False);
+
+            var sink = entMan.SpawnAtPosition("Sink", testMap.GridCoords);
+            Assert.That(entMan.HasComponent<WashingSinkComponent>(sink), Is.True);
+
+            var shower = entMan.SpawnAtPosition("Shower", testMap.GridCoords.Offset(new Vector2(3f, 0f)));
+            Assert.That(entMan.HasComponent<ShowerComponent>(shower), Is.True);
+
+            var machine = entMan.SpawnAtPosition("WashingMachine", testMap.GridCoords.Offset(new Vector2(6f, 0f)));
+            var machineComp = entMan.GetComponent<SharedWashingMachineComponent>(machine);
+            var container = entMan.System<SharedContainerSystem>();
+            Assert.That(container.TryGetContainer(machine, "storagebase", out var storage), Is.True);
+
+            var shirt = entMan.SpawnAtPosition("ClothingUniformJumpsuitColorGrey", testMap.GridCoords);
+            Assert.That(container.Insert(shirt, storage), Is.True);
+            Assert.That(stains.Stain(shirt, new Solution("Blood", 10f), 5f), Is.True);
+            machineComp.Duration = TimeSpan.FromMilliseconds(50);
+            var laundry = entMan.System<LaundrySystem>();
+            Assert.That(laundry.TryStart((machine, machineComp), mob), Is.True);
+            Assert.That(machineComp.Running, Is.True);
+        });
+
+        await Server.WaitRunTicks(120);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var laundry = entMan.System<LaundrySystem>();
+            var stains = entMan.System<StainSystem>();
+            var query = entMan.EntityQueryEnumerator<SharedWashingMachineComponent>();
+            Assert.That(query.MoveNext(out var machine, out var comp), Is.True);
+            Assert.That(comp.Running, Is.False);
+            Assert.That(entMan.System<SharedContainerSystem>().TryGetContainer(machine, "storagebase", out var storage), Is.True);
+            foreach (var item in storage.ContainedEntities)
+                Assert.That(stains.IsStained(item), Is.False);
+        });
+    }
+}

@@ -130,6 +130,11 @@ public sealed partial class VomitSystem : EntitySystem
             _forensics.TransferDna(puddle, uid, false);
         }
 
+        // start-backmen: hygiene
+        var vomited = new VomitedEvent(uid, solution);
+        RaiseLocalEvent(uid, ref vomited);
+        // end-backmen: hygiene
+
 
         if (!_netManager.IsServer)
             return;

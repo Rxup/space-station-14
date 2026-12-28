@@ -6,6 +6,9 @@
   placement:
     mode: SnapgridCenter
   components:
+  # start-backmen: hygiene
+  - type: WashingSink
+  # end-backmen: hygiene
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite

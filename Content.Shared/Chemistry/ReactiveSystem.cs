@@ -13,6 +13,14 @@ public sealed partial class ReactiveSystem : EntitySystem
 
     public void DoEntityReaction(EntityUid uid, Solution solution, ReactionMethod method)
     {
+        // start-backmen: reagent-touch
+        if (method == ReactionMethod.Touch)
+        {
+            var touchedEv = new ReagentTouchedEvent(uid, solution);
+            RaiseLocalEvent(ref touchedEv);
+        }
+        // end-backmen: reagent-touch
+
         foreach (var reagent in solution.Contents.ToArray())
         {
             ReactionEntity(uid, method, reagent);

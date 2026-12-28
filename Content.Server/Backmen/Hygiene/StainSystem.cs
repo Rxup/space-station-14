@@ -1,0 +1,529 @@
+using System.Linq;
+using Content.Server.Chemistry.TileReactions;
+using Content.Server.Forensics;
+using Content.Shared.Backmen.Hygiene;
+using Content.Shared.Chemistry;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Clothing.Components;
+using Content.Shared.Forensics;
+using Content.Shared.FixedPoint;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.IdentityManagement;
+using Content.Shared.Inventory;
+using Content.Shared.Item;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Popups;
+using Content.Shared.Verbs;
+using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
+using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+
+namespace Content.Server.Backmen.Hygiene;
+
+/// <summary>
+/// Tracks and visually represents reagents and grime on items, clothing and mobs.
+/// </summary>
+public sealed partial class StainSystem : EntitySystem
+{
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+
+    private const float MinIntensity = 0.01f;
+    private const float TouchStainFraction = 0.5f;
+    private const float TouchStainMax = 10f;
+    private const float BodyCapacity = 35f;
+    private const float ResidueShare = 0.85f;
+    private const float TouchWashPerUnit = 0.1f;
+
+    private static readonly (string Slot, float Weight)[] BodyLayers =
+    {
+        ("outerClothing", 1f), ("jumpsuit", 0.85f), ("back", 0.9f), ("belt", 0.9f), ("neck", 0.9f),
+        ("suitstorage", 0.8f), ("gloves", 0.6f), ("shoes", 0.35f),
+    };
+
+    private static readonly (string Slot, float Weight)[] HandLayers =
+    {
+        ("gloves", 1f), ("outerClothing", 0.25f), ("jumpsuit", 0.2f),
+    };
+
+    private static readonly (string Slot, float Weight)[] FeetLayers =
+    {
+        ("shoes", 1f), ("jumpsuit", 0.25f), ("outerClothing", 0.15f),
+    };
+
+    private static readonly (string Slot, float Weight)[] HeadLayers =
+    {
+        ("head", 1f), ("mask", 1f), ("eyes", 0.8f), ("neck", 0.4f),
+    };
+
+    private static readonly string[] BodyCover = { "outerClothing", "jumpsuit" };
+    private static readonly string[] HandCover = { "gloves" };
+    private static readonly string[] FeetCover = { "shoes" };
+    private static readonly string[] HeadCover = { "head", "mask" };
+    private static readonly string[] HandSlots = { "gloves" };
+    private static readonly string[] FaceSlots = { "head", "mask", "eyes" };
+    private const float CoveredSkinWeight = 0.35f;
+
+    private readonly HashSet<EntityUid> _nearby = new();
+    private EntityQuery<StainableComponent> _stainQuery;
+    private EntityQuery<ItemComponent> _itemQuery;
+    private EntityQuery<MobStateComponent> _mobQuery;
+    private EntityQuery<InventoryComponent> _inventoryQuery;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        _stainQuery = GetEntityQuery<StainableComponent>();
+        _itemQuery = GetEntityQuery<ItemComponent>();
+        _mobQuery = GetEntityQuery<MobStateComponent>();
+        _inventoryQuery = GetEntityQuery<InventoryComponent>();
+
+        SubscribeLocalEvent<ReagentTouchedEvent>(OnReagentTouched);
+        SubscribeLocalEvent<ForensicsCleanedEvent>(OnForensicsCleaned);
+    }
+
+    public bool Stains(ReagentPrototype reagent)
+    {
+        return reagent.EvaporationSpeed <= FixedPoint2.Zero && !Cleans(reagent);
+    }
+
+    public bool Cleans(ReagentPrototype reagent)
+    {
+        foreach (var reaction in reagent.TileReactions)
+        {
+            if (reaction is CleanTileReaction)
+                return true;
+        }
+
+        return false;
+    }
+
+    public bool CanHoldStain(EntityUid uid)
+    {
+        return _itemQuery.HasComp(uid) || _mobQuery.HasComp(uid);
+    }
+
+    public bool Stain(EntityUid target, Solution source, float amount)
+    {
+        if (amount <= 0f || source.Volume <= FixedPoint2.Zero || !CanHoldStain(target))
+            return false;
+
+        var staining = new Solution();
+        var hasStaining = false;
+        foreach (var (reagent, quantity) in source.Contents)
+        {
+            if (_proto.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto) && Stains(proto))
+            {
+                staining.AddReagent(reagent, quantity);
+                hasStaining = true;
+            }
+        }
+
+        if (!hasStaining)
+            return false;
+
+        staining.ScaleTo(FixedPoint2.New(amount));
+
+        if (!_stainQuery.TryComp(target, out var comp))
+        {
+            comp = AddComp<StainableComponent>(target);
+            comp.MaxVolume = FixedPoint2.New(Capacity(target));
+        }
+
+        if (!_mobQuery.HasComp(target))
+            AddDna((target, comp), staining);
+
+        comp.Reagents.AddSolution(staining, _proto);
+        if (comp.Reagents.Volume > comp.MaxVolume)
+            comp.Reagents.ScaleTo(comp.MaxVolume);
+
+        UpdateAppearance((target, comp));
+        return true;
+    }
+
+    private float Capacity(EntityUid uid)
+    {
+        if (_mobQuery.HasComp(uid) || HasComp<ClothingComponent>(uid) || !_itemQuery.TryComp(uid, out var item))
+            return BodyCapacity;
+
+        return item.Size.Id switch
+        {
+            "Tiny" => 4f,
+            "Small" => 7f,
+            "Normal" => 12f,
+            "Large" => 18f,
+            "Huge" => 25f,
+            _ => 30f,
+        };
+    }
+
+    public void StainMob(EntityUid mob, Solution source, float amount, StainRegion region)
+    {
+        if (amount <= 0f || source.Volume <= FixedPoint2.Zero)
+            return;
+
+        var (layers, cover) = Layers(region);
+        foreach (var (slot, weight) in layers)
+        {
+            if (_inventory.TryGetSlotEntity(mob, slot, out var worn))
+                Stain(worn.Value, source, amount * weight);
+        }
+
+        var covered = false;
+        foreach (var slot in cover)
+            covered |= _inventory.TryGetSlotEntity(mob, slot, out _);
+
+        Stain(mob, source, covered ? amount * CoveredSkinWeight : amount);
+    }
+
+    public void StainAt(EntityCoordinates coordinates, float radius, Solution source, float amount, EntityUid? exclude)
+    {
+        _nearby.Clear();
+        _lookup.GetEntitiesInRange(coordinates, radius, _nearby, LookupFlags.Dynamic | LookupFlags.Sundries);
+        foreach (var uid in _nearby)
+        {
+            if (uid == exclude)
+                continue;
+
+            if (_inventoryQuery.HasComp(uid))
+                StainMob(uid, source, amount, StainRegion.Body);
+            else
+                Stain(uid, source, amount);
+        }
+    }
+
+    public float Wash(EntityUid target, float fraction)
+    {
+        if (!_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
+            return 0f;
+
+        var before = comp.Reagents.Volume.Float();
+        var bloodBefore = BloodVolume(comp.Reagents);
+        if (fraction >= 1f)
+            comp.Reagents.RemoveAllSolution();
+        else
+            comp.Reagents.ScaleSolution(1f - Math.Clamp(fraction, 0f, 1f));
+
+        if (comp.Reagents.Volume < FixedPoint2.New(0.05f))
+            comp.Reagents.RemoveAllSolution();
+
+        var bloodRemoved = bloodBefore - BloodVolume(comp.Reagents);
+        if (bloodRemoved > FixedPoint2.Zero)
+            comp.ResidueVolume = FixedPoint2.Min(comp.MaxVolume, comp.ResidueVolume + bloodRemoved * ResidueShare);
+
+        UpdateAppearance((target, comp));
+        return before - comp.Reagents.Volume.Float();
+    }
+
+    public void CleanResidue(EntityUid target, float fraction)
+    {
+        if (!_stainQuery.TryComp(target, out var comp) || comp.ResidueVolume <= FixedPoint2.Zero)
+            return;
+
+        comp.ResidueVolume *= 1f - Math.Clamp(fraction, 0f, 1f);
+        if (comp.ResidueVolume < FixedPoint2.New(0.05f))
+        {
+            comp.ResidueVolume = FixedPoint2.Zero;
+            comp.ResidueDna.Clear();
+        }
+
+        UpdateAppearance((target, comp));
+    }
+
+    public void Scrub(EntityUid target)
+    {
+        Wash(target, 1f);
+        CleanResidue(target, 1f);
+    }
+
+    private void OnForensicsCleaned(ref ForensicsCleanedEvent args)
+    {
+        if (!TerminatingOrDeleted(args.Target))
+            Scrub(args.Target);
+    }
+
+    public void CleanForensics(EntityUid target, bool fingerprints, bool fibers, bool dna, bool residues)
+    {
+        if (!TryComp<ForensicsComponent>(target, out var forensics))
+            return;
+
+        if (fingerprints)
+            forensics.Fingerprints.Clear();
+        if (fibers)
+            forensics.Fibers.Clear();
+        if (dna && forensics.CanDnaBeCleaned)
+            forensics.DNAs.Clear();
+        if (residues)
+            forensics.Residues.Clear();
+
+    }
+
+    private void AddDna(Entity<StainableComponent> target, Solution staining)
+    {
+        ForensicsComponent? forensics = null;
+        foreach (var (reagent, _) in staining.Contents)
+        {
+            if (reagent.Data is not { } data)
+                continue;
+
+            foreach (var entry in data)
+            {
+                if (entry is not DnaData dna || string.IsNullOrEmpty(dna.DNA))
+                    continue;
+
+                if (IsBloodReagent(reagent.Prototype))
+                    target.Comp.ResidueDna.Add(dna.DNA);
+
+                forensics ??= EnsureComp<ForensicsComponent>(target);
+                forensics.DNAs.Add(dna.DNA);
+            }
+        }
+
+    }
+
+    public bool IsBloodReagent(string prototype)
+    {
+        return prototype is "Blood" or "InsectBlood" or "CopperBlood" or "AmmoniaBlood"
+            or "SulfurBlood" or "ZombieBlood" or "SyntheticBlood" or "InactiveBlood";
+    }
+
+    private FixedPoint2 BloodVolume(Solution solution)
+    {
+        var total = FixedPoint2.Zero;
+        foreach (var (reagent, quantity) in solution.Contents)
+        {
+            if (IsBloodReagent(reagent.Prototype))
+                total += quantity;
+        }
+
+        return total;
+    }
+
+    public void WashMob(EntityUid mob, float fraction, bool held)
+    {
+        WashMob(mob, fraction, fraction, held ? fraction : 0f);
+    }
+
+    public void WashMob(EntityUid mob, float skinFraction, float wornFraction, float heldFraction)
+    {
+        Wash(mob, skinFraction);
+
+        var slots = _inventory.GetSlotEnumerator(mob);
+        while (slots.NextItem(out var worn, out _))
+            Wash(worn, wornFraction);
+
+        if (heldFraction <= 0f)
+            return;
+
+        foreach (var item in _hands.EnumerateHeld(mob))
+            Wash(item, heldFraction);
+    }
+
+    public void WashHands(EntityUid mob, float fraction)
+    {
+        foreach (var slot in HandSlots)
+        {
+            if (!_inventory.TryGetSlotEntity(mob, slot, out var worn))
+                continue;
+
+            Wash(worn.Value, fraction);
+            CleanForensics(worn.Value, false, false, false, true);
+        }
+
+        Wash(mob, fraction * 0.5f);
+        CleanForensics(mob, false, false, false, true);
+    }
+
+    public void WashFace(EntityUid mob, float fraction)
+    {
+        foreach (var slot in FaceSlots)
+        {
+            if (_inventory.TryGetSlotEntity(mob, slot, out var worn))
+                Wash(worn.Value, fraction);
+        }
+
+        Wash(mob, fraction * 0.35f);
+    }
+
+    public bool IsStained(EntityUid uid)
+    {
+        return _stainQuery.TryComp(uid, out var comp) && comp.Intensity > MinIntensity;
+    }
+
+    public bool HasBlood(EntityUid uid)
+    {
+        if (!_stainQuery.TryComp(uid, out var comp))
+            return false;
+
+        foreach (var (reagent, _) in comp.Reagents.Contents)
+        {
+            if (IsBloodReagent(reagent.Prototype))
+                return true;
+        }
+
+        return false;
+    }
+
+    public bool HasBloodOnPerson(EntityUid mob)
+    {
+        if (HasBlood(mob))
+            return true;
+
+        var slots = _inventory.GetSlotEnumerator(mob);
+        while (slots.NextItem(out var worn))
+        {
+            if (HasBlood(worn))
+                return true;
+        }
+
+        foreach (var held in _hands.EnumerateHeld(mob))
+        {
+            if (HasBlood(held))
+                return true;
+        }
+
+        return false;
+    }
+
+    public float WashVolume(EntityUid target, float amount)
+    {
+        if (amount <= 0f || !_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
+            return 0f;
+
+        return Wash(target, amount / comp.Reagents.Volume.Float());
+    }
+
+    public void WashPersonVolume(EntityUid mob, float amount)
+    {
+        amount -= WashVolume(mob, amount);
+
+        var slots = _inventory.GetSlotEnumerator(mob);
+        while (amount > 0f && slots.NextItem(out var worn))
+            amount -= WashVolume(worn, amount);
+
+        foreach (var held in _hands.EnumerateHeld(mob))
+        {
+            if (amount <= 0f)
+                break;
+            amount -= WashVolume(held, amount);
+        }
+    }
+
+    public bool WashEntity(EntityUid uid, float skinFraction, float wornFraction, float heldFraction)
+    {
+        if (_inventoryQuery.HasComp(uid))
+        {
+            CleanForensics(uid, false, false, false, true);
+            WashMob(uid, skinFraction, wornFraction, heldFraction);
+            return true;
+        }
+
+        if (_mobQuery.HasComp(uid))
+        {
+            Wash(uid, skinFraction);
+            return true;
+        }
+
+        if (_itemQuery.HasComp(uid))
+        {
+            Wash(uid, heldFraction);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void OnReagentTouched(ref ReagentTouchedEvent args)
+    {
+        if (args.Solution.Volume <= FixedPoint2.Zero || TerminatingOrDeleted(args.Target))
+            return;
+
+        var stain = FixedPoint2.Zero;
+        var clean = FixedPoint2.Zero;
+        foreach (var (reagent, quantity) in args.Solution.Contents)
+        {
+            if (!_proto.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto))
+                continue;
+
+            if (Stains(proto))
+                stain += quantity;
+            else
+                clean += quantity;
+        }
+
+        if (clean > FixedPoint2.Zero)
+        {
+            var fraction = Math.Clamp(clean.Float() * TouchWashPerUnit, 0f, 1f);
+            if (HasCleaner(args.Solution))
+                CleanResidue(args.Target, fraction);
+
+            if (_inventoryQuery.HasComp(args.Target))
+                WashMob(args.Target, fraction, false);
+            else
+                Wash(args.Target, fraction);
+        }
+
+        if (stain <= FixedPoint2.Zero)
+            return;
+
+        var amount = MathF.Min(stain.Float() * TouchStainFraction, TouchStainMax);
+        if (_inventoryQuery.HasComp(args.Target))
+            StainMob(args.Target, args.Solution, amount, StainRegion.Body);
+        else
+            Stain(args.Target, args.Solution, amount);
+    }
+
+    private bool HasCleaner(Solution solution)
+    {
+        foreach (var (reagent, _) in solution.Contents)
+        {
+            if (_proto.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto) && Cleans(proto))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void UpdateAppearance(Entity<StainableComponent> ent)
+    {
+        var comp = ent.Comp;
+        var max = comp.MaxVolume > FixedPoint2.Zero ? comp.MaxVolume.Float() : 1f;
+        var intensity = Math.Clamp(comp.Reagents.Volume.Float() / max, 0f, 1f);
+        var blood = Math.Clamp(BloodVolume(comp.Reagents).Float() / max, 0f, 1f);
+        var residue = Math.Clamp(comp.ResidueVolume.Float() / max, 0f, 1f);
+        var color = comp.Reagents.Volume > FixedPoint2.Zero
+            ? comp.Reagents.GetColor(_proto).WithAlpha(1f)
+            : Color.Transparent;
+
+        if (MathF.Abs(intensity - comp.Intensity) < 0.005f
+            && MathF.Abs(blood - comp.Blood) < 0.005f
+            && MathF.Abs(residue - comp.Residue) < 0.005f
+            && color == comp.Color)
+            return;
+
+        comp.Intensity = intensity;
+        comp.Blood = blood;
+        comp.Residue = residue;
+        comp.Color = color;
+        Dirty(ent);
+    }
+
+    private static ((string Slot, float Weight)[] Layers, string[] Cover) Layers(StainRegion region)
+    {
+        return region switch
+        {
+            StainRegion.Hands => (HandLayers, HandCover),
+            StainRegion.Feet => (FeetLayers, FeetCover),
+            StainRegion.Head => (HeadLayers, HeadCover),
+            _ => (BodyLayers, BodyCover),
+        };
+    }
+}

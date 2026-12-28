@@ -1,4 +1,5 @@
 using Content.Server.Body.Systems;
+using Content.Shared.Backmen.Hygiene;
 using Content.Server.DoAfter;
 using Content.Server.Fluids.EntitySystems;
 using Content.Server.Forensics.Components;
@@ -266,6 +267,11 @@ namespace Content.Server.Forensics
 
             if (TryComp<ResidueComponent>(args.Used, out var residue))
                 targetComp.Residues.Add(string.IsNullOrEmpty(residue.ResidueColor) ? Loc.GetString("forensic-residue", ("adjective", residue.ResidueAdjective)) : Loc.GetString("forensic-residue-colored", ("color", residue.ResidueColor), ("adjective", residue.ResidueAdjective)));
+
+            // start-backmen: hygiene
+            var cleaned = new ForensicsCleanedEvent(args.Target.Value);
+            RaiseLocalEvent(args.Target.Value, ref cleaned);
+            // end-backmen: hygiene
         }
 
         public string GenerateFingerprint()
