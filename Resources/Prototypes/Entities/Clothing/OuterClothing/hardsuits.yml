@@ -800,13 +800,15 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.5
-        ArmorPiercing: 0.5
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
+        # end-backmen: nukeops-armor-nerf
   - type: ClothingSpeedModifier
     walkModifier: 0.9
     sprintModifier: 0.9
@@ -880,13 +882,15 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.6
-        Slash: 0.6
-        Piercing: 0.6
-        ArmorPiercing: 0.6
-        Heat: 0.2
-        Radiation: 0.01
-        Caustic: 0.5
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
+        # end-backmen: nukeops-armor-nerf
   - type: Item
     size: Huge
   - type: ClothingSpeedModifier
@@ -971,7 +975,10 @@
     lowPressureMultiplier: 1000
   - type: ExplosionResistance
     damageCoefficient: 0
-  # - type: StaminaResistance # Should not have stamina resistance, this is purely so people know it was not forgotten.
+  # start-backmen: nukeops-stamina-resistance
+  - type: StaminaResistance
+    damageCoefficient: 0.2
+  # end-backmen: nukeops-stamina-resistance
   - type: Armor
     coverage:
     - Chest
@@ -988,13 +995,15 @@
       NerveDamage: 1
     modifiers:
       coefficients:
-        Blunt: 0.2
-        Slash: 0.2
-        Piercing: 0.2
-        ArmorPiercing: 0.35
-        Heat: 0.2
-        Radiation: 0.1
-        Caustic: 0.1
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.472
+        Slash: 0.472
+        Piercing: 0.472
+        ArmorPiercing: 0.567
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.472
+        # end-backmen: nukeops-armor-nerf
 
   - type: ClothingSpeedModifier
     walkModifier: 0.65
