@@ -264,6 +264,8 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/ERTSuits/ertSpecialOperative.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTOperativeAlpha1
+  - type: StaminaResistance
+    damageCoefficient: 0.3
   - type: ExplosionResistance
     damageCoefficient: 0.3
 
@@ -284,13 +286,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -313,6 +315,29 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/ERTSuits/ertTraumaTeamLeader.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTLeaderTay39
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
 
 - type: entity
   parent: ClothingHeadHelmetHardsuitSyndieElite
@@ -329,20 +354,19 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.6
-        Blunt: 0.6
-        Caustic: 0.5
-        Heat: 0.2
-        Piercing: 0.6
-        Radiation: 0.01
-        Slash: 0.6
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
       BoneDamage: 0.36
       VeinsDamage: 0
       NerveDamage: 0
-
 - type: entity
   parent: ClothingOuterHardsuitSyndieElite
   id: ClothingOuterHardsuitERTTay39
@@ -355,6 +379,29 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/ERTSuits/ertTraumaTeam.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTTay39
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
 
 - type: entity
   parent: ClothingOuterHardsuitSyndieElite
@@ -458,6 +505,8 @@
     unequipSound: /Audio/Backmen/Misc/suit/mechmove03.ogg
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitRTULeader
+  - type: StaminaResistance
+    damageCoefficient: 0.3
 
 - type: entity
   parent: ClothingOuterHardsuitSyndieCommander
@@ -471,6 +520,28 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/marinespecialhardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitSecurityEgov
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.3
+        Slash: 0.3
+        Piercing: 0.3
+        Heat: 0.5
+        Radiation: 0.5
+        Caustic: 0.5
 
 - type: entity
   parent: ClothingOuterHardsuitSyndie
@@ -484,6 +555,8 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/marinehardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitSecurityEgov
+  - type: StaminaResistance
+    damageCoefficient: 0.3
 
 - type: entity
   parent: ClothingOuterHardsuitBase
@@ -572,6 +645,29 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/elite_inteq_hardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitInteQElite
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
 
 - type: entity
   parent: [ClothingOuterHardsuitSyndie, BaseMajorContraband]
@@ -585,6 +681,8 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/inteq_hardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitInteQ
+  - type: StaminaResistance
+    damageCoefficient: 0.3
 
 - type: entity
   parent: [ClothingOuterHardsuitSyndie, BaseMajorContraband]
@@ -598,3 +696,5 @@
     sprite: Backmen/Clothing/OuterClothing/Hardsuits/inteq_syn_hardsuit.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitSyndicateInteQ
+  - type: StaminaResistance
+    damageCoefficient: 0.3
