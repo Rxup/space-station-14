@@ -256,6 +256,12 @@ public abstract partial class SharedPuddleSystem : EntitySystem
 
     private void UpdateSlip(Entity<PuddleComponent> entity, Solution solution)
     {
+        // start-backmen: hygiene-footprints
+        // Footprints are only traces of liquid and should not make the floor slippery.
+        if (HasComp<FootPrintComponent>(entity.Owner))
+            return;
+        // end-backmen: hygiene-footprints
+
         if (!_stepTriggerQuery.TryComp(entity, out var comp))
             return;
 

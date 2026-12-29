@@ -22,6 +22,7 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     private EntityQuery<AppearanceComponent> _appearanceQuery;
     private EntityQuery<PuddleComponent> _puddleQuery;
     private EntityQuery<FootPrintsComponent> _footPrintsQuery;
+    private EntityQuery<FootPrintComponent> _footPrintQuery;
 
     private static readonly ProtoId<ReagentPrototype> WaterId = "Water";
     private static readonly FixedPoint2 MaxStock = FixedPoint2.New(1);
@@ -36,6 +37,7 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
        _appearanceQuery = GetEntityQuery<AppearanceComponent>();
        _puddleQuery = GetEntityQuery<PuddleComponent>();
        _footPrintsQuery = GetEntityQuery<FootPrintsComponent>();
+       _footPrintQuery = GetEntityQuery<FootPrintComponent>();
 
        Subs.CVar(_configuration, CCVars.EnableFootPrints, value => _footprintEnabled = value, true);
    }
@@ -43,6 +45,10 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     private void OnStepTrigger(EntityUid uid, PuddleFootPrintsComponent comp, ref EndCollideEvent args)
     {
         if(!_footprintEnabled)
+            return;
+
+        // Footprints are just traces and must not refill the mob's footprint stock.
+        if (_footPrintQuery.HasComp(uid))
             return;
 
         if (!_appearanceQuery.TryComp(uid, out var appearance) ||

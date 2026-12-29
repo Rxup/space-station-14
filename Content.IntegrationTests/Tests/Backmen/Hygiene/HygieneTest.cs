@@ -176,7 +176,7 @@ public sealed class HygieneTest : GameTest
     }
 
     [Test]
-    public async Task SteppingOnFootprintsDoesNotStain()
+    public async Task SteppingOnFootprintsDoesNotSlipOrStain()
     {
         var testMap = await Pair.CreateTestMap();
 
@@ -184,7 +184,6 @@ public sealed class HygieneTest : GameTest
         {
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
-            var random = Server.ResolveDependency<IRobustRandom>();
             var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
             var print = entMan.SpawnAtPosition(Footstep, testMap.GridCoords);
 
@@ -193,14 +192,13 @@ public sealed class HygieneTest : GameTest
             Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
             Assert.That(solutions.TryAddReagent(solutionEnt!.Value, Blood, FixedPoint2.New(2), out _), Is.True);
 
-            SetSlipReactionSeed(random);
             var ev = new StepTriggeredOffEvent(print, mob);
             entMan.EventBus.RaiseLocalEvent(print, ref ev);
 
-            Assert.That(entMan.HasComponent<KnockedDownComponent>(mob), Is.True,
-                "The footprint should have entered the slipping path.");
+            Assert.That(entMan.HasComponent<KnockedDownComponent>(mob), Is.False,
+                "Footprints must not make characters slip.");
             Assert.That(stains.IsStained(mob), Is.False,
-                "Slipping on a footprint should not stain the character.");
+                "Stepping on a footprint should not stain the character.");
         });
     }
 
