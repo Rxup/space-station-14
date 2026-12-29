@@ -244,8 +244,11 @@ public sealed partial class ExplosionSystem
             var damagePerIntensity = FixedPoint2.Zero;
             foreach (var (type, value) in explosionType.DamagePerIntensity.DamageDict)
             {
-                if (!_damageableSystem.GetAllDamage((uid, damageable)).DamageDict.ContainsKey(type))
+                // start-backmen: explosion-wall-tolerance
+                // DamageDict stays empty until the first hit, so supported types come from the damage container.
+                if (!_damageableSystem.CanBeDamagedBy((uid, damageable), type))
                     continue;
+                // end-backmen: explosion-wall-tolerance
 
                 // TODO EXPLOSION SYSTEM
                 // add a variant of the event that gets raised once, instead of once per prototype.
