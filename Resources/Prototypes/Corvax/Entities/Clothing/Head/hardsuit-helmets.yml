@@ -25,5 +25,6 @@
       BoneDamage: 0
       VeinsDamage: 0
       NerveDamage: 0
+  # end-backmen: hardsuit-helmet-mirrors-suit
   - type: DiseaseProtection #Backmen & Ataraxia anti viral
     protection: 0.2

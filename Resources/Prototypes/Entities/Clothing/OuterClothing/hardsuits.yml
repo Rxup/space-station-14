@@ -1279,6 +1279,7 @@
         Blunt: 0.3
         Slash: 0.3
         Piercing: 0.3
+        ArmorPiercing: 0.3
         Heat: 0.5
         Radiation: 0.5
         Caustic: 0.5
