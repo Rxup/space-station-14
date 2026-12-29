@@ -1,0 +1,52 @@
+---
+description: EntitySystem style — Entity<> handlers, EntityQuery via DI, public API
+alwaysApply: true
+---
+
+# Entity systems
+
+New and touched gameplay code follows current Content style. Older `GetEntityQuery` / `(EntityUid, TComp, TEvent)` code can stay until that system is edited.
+
+## Handlers
+
+Use `Entity<TComp>` and `ref` events. Prefer `[SubscribeLocalEvent]` on the handler, or `SubscribeLocalEvent` in `Initialize`.
+
+```csharp
+// BAD
+private void OnUse(EntityUid uid, FooComponent comp, UseInHandEvent args) { }
+
+// GOOD
+[SubscribeLocalEvent]
+private void OnUse(Entity<FooComponent> ent, ref UseInHandEvent args) { }
+```
+
+## EntityQuery through DI
+
+Inject queries. Do not cache `GetEntityQuery<T>()` in `Initialize`. Prefer the injected query over `TryComp` / `HasComp` / `GetComponent` for that type.
+
+```csharp
+// BAD
+private EntityQuery<FooComponent> _fooQuery;
+public override void Initialize() => _fooQuery = GetEntityQuery<FooComponent>();
+if (TryComp<FooComponent>(uid, out var foo)) { }
+
+// GOOD
+[Dependency] private EntityQuery<FooComponent> _fooQuery = default!;
+if (_fooQuery.TryComp(uid, out var foo)) { }
+```
+
+Use `EntityQueryEnumerator<T>` to iterate all entities with a component. Do not scan the world with repeated `TryComp`.
+
+## Public API
+
+Public methods that take an entity start with `Entity<T?>` (nullable component), then other args. Resolve first.
+
+```csharp
+public void SetActive(Entity<FooComponent?> ent, bool active)
+{
+    if (!Resolve(ent, ref ent.Comp))
+        return;
+}
+```
+
+Call other systems through `[Dependency]` fields. Do not `IoCManager.Resolve` inside an `EntitySystem`. Prefer system proxies (`Name(uid)`, `Transform(uid)`) over `EntityManager.GetComponent`.

@@ -1,0 +1,40 @@
+---
+description: Component data, Access, networked state, and pause-safe timers
+alwaysApply: true
+---
+
+# Components
+
+Components hold data. Game logic lives in entity systems. Component fields are public. Property setters must not contain logic; mutate through the owning system.
+
+Restrict writes with `[Access(typeof(OwningSystem))]` whenever practical.
+
+```csharp
+[RegisterComponent, NetworkedComponent]
+[AutoGenerateComponentState]
+[Access(typeof(FooSystem))]
+public sealed partial class FooComponent : Component
+{
+    [DataField, AutoNetworkedField]
+    public bool Active;
+}
+```
+
+Runtime `TimeSpan` timers and cooldowns need pause handling:
+
+- `[AutoGenerateComponentPause]` on the component
+- `[AutoPausedField]` on each runtime `TimeSpan`
+- `TimeOffsetSerializer` when the value is an absolute game time (`NextUse`, `EndTime`)
+
+```csharp
+[RegisterComponent, AutoGenerateComponentPause]
+public sealed partial class FooComponent : Component
+{
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan NextUse;
+}
+```
+
+Do not treat `Appearance` as the source of truth for gameplay state. Appearance is for visuals; the component owns the state.
+
+Shared components inherited by client/server types are `abstract`. Types that exist only in Shared are not prefixed `Client`/`Server`.
