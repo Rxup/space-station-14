@@ -476,6 +476,9 @@
   - SecurityStar
   - Trinkets
   - Medals #backmen
+  # start-backmen: head-self-defence-loadout
+  - SelfDefenceDevices # Ataraxia
+  # end-backmen: head-self-defence-loadout
   - Werx #backmen
   - Niz #backmen
   - Socks #backmen

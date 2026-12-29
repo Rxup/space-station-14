@@ -56,12 +56,12 @@
     # start-backmen: security-loadout-sidearm
     # The sidearm comes from the mandatory SecurityOfficerPocket loadout group.
     # end-backmen: security-loadout-sidearm
-  storage:
-    back:
-    - Flash
-    # start-backmen: security-loadout-sidearm
-    # The magazine comes from the selected sidearm loadout.
-    # end-backmen: security-loadout-sidearm
+  # start-backmen: security-loadout-sidearm
+  # The magazine comes from the selected sidearm loadout.
+  # end-backmen: security-loadout-sidearm
+  # start-backmen: head-self-defence-loadout
+  # Flash is provided by the SelfDefenceDevices loadout group.
+  # end-backmen: head-self-defence-loadout
 
 - type: chameleonOutfit
   id: HeadOfSecurityChameleonOutfit
