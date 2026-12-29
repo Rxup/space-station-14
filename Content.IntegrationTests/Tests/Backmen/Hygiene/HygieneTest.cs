@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Hygiene;
 using Content.Server.Backmen.Laundry;
 using Content.Server.Forensics;
+using Content.Server.Storage.EntitySystems;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Backmen.Laundry;
 using Content.Shared.Backmen.Showers;
@@ -16,6 +17,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
+using Content.Shared.Stacks;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee.Events;
@@ -126,6 +128,36 @@ public sealed class HygieneTest : GameTest
 
             Assert.That(stains.HasBlood(showerMob), Is.False,
                 "A mob standing next to the running shower still has blood on them.");
+        });
+    }
+
+    [Test]
+    public async Task RunningWashingMachineRejectsStackMerge()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var storage = entMan.System<StorageSystem>();
+            var laundry = entMan.System<LaundrySystem>();
+            var machine = entMan.SpawnAtPosition("WashingMachine", testMap.GridCoords);
+            var machineComp = entMan.GetComponent<SharedWashingMachineComponent>(machine);
+            var first = entMan.SpawnAtPosition("SheetSteel1", testMap.GridCoords);
+            var second = entMan.SpawnAtPosition("SheetSteel1", testMap.GridCoords);
+
+            Assert.That(storage.Insert(machine, first, out _, out _), Is.True);
+            machineComp.Duration = TimeSpan.FromSeconds(10);
+            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            Assert.That(laundry.TryStart((machine, machineComp), mob), Is.True);
+            Assert.That(machineComp.IsRunning, Is.True);
+
+            var stack = entMan.GetComponent<StackComponent>(second);
+            var count = stack.Count;
+            Assert.That(storage.Insert(machine, second, out _, out _), Is.False,
+                "A running washing machine should reject stack merges.");
+            Assert.That(stack.Count, Is.EqualTo(count),
+                "A rejected stack merge should leave the incoming stack untouched.");
         });
     }
 
