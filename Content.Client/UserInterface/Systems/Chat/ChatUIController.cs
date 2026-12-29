@@ -293,6 +293,14 @@ public sealed partial class ChatUIController : UIController
 
     public void SetMainChat(bool setting)
     {
+        // Main can be reset after the active screen has already been unloaded (e.g. LobbyState.Shutdown),
+        // so don't rely on ActiveScreen to clear the previous main chat.
+        if (!setting)
+        {
+            foreach (var chat in _chats)
+                chat.Main = false;
+        }
+
         if (UIManager.ActiveScreen == null)
         {
             return;
@@ -323,6 +331,15 @@ public sealed partial class ChatUIController : UIController
         }
 
         chatBox.Main = setting;
+
+        if (setting)
+        {
+            foreach (var chat in _chats)
+            {
+                if (chat != chatBox)
+                    chat.Main = false;
+            }
+        }
     }
 
     private void SetChatSizing(string sizing, InGameScreen screen, bool setting)
@@ -375,40 +392,32 @@ public sealed partial class ChatUIController : UIController
         _config.SaveToFile();
     }
 
-    private void FocusChat()
+    private ChatBox? GetMainChat()
     {
         foreach (var chat in _chats)
         {
-            if (!chat.Main)
+            if (!chat.Main || !chat.IsInsideTree)
                 continue;
 
-            chat.Focus();
-            break;
+            return chat;
         }
+
+        return null;
+    }
+
+    private void FocusChat()
+    {
+        GetMainChat()?.Focus();
     }
 
     private void FocusChannel(ChatSelectChannel channel)
     {
-        foreach (var chat in _chats)
-        {
-            if (!chat.Main)
-                continue;
-
-            chat.Focus(channel);
-            break;
-        }
+        GetMainChat()?.Focus(channel);
     }
 
     private void CycleChatChannel(bool forward)
     {
-        foreach (var chat in _chats)
-        {
-            if (!chat.Main)
-                continue;
-
-            chat.CycleChatChannel(forward);
-            break;
-        }
+        GetMainChat()?.CycleChatChannel(forward);
     }
 
     private void StateChanged(StateChangedEventArgs args)
