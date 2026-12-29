@@ -1209,6 +1209,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
         var toInsertCount = insertStack.Count;
 
+        // start-backmen: hygiene
+        // Stack merging bypasses ContainerSystem.Insert, so give insert handlers a chance to veto it.
+        var insertAttempt = new ContainerIsInsertingAttemptEvent(storageComp.Container, insertEnt, false);
+        RaiseLocalEvent(uid, insertAttempt, true);
+        if (insertAttempt.Cancelled)
+            return false;
+        // end-backmen: hygiene
+
         // TODO: Remove OrderBy when this issue is fixed in RT https://github.com/space-wizards/RobustToolbox/issues/6241
         foreach (var ent in storageComp.Container.ContainedEntities.OrderBy(e => GetNetEntity(e)))
         {

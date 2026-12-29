@@ -16,12 +16,13 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
+using Content.Shared.StepTrigger.Systems;
+using Content.Shared.Stunnable;
 using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
-using Robust.Shared.Physics.Components;
-using Robust.Shared.Physics.Events;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests.Backmen.Hygiene;
@@ -136,6 +137,8 @@ public sealed class HygieneTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var entMan = Server.EntMan;
+            var stains = entMan.System<StainSystem>();
+            var random = Server.ResolveDependency<IRobustRandom>();
             var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
             var print = entMan.SpawnAtPosition("Footstep", testMap.GridCoords);
 
@@ -144,20 +147,55 @@ public sealed class HygieneTest : GameTest
             Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
             Assert.That(solutions.TryAddReagent(solutionEnt!.Value, "Blood", FixedPoint2.New(2), out _), Is.True);
 
-            var ev = new EndCollideEvent(
-                print,
-                mob,
-                "fix1",
-                "fix1",
-                null!,
-                null!,
-                entMan.GetComponent<PhysicsComponent>(print),
-                entMan.GetComponent<PhysicsComponent>(mob));
+            SetSlipReactionSeed(random);
+            var ev = new StepTriggeredOffEvent(print, mob);
             entMan.EventBus.RaiseLocalEvent(print, ref ev);
 
-            Assert.That(entMan.HasComponent<StainableComponent>(mob), Is.False,
-                "Walking over a footprint should not stain the character.");
+            Assert.That(entMan.HasComponent<KnockedDownComponent>(mob), Is.True,
+                "The footprint should have entered the slipping path.");
+            Assert.That(stains.IsStained(mob), Is.False,
+                "Slipping on a footprint should not stain the character.");
         });
+    }
+
+    [Test]
+    public async Task SlippingOnBloodPuddleStains()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var stains = entMan.System<StainSystem>();
+            var random = Server.ResolveDependency<IRobustRandom>();
+            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            var puddle = entMan.SpawnAtPosition("PuddleBlood", testMap.GridCoords);
+
+            SetSlipReactionSeed(random);
+            var ev = new StepTriggeredOffEvent(puddle, mob);
+            entMan.EventBus.RaiseLocalEvent(puddle, ref ev);
+
+            Assert.That(entMan.HasComponent<KnockedDownComponent>(mob), Is.True,
+                "The blood puddle should have entered the slipping path.");
+            Assert.That(stains.IsStained(mob), Is.True,
+                "Slipping on a blood puddle should stain the character through the touch reaction.");
+        });
+    }
+
+    /// <summary>
+    /// Finds a seed whose first random draw triggers the puddle touch reaction, so the tests stay deterministic.
+    /// </summary>
+    private static void SetSlipReactionSeed(IRobustRandom random)
+    {
+        for (var seed = 0; ; seed++)
+        {
+            random.SetSeed(seed);
+            if (!random.Prob(0.5f))
+                continue;
+
+            random.SetSeed(seed);
+            return;
+        }
     }
 
     [Test]
