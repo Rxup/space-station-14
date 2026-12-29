@@ -65,6 +65,7 @@ namespace Content.Server.Lathe
         [Dependency] private RadioSystem _radio = default!;
         [Dependency] private SharedPowerReceiverSystem _powerReceiver = default!; // backmen: ore-processor-power
         [Dependency] private SharedNoLavalandUsageSystem _noLavaland = default!; // backmen: ore-processor-power
+        [Dependency] private SharedMapSystem _mapSystem = default!; // backmen: ore-processor-power
 
         /// <summary>
         /// Per-tick cache
@@ -381,13 +382,17 @@ namespace Content.Server.Lathe
             _materialStorage.UpdateMaterialWhitelist(uid);
 
             // start-backmen: ore-processor-power
-            ApplyShuttlePower(uid, component);
+            if (_mapSystem.IsInitialized(Transform(uid).MapID))
+                ApplyShuttlePower(uid, component);
             // end-backmen: ore-processor-power
         }
 
         // start-backmen: ore-processor-power
         private void OnLatheParentChanged(EntityUid uid, LatheComponent component, EntParentChangedMessage args)
         {
+            if (!_mapSystem.IsInitialized(Transform(uid).MapID))
+                return;
+
             ApplyShuttlePower(uid, component);
         }
 
