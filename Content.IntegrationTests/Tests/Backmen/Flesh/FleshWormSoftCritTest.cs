@@ -10,12 +10,17 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Temperature.Components;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Backmen.Flesh;
 
 [TestFixture]
 public sealed class FleshWormSoftCritTest : GameTest
 {
+    private static readonly EntProtoId MobHuman = "MobHuman";
+    private static readonly EntProtoId MobFleshWorm = "MobFleshWorm";
+    private static readonly EntProtoId MobHeadcrabNPC = "MobHeadcrabNPC";
+
     public override PoolSettings PoolSettings => new()
     {
         Dirty = true,
@@ -32,12 +37,12 @@ public sealed class FleshWormSoftCritTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var entMan = Server.EntMan;
-            target = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            target = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
             entMan.RemoveComponent<RespiratorComponent>(target);
             entMan.RemoveComponent<TemperatureDamageComponent>(target);
             entMan.System<MobStateSystem>().ChangeMobState(target, MobState.SoftCritical);
 
-            worm = entMan.SpawnAtPosition("MobFleshWorm", map.GridCoords);
+            worm = entMan.SpawnAtPosition(MobFleshWorm, map.GridCoords);
             entMan.RemoveComponent<HTNComponent>(worm);
 
             Assert.That(entMan.System<FleshWormSystem>().TryPounce(worm, target, rollChance: false), Is.True,
@@ -75,11 +80,11 @@ public sealed class FleshWormSoftCritTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var entMan = Server.EntMan;
-            target = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            target = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
             entMan.RemoveComponent<RespiratorComponent>(target);
             entMan.RemoveComponent<TemperatureDamageComponent>(target);
 
-            worm = entMan.SpawnAtPosition("MobHeadcrabNPC", map.GridCoords);
+            worm = entMan.SpawnAtPosition(MobHeadcrabNPC, map.GridCoords);
             entMan.RemoveComponent<HTNComponent>(worm);
 
             // Keep the test deterministic: no random head trauma, and an almost-expired chew timer.

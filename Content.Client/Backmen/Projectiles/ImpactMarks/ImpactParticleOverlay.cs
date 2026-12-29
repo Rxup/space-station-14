@@ -40,17 +40,17 @@ public sealed partial class ImpactParticleOverlay : Overlay
         _spark = new ParticleTexture(debris["spark_streak"].GetFrames(RsiDirection.South)[0],
             new Vector2(0.515625f, 0.5f), new Vector2(0.09375f, 0.25f));
         _rock = new ParticleTexture(debris["rock"].GetFrames(RsiDirection.South)[0],
-            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.09375f));
+            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f));
         _wood = new ParticleTexture(debris["wood"].GetFrames(RsiDirection.South)[0],
-            new Vector2(0.515625f, 0.515625f), new Vector2(0.09375f, 0.21875f));
+            new Vector2(0.515625f), new Vector2(0.09375f, 0.21875f));
         _glass = new ParticleTexture(debris["glass"].GetFrames(RsiDirection.South)[0],
             new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.15625f));
         _snow = new ParticleTexture(debris["snow"].GetFrames(RsiDirection.South)[0],
-            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f, 0.09375f));
+            new Vector2(0.484375f, 0.515625f), new Vector2(0.09375f));
 
         var smoke = _cache.GetResource<RSIResource>("/Textures/Effects/chemsmoke.rsi").RSI;
         _smoke = new ParticleTexture(smoke["chemsmoke"].GetFrames(RsiDirection.South)[0],
-            new Vector2(0.5f, 0.5f), new Vector2(1f, 1f));
+            Vector2Helpers.Half, Vector2.One);
     }
 
     private float Rand(float min, float max) => min + _random.NextFloat() * (max - min);
@@ -199,7 +199,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
                 continue;
             }
 
-            particle.Velocity += new Vector2(0f, particle.Gravity) * dt;
+        particle.Velocity += Vector2.UnitY * particle.Gravity * dt;
             particle.Velocity *= MathF.Max(0f, 1f - particle.Drag * dt);
             particle.Position += particle.Velocity * dt;
             particle.Rotation += particle.Spin * dt;

@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Linq;
 using Content.Client.Clothing;
 using Content.Client.Items.Systems;
 using Content.Shared.Backmen.Hygiene;
@@ -68,7 +67,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
     private const string LayerKeyPrefix = "stain";
     private const string LayerKeySuffix = "-stain";
     private const string SkinPrefix = "stain-skin-";
-    private static readonly string[] SkinKeys = SkinLayers.Select(layer => $"{SkinPrefix}{layer}").ToArray();
+    private static readonly string[] SkinKeys = BuildSkinKeys();
 
     private readonly List<string> _itemKeys = new();
     private readonly List<(string, PrototypeLayerData)> _layerScratch = new();
@@ -79,6 +78,22 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
     private readonly record struct StainFit(float Grain, float Curve);
     private readonly record struct StainFacing(RsiDirection Cardinal, RsiDirection Diagonal);
+
+    private static string[] BuildSkinKeys()
+    {
+        var keys = new string[SkinLayers.Length];
+        for (var i = 0; i < keys.Length; i++)
+            keys[i] = $"{SkinPrefix}{SkinLayers[i]}";
+        return keys;
+    }
+
+    private static int CountLayers(SpriteComponent sprite)
+    {
+        var count = 0;
+        foreach (var _ in sprite.AllLayers)
+            count++;
+        return count;
+    }
 
     private sealed class StainedSprite
     {
@@ -322,7 +337,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
                 _stainIndices.Add(index);
         }
 
-        var count = ent.Comp2.AllLayers.Count();
+        var count = CountLayers(ent.Comp2);
         var ordinal = 0;
         for (var i = 0; i < count; i++)
         {
@@ -369,7 +384,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
         if (!_sprite.LayerMapTryGet(spriteEnt, key, out var index, false))
         {
-            index = insertAt ?? ent.Comp2.AllLayers.Count();
+            index = insertAt ?? CountLayers(ent.Comp2);
             _sprite.AddBlankLayer(spriteEnt, index);
             _sprite.LayerMapSet(spriteEnt, key, index);
         }

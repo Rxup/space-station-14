@@ -4,6 +4,7 @@ using Content.Shared.Backmen.Surgery.Pain;
 using Robust.Shared.Audio;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Backmen.Audio;
 
@@ -32,6 +33,9 @@ public sealed class PainSoundObserverSystem : EntitySystem
 [TestFixture]
 public sealed class PainSoundPvsTest : GameTest
 {
+    private static readonly EntProtoId MobHuman = "MobHuman";
+    private static readonly ProtoId<SoundCollectionPrototype> PainGruntsMale = "PainGruntsMale";
+
     public override PoolSettings PoolSettings => new()
     {
         Connected = true,
@@ -47,8 +51,8 @@ public sealed class PainSoundPvsTest : GameTest
         {
             // PVS is disabled by default in integration tests, but it is the behavior being verified.
             Server.CfgMan.SetCVar(CVars.NetPVS, true);
-            var mob = Server.EntMan.SpawnAtPosition("MobHuman", map.GridCoords);
-            Server.EntMan.System<ServerPainSystem>().PlayPainSound(mob, new SoundCollectionSpecifier("PainGruntsMale"));
+            var mob = Server.EntMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            Server.EntMan.System<ServerPainSystem>().PlayPainSound(mob, new SoundCollectionSpecifier(PainGruntsMale));
         });
 
         await Pair.RunSeconds(0.2f);

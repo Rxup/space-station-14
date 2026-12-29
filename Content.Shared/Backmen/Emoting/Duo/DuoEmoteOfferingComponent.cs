@@ -6,6 +6,7 @@ using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 namespace Content.Shared.Backmen.Emoting.Duo;
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
+[Access(typeof(DuoEmoteSystem))]
 public sealed partial class DuoEmoteOfferingComponent : Component
 {
     [DataField, AutoNetworkedField]

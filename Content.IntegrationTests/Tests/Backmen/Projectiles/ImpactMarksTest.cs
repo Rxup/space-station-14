@@ -7,12 +7,18 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Projectiles;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Backmen.Projectiles;
 
 [TestFixture]
 public sealed class ImpactMarksTest : GameTest
 {
+    private static readonly EntProtoId WallSolid = "WallSolid";
+    private static readonly EntProtoId Window = "Window";
+    private static readonly EntProtoId BulletKinetic = "BulletKinetic";
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
     public override PoolSettings PoolSettings => new()
     {
         Connected = false,
@@ -29,21 +35,21 @@ public sealed class ImpactMarksTest : GameTest
             var entMan = Server.EntMan;
             var physics = entMan.System<SharedPhysicsSystem>();
 
-            var wall = entMan.SpawnAtPosition("WallSolid", testMap.GridCoords);
-            var window = entMan.SpawnAtPosition("Window", testMap.GridCoords.Offset(new Vector2(2f, 0f)));
+            var wall = entMan.SpawnAtPosition(WallSolid, testMap.GridCoords);
+            var window = entMan.SpawnAtPosition(Window, testMap.GridCoords.Offset(Vector2.UnitX * 2f));
 
             Assert.That(entMan.HasComponent<BulletHolesComponent>(wall), Is.True);
             Assert.That(entMan.HasComponent<ImpactDebrisComponent>(wall), Is.True);
             Assert.That(entMan.HasComponent<ImpactDebrisComponent>(window), Is.True);
 
-            var bullet = entMan.SpawnAtPosition("BulletKinetic", testMap.GridCoords);
+            var bullet = entMan.SpawnAtPosition(BulletKinetic, testMap.GridCoords);
             physics.SetLinearVelocity(
                 bullet,
-                new Vector2(10f, 0f),
+                Vector2.UnitX * 10f,
                 body: entMan.GetComponent<PhysicsComponent>(bullet));
 
             var damage = new DamageSpecifier(
-                Server.ProtoMan.Index<DamageTypePrototype>("Blunt"),
+                Server.ProtoMan.Index(Blunt),
                 FixedPoint2.New(10));
             var hit = new ProjectileHitEvent(damage, wall);
             entMan.EventBus.RaiseLocalEvent(bullet, ref hit);

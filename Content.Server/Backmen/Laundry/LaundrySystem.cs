@@ -3,6 +3,7 @@ using Content.Shared.Backmen.Laundry;
 using Content.Shared.Destructible;
 using Content.Shared.Inventory;
 using Content.Shared.Popups;
+using Content.Shared.Repairable;
 using Content.Shared.Storage;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
@@ -11,7 +12,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Laundry;
 
-public sealed partial class LaundrySystem : EntitySystem
+public sealed partial class LaundrySystem : SharedLaundrySystem
 {
     [Dependency] private SharedAppearanceSystem _appearanceSystem = default!;
     [Dependency] private SharedContainerSystem _containerSystem = default!;
@@ -27,6 +28,7 @@ public sealed partial class LaundrySystem : EntitySystem
 
         SubscribeLocalEvent<SharedWashingMachineComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<SharedWashingMachineComponent, BreakageEventArgs>(OnBreak);
+        SubscribeLocalEvent<SharedWashingMachineComponent, RepairedEvent>(OnRepaired);
         SubscribeLocalEvent<SharedWashingMachineComponent, EntInsertedIntoContainerMessage>(OnContainerModifiedInserted);
         SubscribeLocalEvent<SharedWashingMachineComponent, EntRemovedFromContainerMessage>(OnContainerModifiedRemoved);
         SubscribeLocalEvent<SharedWashingMachineComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
@@ -54,6 +56,15 @@ public sealed partial class LaundrySystem : EntitySystem
 
         ent.Comp.IsBroken = true;
         _appearanceSystem.SetData(ent.Owner, WashingMachineVisualState.Broken, true);
+    }
+
+    private void OnRepaired(Entity<SharedWashingMachineComponent> ent, ref RepairedEvent args)
+    {
+        if (!ent.Comp.IsBroken)
+            return;
+
+        ent.Comp.IsBroken = false;
+        _appearanceSystem.SetData(ent.Owner, WashingMachineVisualState.Broken, false);
     }
 
     private void OnContainerModifiedInserted(Entity<SharedWashingMachineComponent> ent, ref EntInsertedIntoContainerMessage args)

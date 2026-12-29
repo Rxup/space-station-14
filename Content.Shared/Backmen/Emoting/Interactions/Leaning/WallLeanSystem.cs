@@ -99,12 +99,25 @@ public sealed partial class WallLeanSystem : EntitySystem
             return false;
 
         var fromWall = userXform.LocalPosition - wallXform.LocalPosition;
-        if (fromWall.Length() > MaxLeanReach)
+        if (fromWall.IsLongerThan(MaxLeanReach))
             return false;
 
-        var cardinal = MathF.Abs(fromWall.X) >= MathF.Abs(fromWall.Y)
-            ? new Vector2i(Math.Sign(fromWall.X), 0)
-            : new Vector2i(0, Math.Sign(fromWall.Y));
+        var cardinal = Vector2i.Zero;
+        if (MathF.Abs(fromWall.X) >= MathF.Abs(fromWall.Y))
+        {
+            if (fromWall.X > 0f)
+                cardinal = Vector2i.Right;
+            else if (fromWall.X < 0f)
+                cardinal = Vector2i.Left;
+        }
+        else if (fromWall.Y > 0f)
+        {
+            cardinal = Vector2i.Up;
+        }
+        else if (fromWall.Y < 0f)
+        {
+            cardinal = Vector2i.Down;
+        }
 
         if (cardinal == Vector2i.Zero)
             return false;
@@ -127,7 +140,7 @@ public sealed partial class WallLeanSystem : EntitySystem
     private bool IsStillLeaning(EntityUid user, EntityUid wall)
     {
         return CanLeanBase(user, wall, out var userXform, out var wallXform)
-               && (wallXform.LocalPosition - userXform.LocalPosition).Length() <= MaxLeanDistance;
+               && !(wallXform.LocalPosition - userXform.LocalPosition).IsLongerThan(MaxLeanDistance);
     }
 
     public bool TryLean(Entity<TransformComponent?> user, Entity<TransformComponent?> wall)

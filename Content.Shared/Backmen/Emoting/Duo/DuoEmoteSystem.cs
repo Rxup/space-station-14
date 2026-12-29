@@ -189,7 +189,8 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         if (_net.IsClient || user.Owner == target.Owner || !_proto.Resolve(emote, out var proto))
             return false;
 
-        if (!Resolve(user, ref user.Comp, false) || !Resolve(target, ref target.Comp, false))
+        if (!_mobStateQuery.Resolve(user, ref user.Comp, logMissing: false)
+            || !_mobStateQuery.Resolve(target, ref target.Comp, logMissing: false))
             return false;
 
         if (_offeringQuery.TryComp(target.Owner, out var incoming) && incoming.Target == user.Owner && incoming.Emote == emote)
@@ -243,9 +244,9 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     public bool TryAccept(Entity<MobStateComponent?> accepter, Entity<DuoEmoteOfferingComponent?> offerer, string? choice)
     {
         if (_net.IsClient
-            || !Resolve(offerer, ref offerer.Comp, false)
+            || !_offeringQuery.Resolve(offerer, ref offerer.Comp, logMissing: false)
             || offerer.Comp!.Target != accepter.Owner
-            || !Resolve(accepter, ref accepter.Comp, false)
+            || !_mobStateQuery.Resolve(accepter, ref accepter.Comp, logMissing: false)
             || !_proto.Resolve(offerer.Comp.Emote, out var proto))
             return false;
 
@@ -333,7 +334,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     public void Retract(Entity<DuoEmoteOfferingComponent?> offerer)
     {
         if (_net.IsClient
-            || !Resolve(offerer, ref offerer.Comp, false)
+            || !_offeringQuery.Resolve(offerer, ref offerer.Comp, logMissing: false)
             || !_proto.Resolve(offerer.Comp!.Emote, out var proto))
             return;
 

@@ -11,22 +11,25 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
+    [Dependency] private EntityQuery<JitteringComponent> _jitterQuery = default!;
 
     private readonly Dictionary<EntityUid, Vector2> _pendingOffset = new();
+    private readonly Dictionary<EntityUid, (Vector2 Offset, Angle Rotation)> _applied = new();
 
     [SubscribeLocalEvent]
     private void OnShutdown(Entity<WallLeaningComponent> ent, ref ComponentShutdown args)
     {
-        var appliedOffset = ent.Comp.AppliedOffset;
-        var appliedRotation = ent.Comp.AppliedRotation;
-        ent.Comp.AppliedOffset = Vector2.Zero;
-        ent.Comp.AppliedRotation = Angle.Zero;
+        var applied = _applied.GetValueOrDefault(ent.Owner);
+        _applied.Remove(ent.Owner);
+        var appliedOffset = applied.Offset;
+        var appliedRotation = applied.Rotation;
 
-        if (!TryComp<SpriteComponent>(ent, out var sprite))
+        if (!_spriteQuery.TryComp(ent, out var sprite))
             return;
 
         _sprite.SetRotation((ent, sprite), sprite.Rotation - appliedRotation);
-        if (HasComp<JitteringComponent>(ent))
+        if (_jitterQuery.HasComp(ent))
         {
             if (appliedOffset != Vector2.Zero)
                 _pendingOffset[ent.Owner] = _pendingOffset.GetValueOrDefault(ent.Owner) + appliedOffset;
@@ -45,13 +48,13 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         foreach (var (uid, offset) in _pendingOffset)
         {
             var deleted = TerminatingOrDeleted(uid);
-            if (!deleted && HasComp<JitteringComponent>(uid))
+            if (!deleted && _jitterQuery.HasComp(uid))
                 continue;
 
             restore ??= new List<EntityUid>(_pendingOffset.Count);
             restore.Add(uid);
 
-            if (deleted || offset == Vector2.Zero || !TryComp<SpriteComponent>(uid, out var sprite))
+            if (deleted || offset == Vector2.Zero || !_spriteQuery.TryComp(uid, out var sprite))
                 continue;
 
             _sprite.SetOffset((uid, sprite), sprite.Offset - offset);
@@ -74,7 +77,7 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         var query = EntityQueryEnumerator<WallLeaningComponent, SpriteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var leaning, out var sprite, out var xform))
         {
-            if (HasComp<JitteringComponent>(uid))
+            if (_jitterQuery.HasComp(uid))
                 continue;
 
             var target = Vector2.Zero;
@@ -92,19 +95,19 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
                     if (sprite.NoRotation && MathF.Abs(target.X) > MathF.Abs(target.Y))
                     {
                         rotation = leaning.Tilt * -MathF.Sign(target.X);
-                        var feet = new Vector2(0f, -leaning.TiltPivotHeight);
+                        var feet = -Vector2.UnitY * leaning.TiltPivotHeight;
                         target += feet - rotation.RotateVec(feet);
                     }
                 }
             }
 
-            if (target == leaning.AppliedOffset && rotation == leaning.AppliedRotation)
+            var applied = _applied.GetValueOrDefault(uid);
+            if (target == applied.Offset && rotation == applied.Rotation)
                 continue;
 
-            _sprite.SetOffset((uid, sprite), sprite.Offset - leaning.AppliedOffset + target);
-            _sprite.SetRotation((uid, sprite), sprite.Rotation - leaning.AppliedRotation + rotation);
-            leaning.AppliedOffset = target;
-            leaning.AppliedRotation = rotation;
+            _sprite.SetOffset((uid, sprite), sprite.Offset - applied.Offset + target);
+            _sprite.SetRotation((uid, sprite), sprite.Rotation - applied.Rotation + rotation);
+            _applied[uid] = (target, rotation);
         }
     }
 }

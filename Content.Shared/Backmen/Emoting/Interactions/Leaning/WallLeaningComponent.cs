@@ -1,9 +1,9 @@
-using System.Numerics;
 using Robust.Shared.GameStates;
 
 namespace Content.Shared.Backmen.Emoting.Interactions.Leaning;
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[Access(typeof(WallLeanSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class WallLeaningComponent : Component
 {
     [DataField, AutoNetworkedField]
@@ -18,9 +18,4 @@ public sealed partial class WallLeaningComponent : Component
     [DataField, AutoNetworkedField]
     public float TiltPivotHeight = 0.4f;
 
-    [ViewVariables]
-    public Vector2 AppliedOffset;
-
-    [ViewVariables]
-    public Angle AppliedRotation;
 }

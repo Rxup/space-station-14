@@ -22,7 +22,7 @@ namespace Content.Server.Backmen.Projectiles.ImpactMarks;
 /// <summary>
 /// Adds bullet holes, dents and material debris to structures when they are hit.
 /// </summary>
-public sealed partial class ImpactMarksSystem : EntitySystem
+public sealed partial class ImpactMarksSystem : SharedImpactMarksSystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -93,7 +93,7 @@ public sealed partial class ImpactMarksSystem : EntitySystem
 
         var localDir = (-wallRot).RotateVec(toWall.Normalized());
         var entry = GetRayEntryPoint(ent, -localDir, localDir, out _);
-        var lateral = new Vector2(-localDir.Y, localDir.X) * _random.NextFloat(-0.5f, 0.5f);
+        var lateral = localDir.RightPerp() * _random.NextFloat(-0.5f, 0.5f);
         var offset = entry + lateral + localDir * _random.NextFloat(0f, ent.Comp.MaxDepth);
 
         AddHole(ent, offset, ent.Comp.DentMaxOffset, BulletHoleType.Dent, (byte) _random.Next(ent.Comp.DentVariants));
@@ -184,13 +184,13 @@ public sealed partial class ImpactMarksSystem : EntitySystem
         var top = MathF.Abs(localPoint.Y - bestBox.Top);
 
         if (left <= right && left <= bottom && left <= top)
-            normal = new Vector2(-1f, 0f);
+            normal = -Vector2.UnitX;
         else if (right <= bottom && right <= top)
-            normal = new Vector2(1f, 0f);
+            normal = Vector2.UnitX;
         else if (bottom <= top)
-            normal = new Vector2(0f, -1f);
+            normal = -Vector2.UnitY;
         else
-            normal = new Vector2(0f, 1f);
+            normal = Vector2.UnitY;
 
         return contact;
     }
@@ -257,8 +257,8 @@ public sealed partial class ImpactMarksSystem : EntitySystem
             {
                 tMin = near;
                 normal = axis == 0
-                    ? new Vector2(d > 0f ? -1f : 1f, 0f)
-                    : new Vector2(0f, d > 0f ? -1f : 1f);
+                    ? (d > 0f ? -Vector2.UnitX : Vector2.UnitX)
+                    : (d > 0f ? -Vector2.UnitY : Vector2.UnitY);
             }
 
             tMax = MathF.Min(tMax, far);
@@ -272,9 +272,9 @@ public sealed partial class ImpactMarksSystem : EntitySystem
     private static Vector2 NormalFromPoint(Vector2 entry, Vector2 fallbackDir)
     {
         if (MathF.Abs(entry.X) >= MathF.Abs(entry.Y) && MathF.Abs(entry.X) > 0f)
-            return new Vector2(MathF.Sign(entry.X), 0f);
+            return Vector2.UnitX * MathF.Sign(entry.X);
         if (MathF.Abs(entry.Y) > 0f)
-            return new Vector2(0f, MathF.Sign(entry.Y));
+            return Vector2.UnitY * MathF.Sign(entry.Y);
         return -fallbackDir;
     }
 

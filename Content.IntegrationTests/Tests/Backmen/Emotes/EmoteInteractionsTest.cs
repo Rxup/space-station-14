@@ -12,6 +12,24 @@ namespace Content.IntegrationTests.Tests.Backmen.Emotes;
 [TestFixture]
 public sealed class EmoteInteractionsTest : GameTest
 {
+    private static readonly ProtoId<EmotePrototype>[] GestureEmotes =
+    {
+        "Wave",
+        "Nod",
+        "Shrug",
+        "Facepalm",
+        "TapFoot",
+        "Think",
+        "SighRelief",
+    };
+
+    private static readonly ProtoId<DuoEmotePrototype> HighFive = "HighFive";
+    private static readonly ProtoId<EmotePrototype> Facepalm = "Facepalm";
+    private static readonly ProtoId<EmotePrototype> Nod = "Nod";
+    private static readonly ProtoId<EmotePrototype> Shrug = "Shrug";
+    private static readonly EntProtoId MobHuman = "MobHuman";
+    private static readonly EntProtoId Paper = "Paper";
+
     public override PoolSettings PoolSettings => new()
     {
         Connected = false,
@@ -28,21 +46,21 @@ public sealed class EmoteInteractionsTest : GameTest
             var entMan = Server.EntMan;
             var protoMan = Server.ProtoMan;
 
-            foreach (var id in new[] { "Wave", "Nod", "Shrug", "Facepalm", "TapFoot", "Think", "SighRelief" })
+            foreach (var id in GestureEmotes)
             {
-                Assert.That(protoMan.HasIndex<EmotePrototype>(id), Is.True, $"Missing gesture emote {id}");
+                Assert.That(protoMan.HasIndex(id), Is.True, $"Missing gesture emote {id}");
             }
 
-            Assert.That(protoMan.HasIndex<DuoEmotePrototype>("HighFive"), Is.True);
-            Assert.That(protoMan.Index<EmotePrototype>("Facepalm").Category, Is.EqualTo(EmoteCategory.Hands));
-            Assert.That(protoMan.Index<EmotePrototype>("Nod").Category, Is.EqualTo(EmoteCategory.Face));
-            Assert.That(protoMan.Index<EmotePrototype>("Shrug").Category, Is.EqualTo(EmoteCategory.Body));
+            Assert.That(protoMan.HasIndex(HighFive), Is.True);
+            Assert.That(protoMan.Index(Facepalm).Category, Is.EqualTo(EmoteCategory.Hands));
+            Assert.That(protoMan.Index(Nod).Category, Is.EqualTo(EmoteCategory.Face));
+            Assert.That(protoMan.Index(Shrug).Category, Is.EqualTo(EmoteCategory.Body));
 
-            var left = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
-            var right = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords.Offset(new Vector2(1f, 0f)));
+            var left = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var right = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords.Offset(Vector2.UnitX));
             var hands = entMan.System<SharedHandsSystem>();
             Assert.That(hands.CountFreeHands(left), Is.GreaterThan(0));
-            var item = entMan.SpawnAtPosition("Paper", testMap.GridCoords);
+            var item = entMan.SpawnAtPosition(Paper, testMap.GridCoords);
             Assert.That(hands.TryPickupAnyHand(left, item), Is.True);
 
             var interactions = entMan.System<EmoteInteractionsSystem>().GetInteractions(left, right);

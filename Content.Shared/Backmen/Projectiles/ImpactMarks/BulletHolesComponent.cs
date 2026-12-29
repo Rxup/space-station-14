@@ -10,6 +10,7 @@ namespace Content.Shared.Backmen.Projectiles.ImpactMarks;
 /// Stores cosmetic bullet holes and melee dents on a structure.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)]
+[Access(typeof(SharedImpactMarksSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class BulletHolesComponent : Component
 {
     [DataField]

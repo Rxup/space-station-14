@@ -28,15 +28,18 @@ public sealed partial class StainSystem : SharedStainSystem
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
     [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
     [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
+    [Dependency] private EntityQuery<ClothingComponent> _clothingQuery = default!;
+    [Dependency] private EntityQuery<ForensicsComponent> _forensicsQuery = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
 
     private const float MinIntensity = 0.01f;
     private const float TouchStainFraction = 0.5f;
-    private const float TouchStainMax = 10f;
-    private const float BodyCapacity = 35f;
     private const float ResidueShare = 0.85f;
     private const float TouchWashPerUnit = 0.1f;
+
+    private static readonly FixedPoint2 TouchStainMax = FixedPoint2.New(10f);
+    private static readonly FixedPoint2 BodyCapacity = FixedPoint2.New(35f);
 
     private static readonly HashSet<ProtoId<ReagentPrototype>> BloodReagents = new()
     {
@@ -104,9 +107,9 @@ public sealed partial class StainSystem : SharedStainSystem
         return _itemQuery.HasComp(uid) || _mobQuery.HasComp(uid);
     }
 
-    public bool Stain(EntityUid target, Solution source, float amount)
+    public bool Stain(EntityUid target, Solution source, FixedPoint2 amount)
     {
-        if (amount <= 0f || source.Volume <= FixedPoint2.Zero || !CanHoldStain(target))
+        if (amount <= FixedPoint2.Zero || source.Volume <= FixedPoint2.Zero || !CanHoldStain(target))
             return false;
 
         var staining = new Solution();
@@ -123,12 +126,12 @@ public sealed partial class StainSystem : SharedStainSystem
         if (!hasStaining)
             return false;
 
-        staining.ScaleTo(FixedPoint2.New(amount));
+        staining.ScaleTo(amount);
 
         if (!_stainQuery.TryComp(target, out var comp))
         {
             comp = AddComp<StainableComponent>(target);
-            comp.MaxVolume = FixedPoint2.New(Capacity(target));
+            comp.MaxVolume = Capacity(target);
         }
 
         if (!_mobQuery.HasComp(target))
@@ -142,25 +145,25 @@ public sealed partial class StainSystem : SharedStainSystem
         return true;
     }
 
-    private float Capacity(EntityUid uid)
+    private FixedPoint2 Capacity(EntityUid uid)
     {
-        if (_mobQuery.HasComp(uid) || HasComp<ClothingComponent>(uid) || !_itemQuery.TryComp(uid, out var item))
+        if (_mobQuery.HasComp(uid) || _clothingQuery.HasComp(uid) || !_itemQuery.TryComp(uid, out var item))
             return BodyCapacity;
 
         return _itemSystem.GetItemSizeWeight(item.Size) switch
         {
-            <= 1 => 4f,
-            <= 2 => 7f,
-            <= 4 => 12f,
-            <= 8 => 18f,
-            <= 16 => 25f,
-            _ => 30f,
+            <= 1 => FixedPoint2.New(4f),
+            <= 2 => FixedPoint2.New(7f),
+            <= 4 => FixedPoint2.New(12f),
+            <= 8 => FixedPoint2.New(18f),
+            <= 16 => FixedPoint2.New(25f),
+            _ => FixedPoint2.New(30f),
         };
     }
 
-    public void StainMob(EntityUid mob, Solution source, float amount, StainRegion region)
+    public void StainMob(EntityUid mob, Solution source, FixedPoint2 amount, StainRegion region)
     {
-        if (amount <= 0f || source.Volume <= FixedPoint2.Zero)
+        if (amount <= FixedPoint2.Zero || source.Volume <= FixedPoint2.Zero)
             return;
 
         var (layers, cover) = Layers(region);
@@ -177,7 +180,7 @@ public sealed partial class StainSystem : SharedStainSystem
         Stain(mob, source, covered ? amount * CoveredSkinWeight : amount);
     }
 
-    public void StainAt(EntityCoordinates coordinates, float radius, Solution source, float amount, EntityUid? exclude)
+    public void StainAt(EntityCoordinates coordinates, float radius, Solution source, FixedPoint2 amount, EntityUid? exclude)
     {
         _nearby.Clear();
         _lookup.GetEntitiesInRange(coordinates, radius, _nearby, LookupFlags.Dynamic | LookupFlags.Sundries);
@@ -193,12 +196,12 @@ public sealed partial class StainSystem : SharedStainSystem
         }
     }
 
-    public float Wash(EntityUid target, float fraction)
+    public FixedPoint2 Wash(EntityUid target, float fraction)
     {
         if (!_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
-            return 0f;
+            return FixedPoint2.Zero;
 
-        var before = comp.Reagents.Volume.Float();
+        var before = comp.Reagents.Volume;
         var bloodBefore = BloodVolume(comp.Reagents);
         if (fraction >= 1f)
             comp.Reagents.RemoveAllSolution();
@@ -213,7 +216,7 @@ public sealed partial class StainSystem : SharedStainSystem
             comp.ResidueVolume = FixedPoint2.Min(comp.MaxVolume, comp.ResidueVolume + bloodRemoved * ResidueShare);
 
         UpdateAppearance((target, comp));
-        return before - comp.Reagents.Volume.Float();
+        return before - comp.Reagents.Volume;
     }
 
     public void CleanResidue(EntityUid target, float fraction)
@@ -245,7 +248,7 @@ public sealed partial class StainSystem : SharedStainSystem
 
     public void CleanForensics(EntityUid target, bool fingerprints, bool fibers, bool dna, bool residues)
     {
-        if (!TryComp<ForensicsComponent>(target, out var forensics))
+        if (!_forensicsQuery.TryComp(target, out var forensics))
             return;
 
         if (fingerprints)
@@ -385,25 +388,25 @@ public sealed partial class StainSystem : SharedStainSystem
         return false;
     }
 
-    public float WashVolume(EntityUid target, float amount)
+    public FixedPoint2 WashVolume(EntityUid target, FixedPoint2 amount)
     {
-        if (amount <= 0f || !_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
-            return 0f;
+        if (amount <= FixedPoint2.Zero || !_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
+            return FixedPoint2.Zero;
 
-        return Wash(target, amount / comp.Reagents.Volume.Float());
+        return Wash(target, (amount / comp.Reagents.Volume).Float());
     }
 
-    public void WashPersonVolume(EntityUid mob, float amount)
+    public void WashPersonVolume(EntityUid mob, FixedPoint2 amount)
     {
         amount -= WashVolume(mob, amount);
 
         var slots = _inventory.GetSlotEnumerator(mob);
-        while (amount > 0f && slots.NextItem(out var worn))
+        while (amount > FixedPoint2.Zero && slots.NextItem(out var worn))
             amount -= WashVolume(worn, amount);
 
         foreach (var held in _hands.EnumerateHeld(mob))
         {
-            if (amount <= 0f)
+            if (amount <= FixedPoint2.Zero)
                 break;
             amount -= WashVolume(held, amount);
         }
@@ -466,7 +469,7 @@ public sealed partial class StainSystem : SharedStainSystem
         if (stain <= FixedPoint2.Zero)
             return;
 
-        var amount = MathF.Min(stain.Float() * TouchStainFraction, TouchStainMax);
+        var amount = FixedPoint2.Min(stain * TouchStainFraction, TouchStainMax);
         if (_inventoryQuery.HasComp(args.Target))
             StainMob(args.Target, args.Solution, amount, StainRegion.Body);
         else

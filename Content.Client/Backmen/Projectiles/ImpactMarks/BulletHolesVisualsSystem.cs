@@ -11,6 +11,7 @@ namespace Content.Client.Backmen.Projectiles.ImpactMarks;
 public sealed partial class BulletHolesVisualsSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
 
     private static readonly string[] DentStates = { "impact1", "impact2", "impact3" };
     private readonly Dictionary<EntityUid, int> _createdLayers = new();
@@ -43,7 +44,7 @@ public sealed partial class BulletHolesVisualsSystem : EntitySystem
             return;
         }
 
-        if (TryComp<SpriteComponent>(ent, out var sprite))
+        if (_spriteQuery.TryComp(ent, out var sprite))
             RemoveHoleLayers(ent.Owner, (ent.Owner, (SpriteComponent?) sprite));
         else
             _createdLayers.Remove(ent.Owner);
@@ -56,7 +57,7 @@ public sealed partial class BulletHolesVisualsSystem : EntitySystem
 
     private void UpdateHoles(Entity<BulletHolesComponent> ent)
     {
-        if (!TryComp<SpriteComponent>(ent, out var sprite))
+        if (!_spriteQuery.TryComp(ent, out var sprite))
             return;
 
         RemoveHoleLayers(ent.Owner, (ent.Owner, (SpriteComponent?) sprite));

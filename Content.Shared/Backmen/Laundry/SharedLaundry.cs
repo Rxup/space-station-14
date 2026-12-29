@@ -5,10 +5,11 @@ using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 namespace Content.Shared.Backmen.Laundry;
 
 [RegisterComponent, AutoGenerateComponentPause]
+[Access(typeof(SharedLaundrySystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class SharedWashingMachineComponent : Component
 {
     // start-backmen: hygiene
-    [DataField]
+    [DataField, Access(Other = AccessPermissions.ReadWrite)]
     public TimeSpan Duration = TimeSpan.FromSeconds(20);
 
     [ViewVariables]

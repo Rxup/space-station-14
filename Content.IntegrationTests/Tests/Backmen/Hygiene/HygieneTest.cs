@@ -14,6 +14,7 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Body.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
@@ -25,6 +26,7 @@ using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests.Backmen.Hygiene;
@@ -32,6 +34,19 @@ namespace Content.IntegrationTests.Tests.Backmen.Hygiene;
 [TestFixture]
 public sealed class HygieneTest : GameTest
 {
+    private static readonly EntProtoId Paper = "Paper";
+    private static readonly EntProtoId MobHuman = "MobHuman";
+    private static readonly EntProtoId Sink = "Sink";
+    private static readonly EntProtoId Shower = "Shower";
+    private static readonly EntProtoId WashingMachine = "WashingMachine";
+    private static readonly EntProtoId ClothingUniformJumpsuitColorGrey = "ClothingUniformJumpsuitColorGrey";
+    private static readonly EntProtoId SheetSteel1 = "SheetSteel1";
+    private static readonly EntProtoId Footstep = "Footstep";
+    private static readonly EntProtoId PuddleBlood = "PuddleBlood";
+    private static readonly ProtoId<ReagentPrototype> Blood = "Blood";
+    private static readonly ProtoId<ReagentPrototype> Vomit = "Vomit";
+    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
     public override PoolSettings PoolSettings => new()
     {
         Connected = false,
@@ -49,8 +64,8 @@ public sealed class HygieneTest : GameTest
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
 
-            var paper = entMan.SpawnAtPosition("Paper", testMap.GridCoords);
-            var blood = new Solution("Blood", 10f);
+            var paper = entMan.SpawnAtPosition(Paper, testMap.GridCoords);
+            var blood = new Solution(Blood, 10f);
             Assert.That(stains.Stain(paper, blood, 5f), Is.True);
             Assert.That(entMan.HasComponent<StainableComponent>(paper), Is.True);
             Assert.That(stains.HasBlood(paper), Is.True);
@@ -61,7 +76,7 @@ public sealed class HygieneTest : GameTest
             stains.CleanResidue(paper, 1f);
             Assert.That(stains.IsStained(paper), Is.False);
 
-            var dnaBlood = new Solution("Blood", 10f, new List<ReagentData>
+            var dnaBlood = new Solution(Blood, 10f, new List<ReagentData>
             {
                 new DnaData { DNA = "ACGTACGTACGTACGT" },
             });
@@ -70,22 +85,22 @@ public sealed class HygieneTest : GameTest
             stains.CleanForensics(paper, true, true, true, true);
             stains.Scrub(paper);
 
-            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
-            var vomit = new VomitedEvent(mob, new Solution("Vomit", 10f));
+            var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var vomit = new VomitedEvent(mob, new Solution(Vomit, 10f));
             entMan.EventBus.RaiseLocalEvent(mob, ref vomit, true);
             Assert.That(stains.IsStained(mob), Is.True, "Vomit should leave a stain on the victim.");
             Assert.That(stains.HasBlood(mob), Is.False);
 
-            var vomitBlood = new Solution("Blood", 10f);
+            var vomitBlood = new Solution(Blood, 10f);
             stains.StainMob(mob, vomitBlood, 5f, StainRegion.Body);
             Assert.That(stains.HasBlood(mob), Is.True);
             stains.WashMob(mob, 1f, true);
             Assert.That(stains.HasBlood(mob), Is.False);
 
-            var sink = entMan.SpawnAtPosition("Sink", testMap.GridCoords);
+            var sink = entMan.SpawnAtPosition(Sink, testMap.GridCoords);
             Assert.That(entMan.HasComponent<WashingSinkComponent>(sink), Is.True);
 
-            var shower = entMan.SpawnAtPosition("Shower", testMap.GridCoords.Offset(new Vector2(3f, 0f)));
+            var shower = entMan.SpawnAtPosition(Shower, testMap.GridCoords.Offset(Vector2.UnitX * 3f));
             Assert.That(entMan.HasComponent<ShowerComponent>(shower), Is.True);
             var showerComp = entMan.GetComponent<ShowerComponent>(shower);
             showerComp.ToggleShower = true;
@@ -94,18 +109,18 @@ public sealed class HygieneTest : GameTest
             showerComp.ClothingWashFraction = 1f;
             showerComp.ItemWashFraction = 1f;
 
-            showerMob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords.Offset(new Vector2(4f, 0f)));
-            stains.StainMob(showerMob, new Solution("Blood", 10f), 5f, StainRegion.Body);
+            showerMob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords.Offset(Vector2.UnitX * 4f));
+            stains.StainMob(showerMob, new Solution(Blood, 10f), 5f, StainRegion.Body);
             Assert.That(stains.HasBlood(showerMob), Is.True);
 
-            var machine = entMan.SpawnAtPosition("WashingMachine", testMap.GridCoords.Offset(new Vector2(6f, 0f)));
+            var machine = entMan.SpawnAtPosition(WashingMachine, testMap.GridCoords.Offset(Vector2.UnitX * 6f));
             var machineComp = entMan.GetComponent<SharedWashingMachineComponent>(machine);
             var container = entMan.System<SharedContainerSystem>();
             Assert.That(container.TryGetContainer(machine, "storagebase", out var storage), Is.True);
 
-            var shirt = entMan.SpawnAtPosition("ClothingUniformJumpsuitColorGrey", testMap.GridCoords);
+            var shirt = entMan.SpawnAtPosition(ClothingUniformJumpsuitColorGrey, testMap.GridCoords);
             Assert.That(container.Insert(shirt, storage), Is.True);
-            Assert.That(stains.Stain(shirt, new Solution("Blood", 10f), 5f), Is.True);
+            Assert.That(stains.Stain(shirt, new Solution(Blood, 10f), 5f), Is.True);
             machineComp.Duration = TimeSpan.FromMilliseconds(50);
             var laundry = entMan.System<LaundrySystem>();
             Assert.That(laundry.TryStart((machine, machineComp), mob), Is.True);
@@ -141,14 +156,14 @@ public sealed class HygieneTest : GameTest
             var entMan = Server.EntMan;
             var storage = entMan.System<StorageSystem>();
             var laundry = entMan.System<LaundrySystem>();
-            var machine = entMan.SpawnAtPosition("WashingMachine", testMap.GridCoords);
+            var machine = entMan.SpawnAtPosition(WashingMachine, testMap.GridCoords);
             var machineComp = entMan.GetComponent<SharedWashingMachineComponent>(machine);
-            var first = entMan.SpawnAtPosition("SheetSteel1", testMap.GridCoords);
-            var second = entMan.SpawnAtPosition("SheetSteel1", testMap.GridCoords);
+            var first = entMan.SpawnAtPosition(SheetSteel1, testMap.GridCoords);
+            var second = entMan.SpawnAtPosition(SheetSteel1, testMap.GridCoords);
 
             Assert.That(storage.Insert(machine, first, out _, out _), Is.True);
             machineComp.Duration = TimeSpan.FromSeconds(10);
-            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
+            var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
             Assert.That(laundry.TryStart((machine, machineComp), mob), Is.True);
             Assert.That(machineComp.IsRunning, Is.True);
 
@@ -171,13 +186,13 @@ public sealed class HygieneTest : GameTest
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
             var random = Server.ResolveDependency<IRobustRandom>();
-            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
-            var print = entMan.SpawnAtPosition("Footstep", testMap.GridCoords);
+            var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var print = entMan.SpawnAtPosition(Footstep, testMap.GridCoords);
 
             var solutions = entMan.System<SharedSolutionContainerSystem>();
             var puddle = entMan.GetComponent<PuddleComponent>(print);
             Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
-            Assert.That(solutions.TryAddReagent(solutionEnt!.Value, "Blood", FixedPoint2.New(2), out _), Is.True);
+            Assert.That(solutions.TryAddReagent(solutionEnt!.Value, Blood, FixedPoint2.New(2), out _), Is.True);
 
             SetSlipReactionSeed(random);
             var ev = new StepTriggeredOffEvent(print, mob);
@@ -200,8 +215,8 @@ public sealed class HygieneTest : GameTest
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
             var random = Server.ResolveDependency<IRobustRandom>();
-            var mob = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
-            var puddle = entMan.SpawnAtPosition("PuddleBlood", testMap.GridCoords);
+            var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var puddle = entMan.SpawnAtPosition(PuddleBlood, testMap.GridCoords);
 
             SetSlipReactionSeed(random);
             var ev = new StepTriggeredOffEvent(puddle, mob);
@@ -239,8 +254,8 @@ public sealed class HygieneTest : GameTest
         {
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
-            var attacker = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords);
-            var victim = entMan.SpawnAtPosition("MobHuman", testMap.GridCoords.Offset(new Vector2(1f, 0f)));
+            var attacker = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var victim = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords.Offset(Vector2.UnitX));
 
             Assert.That(stains.HasBlood(attacker), Is.False);
 
@@ -250,12 +265,13 @@ public sealed class HygieneTest : GameTest
             Assert.That(bloodSolution!.Volume, Is.GreaterThan(FixedPoint2.Zero));
 
             var damage = new DamageSpecifier(
-                Server.ProtoMan.Index<DamageTypePrototype>("Blunt"),
+                Server.ProtoMan.Index(Blunt),
                 FixedPoint2.New(5));
             var hit = new MeleeHitEvent(new List<EntityUid> { victim }, attacker, attacker, damage, null);
             Assert.That(hit.IsHit, Is.True);
             Assert.That(hit.BaseDamage.GetTotal().Float(), Is.GreaterThan(0f));
             entMan.EventBus.RaiseLocalEvent(attacker, hit);
+            entMan.System<DamageableSystem>().TryChangeDamage(victim, damage, origin: attacker);
 
             Assert.That(stains.HasBlood(attacker), Is.True,
                 "A melee hit should leave the victim's blood on the attacker.");
