@@ -664,7 +664,7 @@
       powerLoad: 500
     - type: PowerState
       idlePowerDraw: 500
-      workingPowerDraw: 1300
+      workingPowerDraw: 2500
     - type: MiningPoints # DeltaV - Source of mining points for miners
     - type: MiningPointsLathe # DeltaV
     - type: MaterialStorageMagnetPickup # Frontier
