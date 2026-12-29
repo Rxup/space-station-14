@@ -1,15 +1,16 @@
-using System.Linq;
 using Content.Server.Backmen.Hygiene;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Backmen.Showers;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Maps;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Shower;
@@ -23,7 +24,9 @@ public sealed partial class ShowerSystem : SharedShowerSystem
     [Dependency] private PuddleSystem _puddle = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private StainSystem _stains = default!;
+    [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
 
+    private static readonly ProtoId<ReagentPrototype> WaterId = "Water";
     private static readonly FixedPoint2 WaterPerWash = FixedPoint2.New(0.5f);
     private static readonly FixedPoint2 MaxPuddle = FixedPoint2.New(10f);
     private readonly HashSet<EntityUid> _nearby = new();
@@ -64,11 +67,11 @@ public sealed partial class ShowerSystem : SharedShowerSystem
             return;
 
         if (_puddle.TryGetPuddle(tile.Value, out var puddleUid)
-            && TryComp<PuddleComponent>(puddleUid, out var puddle)
+            && _puddleQuery.TryComp(puddleUid, out var puddle)
             && _solutionContainer.ResolveSolution(puddleUid, puddle.SolutionName, ref puddle.Solution, out var solution)
             && solution.Volume >= MaxPuddle)
             return;
 
-        _puddle.TrySpillAt(tile.Value, new Solution("Water", WaterPerWash), out _, false, false);
+        _puddle.TrySpillAt(tile.Value, new Solution(WaterId, WaterPerWash), out _, false, false);
     }
 }

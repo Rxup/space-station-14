@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Backmen.Emoting;
 using Content.Shared.Damage;
@@ -32,10 +31,9 @@ public sealed partial class SlapInteractionSystem : EntitySystem
     private static readonly TimeSpan SlapCooldown = TimeSpan.FromSeconds(1);
     private static readonly SpriteSpecifier SlapIcon =
         new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Interface/Emotes/emote_menu.rsi"), "slap");
-    private readonly Dictionary<EntityUid, TimeSpan> _nextSlap = new();
 
     [SubscribeLocalEvent]
-    private void OnGetInteractions(GetEmoteInteractionsEvent args)
+    private void OnGetInteractions(ref GetEmoteInteractionsEvent args)
     {
         var user = args.User;
         var target = args.Target;
@@ -50,8 +48,8 @@ public sealed partial class SlapInteractionSystem : EntitySystem
         args.Interactions.Add(new EmoteInteraction
         {
             Id = "slap",
-            Name = Loc.GetString("interaction-Slap-name"),
-            Description = Loc.GetString("interaction-Slap-description"),
+            Name = Loc.GetString("interaction-slap-name"),
+            Description = Loc.GetString("interaction-slap-description"),
             Icon = SlapIcon,
             Priority = 10,
             Act = () => Slap(user, target),
@@ -64,33 +62,27 @@ public sealed partial class SlapInteractionSystem : EntitySystem
             return;
 
         var now = _timing.CurTime;
-        if (_nextSlap.TryGetValue(user, out var next) && now < next)
+        var cooldown = EnsureComp<SlapCooldownComponent>(user);
+        if (now < cooldown.NextSlap)
             return;
 
         if (!_actionBlocker.CanAttack(user, target))
             return;
 
-        _nextSlap[user] = now + SlapCooldown;
-        if (_nextSlap.Count > 64)
-        {
-            foreach (var (uid, time) in _nextSlap.ToArray())
-            {
-                if (TerminatingOrDeleted(uid) || now >= time)
-                    _nextSlap.Remove(uid);
-            }
-        }
+        cooldown.NextSlap = now + SlapCooldown;
+        Dirty(user, cooldown);
 
         var damage = new DamageSpecifier(_proto.Index(Blunt), FixedPoint2.New(2));
         _damageable.TryChangeDamage(target, damage, origin: user);
         _audio.PlayPvs(SlapSound, target);
 
         _popup.PopupEntity(
-            Loc.GetString("interaction-Slap-success-self-popup",
+            Loc.GetString("interaction-slap-success-self-popup",
                 ("target", Identity.Entity(target, EntityManager))),
             user,
             user);
         _popup.PopupEntity(
-            Loc.GetString("interaction-Slap-success-target-popup",
+            Loc.GetString("interaction-slap-success-target-popup",
                 ("user", Identity.Entity(user, EntityManager))),
             target,
             target);

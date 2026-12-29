@@ -9,6 +9,7 @@ namespace Content.Shared.Backmen.Hygiene;
 /// Reagents and grime currently soaked into an item, clothing piece or mob.
 /// </summary>
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true)]
+[Access(typeof(SharedStainSystem), Other = AccessPermissions.ReadExecute)]
 public sealed partial class StainableComponent : Component
 {
     [DataField]

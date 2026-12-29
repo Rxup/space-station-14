@@ -1,9 +1,10 @@
 using Robust.Shared.Audio;
 using Robust.Shared.Serialization;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Shared.Backmen.Laundry;
 
-[RegisterComponent]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class SharedWashingMachineComponent : Component
 {
     // start-backmen: hygiene
@@ -13,6 +14,10 @@ public sealed partial class SharedWashingMachineComponent : Component
     [ViewVariables]
     public bool IsRunning;
 
+    [DataField]
+    public bool IsBroken;
+
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     [ViewVariables]
     public TimeSpan EndTime;
 

@@ -16,6 +16,10 @@ public sealed partial class EmoteInteractionsSystem : EntitySystem
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private EntityQuery<GhostComponent> _ghostQuery = default!;
+    [Dependency] private EntityQuery<HandsComponent> _handsQuery = default!;
+
+    private readonly List<EmoteInteraction> _requestBuffer = new();
 
     public override void Initialize()
     {
@@ -25,20 +29,24 @@ public sealed partial class EmoteInteractionsSystem : EntitySystem
             SubscribeNetworkEvent<RequestEmoteInteractionEvent>(OnRequest);
     }
 
-    public List<EmoteInteraction> GetInteractions(EntityUid user, EntityUid target)
+    public List<EmoteInteraction> GetInteractions(EntityUid user, EntityUid target, List<EmoteInteraction>? buffer = null)
     {
-        if (TerminatingOrDeleted(user) || TerminatingOrDeleted(target) || HasComp<GhostComponent>(user))
-            return new List<EmoteInteraction>();
+        var interactions = buffer ?? new List<EmoteInteraction>();
+        interactions.Clear();
+
+        if (TerminatingOrDeleted(user) || TerminatingOrDeleted(target) || _ghostQuery.HasComp(user))
+            return interactions;
 
         _interaction.TryGetUsedEntity(user, out var used);
         var ev = new GetEmoteInteractionsEvent(
             user,
             target,
             used,
-            HasComp<HandsComponent>(user),
+            _handsQuery.HasComp(user),
             _actionBlocker.CanInteract(user, target),
-            _interaction.InRangeAndAccessible(user, target));
-        RaiseLocalEvent(target, ev, true);
+            _interaction.InRangeAndAccessible(user, target),
+            interactions);
+        RaiseLocalEvent(target, ref ev, true);
 
         ev.Interactions.Sort(static (a, b) => a.Priority != b.Priority
             ? b.Priority.CompareTo(a.Priority)
@@ -56,7 +64,7 @@ public sealed partial class EmoteInteractionsSystem : EntitySystem
         if (args.SenderSession.AttachedEntity is not { } user || !TryGetEntity(msg.Target, out var target))
             return;
 
-        foreach (var interaction in GetInteractions(user, target.Value))
+        foreach (var interaction in GetInteractions(user, target.Value, _requestBuffer))
         {
             if (interaction.Id != msg.Id)
                 continue;

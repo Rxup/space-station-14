@@ -6,6 +6,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Graphics.RSI;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Client.Backmen.Projectiles.ImpactMarks;
@@ -17,6 +18,7 @@ namespace Content.Client.Backmen.Projectiles.ImpactMarks;
 public sealed partial class ImpactParticleOverlay : Overlay
 {
     [Dependency] private IResourceCache _cache = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowFOV;
 
@@ -51,9 +53,9 @@ public sealed partial class ImpactParticleOverlay : Overlay
             new Vector2(0.5f, 0.5f), new Vector2(1f, 1f));
     }
 
-    private static float Rand(float min, float max) => min + Random.Shared.NextSingle() * (max - min);
+    private float Rand(float min, float max) => min + _random.NextFloat() * (max - min);
 
-    private static Vector2 RandVec(float min, float max) => new(Rand(min, max), Rand(min, max));
+    private Vector2 RandVec(float min, float max) => new(Rand(min, max), Rand(min, max));
 
     public void AddImpact(
         MapCoordinates coordinates,
@@ -68,10 +70,10 @@ public sealed partial class ImpactParticleOverlay : Overlay
         if (smoke != ImpactSmokeKind.None)
         {
             var color = SmokeColor(smoke);
-            var smokeCount = 2 + Random.Shared.Next(2);
+        var smokeCount = 2 + _random.Next(2);
             for (var i = 0; i < smokeCount; i++)
             {
-                var velocity = normal * Random.Shared.NextSingle() * 0.45f
+            var velocity = normal * _random.NextFloat() * 0.45f
                                + direction * Rand(-0.25f, 0.25f)
                                + RandVec(-0.25f, 0.25f);
                 Add(new ImpactParticle
@@ -87,7 +89,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
                     Height = 0.12f,
                     Growth = 1.8f,
                     Drag = 2.6f,
-                    Rotation = Random.Shared.NextSingle() * MathF.Tau,
+                    Rotation = _random.NextFloat() * MathF.Tau,
                     Spin = Rand(-1f, 1f),
                     MapId = coordinates.MapId,
                 });
@@ -100,7 +102,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
         if (debris == ImpactDebrisKind.Sparks)
         {
             var reflected = direction - 2f * Vector2.Dot(direction, normal) * normal;
-            var count = 4 + Random.Shared.Next(4);
+            var count = 4 + _random.Next(4);
             for (var i = 0; i < count; i++)
             {
                 var velocity = (reflected + normal * 0.6f).Normalized() * Rand(2.5f, 5f)
@@ -136,7 +138,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
             _ => (_rock, "#8F7E68", 1.5f, 2.7f),
         };
 
-        var chunkCount = 2 + Random.Shared.Next(3);
+        var chunkCount = 2 + _random.Next(3);
         for (var i = 0; i < chunkCount; i++)
         {
             var velocity = normal * Rand(0.5f, 1.5f)
@@ -154,7 +156,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
                 Lifetime = Rand(0.35f, 0.6f),
                 Width = size,
                 Height = size,
-                Rotation = Random.Shared.NextSingle() * MathF.Tau,
+                Rotation = _random.NextFloat() * MathF.Tau,
                 Spin = Rand(-10f, 10f),
                 Drag = 3.5f,
                 Gravity = -2.5f,

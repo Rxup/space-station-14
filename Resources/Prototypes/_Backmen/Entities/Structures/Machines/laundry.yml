@@ -137,6 +137,8 @@
   suffix: broken
   description: A shattered mess of glass and steel that won't be washing anything anytime soon. It looks dusty.
   components:
+    - type: WashingMachine
+      isBroken: true
     - type: Sprite
       layers:
         - map: ["enum.WashingMachineVisualLayers.Broken"]

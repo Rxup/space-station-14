@@ -21,23 +21,36 @@ public sealed class EmoteInteraction
     public Action? Act;
 }
 
-public sealed class GetEmoteInteractionsEvent(
-    EntityUid user,
-    EntityUid target,
-    EntityUid? used,
-    bool hasHands,
-    bool canInteract,
-    bool canAccess) : EntityEventArgs
+[ByRefEvent]
+public struct GetEmoteInteractionsEvent
 {
-    public readonly EntityUid User = user;
-    public readonly EntityUid Target = target;
-    public readonly EntityUid? Used = used;
-    public readonly bool HasHands = hasHands;
-    public readonly bool CanInteract = canInteract;
-    public readonly bool CanAccess = canAccess;
-    public readonly List<EmoteInteraction> Interactions = new();
+    public readonly EntityUid User;
+    public readonly EntityUid Target;
+    public readonly EntityUid? Used;
+    public readonly bool HasHands;
+    public readonly bool CanInteract;
+    public readonly bool CanAccess;
+    public readonly List<EmoteInteraction> Interactions;
 
-    public bool Contains(string id)
+    public GetEmoteInteractionsEvent(
+        EntityUid user,
+        EntityUid target,
+        EntityUid? used,
+        bool hasHands,
+        bool canInteract,
+        bool canAccess,
+        List<EmoteInteraction>? interactions = null)
+    {
+        User = user;
+        Target = target;
+        Used = used;
+        HasHands = hasHands;
+        CanInteract = canInteract;
+        CanAccess = canAccess;
+        Interactions = interactions ?? new List<EmoteInteraction>();
+    }
+
+    public readonly bool Contains(string id)
     {
         foreach (var interaction in Interactions)
         {

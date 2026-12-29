@@ -16,7 +16,6 @@ using Robust.Shared.Physics.Components;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
-using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Projectiles.ImpactMarks;
 
@@ -25,31 +24,26 @@ namespace Content.Server.Backmen.Projectiles.ImpactMarks;
 /// </summary>
 public sealed partial class ImpactMarksSystem : EntitySystem
 {
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private DamageableSystem _damageable = default!;
     [Dependency] private SharedMeleeWeaponSystem _melee = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityQuery<BulletHolesComponent> _holesQuery = default!;
+    [Dependency] private EntityQuery<ImpactDebrisComponent> _debrisQuery = default!;
+    [Dependency] private EntityQuery<MeleeWeaponComponent> _meleeQuery = default!;
+    [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<HitscanBasicDamageComponent> _hitscanDamageQuery = default!;
+    [Dependency] private EntityQuery<FixturesComponent> _fixturesQuery = default!;
 
     private static readonly ProtoId<DamageGroupPrototype> BruteGroup = "Brute";
     private static readonly ProtoId<DamageGroupPrototype> BurnGroup = "Burn";
 
     private const float PixelSize = 1f / 32f;
 
-    private EntityQuery<BulletHolesComponent> _holesQuery;
-    private EntityQuery<ImpactDebrisComponent> _debrisQuery;
-    private EntityQuery<MeleeWeaponComponent> _meleeQuery;
-    private EntityQuery<PhysicsComponent> _physicsQuery;
-
     public override void Initialize()
     {
         base.Initialize();
-
-        _holesQuery = GetEntityQuery<BulletHolesComponent>();
-        _debrisQuery = GetEntityQuery<ImpactDebrisComponent>();
-        _meleeQuery = GetEntityQuery<MeleeWeaponComponent>();
-        _physicsQuery = GetEntityQuery<PhysicsComponent>();
 
         SubscribeLocalEvent<ProjectileComponent, ProjectileHitEvent>(OnProjectileHit);
         SubscribeLocalEvent<HitscanBasicRaycastComponent, HitscanRaycastFiredEvent>(OnHitscanHit);
@@ -77,7 +71,7 @@ public sealed partial class ImpactMarksSystem : EntitySystem
         if (!_holesQuery.HasComp(target) && !_debrisQuery.HasComp(target))
             return;
 
-        if (!TryComp<HitscanBasicDamageComponent>(ent, out var damage))
+        if (!_hitscanDamageQuery.TryComp(ent.Owner, out var damage))
             return;
 
         TryMark(target, args.Data.HitPosition, args.Data.ShotDirection, damage.Damage);
@@ -158,7 +152,7 @@ public sealed partial class ImpactMarksSystem : EntitySystem
         var found = false;
         var bestBox = default(Box2);
 
-        if (TryComp<FixturesComponent>(target, out var fixtures))
+        if (_fixturesQuery.TryComp(target, out var fixtures))
         {
             foreach (var fixture in fixtures.Fixtures.Values)
             {
@@ -207,7 +201,7 @@ public sealed partial class ImpactMarksSystem : EntitySystem
         var found = false;
         var bestNormal = Vector2.Zero;
 
-        if (TryComp<FixturesComponent>(target, out var fixtures))
+        if (_fixturesQuery.TryComp(target, out var fixtures))
         {
             foreach (var fixture in fixtures.Fixtures.Values)
             {

@@ -1215,7 +1215,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
         // start-backmen: hygiene
         // Stack merging bypasses ContainerSystem.Insert, so give listeners a chance to veto it.
         var mergeAttempt = new StorageStackMergeAttemptEvent(insertEnt);
-        RaiseLocalEvent(uid, mergeAttempt, true);
+        RaiseLocalEvent(uid, ref mergeAttempt, true);
         if (mergeAttempt.Cancelled)
             return false;
         // end-backmen: hygiene

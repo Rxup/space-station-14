@@ -9,13 +9,13 @@ public sealed partial class WallLeaningComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid Wall;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float Distance = 0.15f;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public Angle Tilt = Angle.FromDegrees(8);
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float TiltPivotHeight = 0.4f;
 
     [ViewVariables]

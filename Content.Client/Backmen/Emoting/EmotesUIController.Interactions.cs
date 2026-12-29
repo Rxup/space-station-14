@@ -30,6 +30,7 @@ public sealed partial class EmotesUIController
     private RadialContainer? _interactionLayer;
     private float _interactionRefreshAccumulator;
     private readonly Dictionary<string, EmoteInteraction> _interactions = new();
+    private readonly List<EmoteInteraction> _interactionBuffer = new();
     private readonly Dictionary<string, (RadialMenuButton Button, string Signature)> _interactionButtons = new();
     private readonly Dictionary<string, (RadialMenuButton Link, RadialContainer Layer)> _interactionGroups = new();
 
@@ -97,7 +98,7 @@ public sealed partial class EmotesUIController
         foreach (var candidate in gameplay.GetClickableEntities(coords).Take(MaxInteractionCandidates))
         {
             fallback ??= candidate;
-            if (system.GetInteractions(player, candidate).Count > 0)
+            if (system.GetInteractions(player, candidate, _interactionBuffer).Count > 0)
                 return candidate;
         }
 
@@ -125,8 +126,11 @@ public sealed partial class EmotesUIController
             return;
 
         var interactions = EntityManager.EntityExists(target)
-            ? EntityManager.System<EmoteInteractionsSystem>().GetInteractions(player, target)
-            : new List<EmoteInteraction>();
+            ? EntityManager.System<EmoteInteractionsSystem>().GetInteractions(player, target, _interactionBuffer)
+            : _interactionBuffer;
+
+        if (!EntityManager.EntityExists(target))
+            interactions.Clear();
 
         _interactions.Clear();
         foreach (var interaction in interactions)

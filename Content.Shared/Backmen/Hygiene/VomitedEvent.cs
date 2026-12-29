@@ -1,6 +1,6 @@
 using Content.Shared.Chemistry.Components;
 
-namespace Content.Shared.Medical;
+namespace Content.Shared.Backmen.Hygiene;
 
 /// <summary>
 /// Raised after an entity has vomited and the vomit solution reached the floor.

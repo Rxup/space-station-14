@@ -33,6 +33,10 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private EntityQuery<DuoEmoteOfferingComponent> _offeringQuery = default!;
+    [Dependency] private EntityQuery<HandsComponent> _handsQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobStateQuery = default!;
+    [Dependency] private EntityQuery<VirtualItemComponent> _virtualItemQuery = default!;
 
     private static readonly SpriteSpecifier GroupIcon =
         new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Interface/Emotes/emote_menu.rsi"), "duo");
@@ -46,10 +50,10 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     {
         var user = args.User;
         var target = ent.Owner;
-        if (user == target || !HasComp<MobStateComponent>(user))
+        if (user == target || !_mobStateQuery.HasComp(user))
             return;
 
-        if (TryComp<DuoEmoteOfferingComponent>(target, out var incoming)
+        if (_offeringQuery.TryComp(target, out var incoming)
             && incoming.Target == user
             && _proto.Resolve(incoming.Emote, out var incomingProto))
         {
@@ -67,10 +71,17 @@ public sealed partial class DuoEmoteSystem : EntitySystem
 
     private void AddAcceptInteractions(EntityUid user, EntityUid offerer, DuoEmotePrototype proto, GetEmoteInteractionsEvent args)
     {
-        var item = CompOrNull<DuoEmoteOfferingComponent>(offerer)?.Item;
-        var name = Loc.GetString(proto.AcceptName,
+        EntityUid? item = null;
+        if (_offeringQuery.TryComp(offerer, out var offering))
+            item = offering.Item;
+
+        var acceptArgs = new List<(string, object)>
+        {
             ("target", Identity.Entity(offerer, EntityManager)),
-            ("item", item ?? EntityUid.Invalid));
+        };
+        if (item is { } acceptedItem)
+            acceptArgs.Add(("item", acceptedItem));
+        var name = Loc.GetString(proto.AcceptName, acceptArgs.ToArray());
         if (proto.Choices.Count == 0)
         {
             args.Interactions.Add(new EmoteInteraction
@@ -106,7 +117,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         if (!_mobState.IsAlive(target) || !CanParticipate(user, proto, !proto.GiveItem))
             return;
 
-        if ((proto.FreeHands > 0 || proto.GiveItem) && !HasComp<HandsComponent>(target))
+        if ((proto.FreeHands > 0 || proto.GiveItem) && !_handsQuery.HasComp(target))
             return;
 
         EntityUid? item = null;
@@ -114,7 +125,9 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             return;
 
         var protoId = proto.ID;
-        var name = Loc.GetString(proto.Name, ("item", item ?? EntityUid.Invalid));
+        var name = item is { } offeredItem
+            ? Loc.GetString(proto.Name, ("item", offeredItem))
+            : Loc.GetString(proto.Name);
         if (proto.Choices.Count == 0)
         {
             args.Interactions.Add(new EmoteInteraction
@@ -159,7 +172,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     private EntityUid? GetOfferableItem(EntityUid uid)
     {
         if (_hands.GetActiveItem(uid) is not { } item
-            || HasComp<VirtualItemComponent>(item)
+            || _virtualItemQuery.HasComp(item)
             || !_hands.CanDrop(uid, item))
             return null;
 
@@ -171,91 +184,100 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         return _interaction.InRangeUnobstructed(a, b, range);
     }
 
-    public bool TryOffer(EntityUid user, EntityUid target, ProtoId<DuoEmotePrototype> emote, string? choice)
+    public bool TryOffer(Entity<MobStateComponent?> user, Entity<MobStateComponent?> target, ProtoId<DuoEmotePrototype> emote, string? choice)
     {
-        if (_net.IsClient || user == target || !_proto.Resolve(emote, out var proto))
+        if (_net.IsClient || user.Owner == target.Owner || !_proto.Resolve(emote, out var proto))
             return false;
 
-        if (TryComp<DuoEmoteOfferingComponent>(target, out var incoming) && incoming.Target == user && incoming.Emote == emote)
-            return TryAccept(user, target, choice);
+        if (!Resolve(user, ref user.Comp, false) || !Resolve(target, ref target.Comp, false))
+            return false;
 
-        if (!CanParticipate(user, proto, !proto.GiveItem) || !_mobState.IsAlive(target))
+        if (_offeringQuery.TryComp(target.Owner, out var incoming) && incoming.Target == user.Owner && incoming.Emote == emote)
+            return TryAccept(user.Owner, target.Owner, choice);
+
+        if (!CanParticipate(user.Owner, proto, !proto.GiveItem) || !_mobState.IsAlive(target.Owner))
             return false;
 
         EntityUid? item = null;
-        if (proto.GiveItem && (item = GetOfferableItem(user)) == null)
+        if (proto.GiveItem && (item = GetOfferableItem(user.Owner)) == null)
             return false;
 
-        if (!InRange(user, target, proto.Range))
+        if (!InRange(user.Owner, target.Owner, proto.Range))
         {
-            _popup.PopupEntity(Loc.GetString("duo-emote-too-far", ("target", Identity.Entity(target, EntityManager))), user, user);
+            _popup.PopupEntity(Loc.GetString("duo-emote-too-far", ("target", Identity.Entity(target.Owner, EntityManager))), user.Owner, user.Owner);
             return false;
         }
 
         if (proto.Choices.Count > 0 && proto.Choices.Find(c => c.Id == choice) == null)
             return false;
 
-        if (HasComp<DuoEmoteOfferingComponent>(user))
-            EndOffer(user);
+        if (_offeringQuery.HasComp(user.Owner))
+            EndOffer(user.Owner);
 
-        var offering = EnsureComp<DuoEmoteOfferingComponent>(user);
-        offering.Target = target;
+        var offering = EnsureComp<DuoEmoteOfferingComponent>(user.Owner);
+        offering.Target = target.Owner;
         offering.Emote = emote;
         offering.Choice = choice;
         offering.Item = item;
         offering.ExpiresAt = _timing.CurTime + proto.Timeout;
-        Dirty(user, offering);
+        Dirty(user.Owner, offering);
 
         var countdown = (_timing.CurTime, offering.ExpiresAt);
-        _alerts.ShowAlert(user, offering.OfferingAlert, cooldown: countdown);
-        _alerts.ShowAlert(target, proto.Alert, cooldown: countdown);
+        _alerts.ShowAlert(user.Owner, offering.OfferingAlert, cooldown: countdown);
+        _alerts.ShowAlert(target.Owner, proto.Alert, cooldown: countdown);
 
-        SendEmote(user, target, proto.OfferMessage, ("item", item ?? EntityUid.Invalid));
-        _popup.PopupEntity(Loc.GetString(proto.OfferPopup,
-                ("target", Identity.Entity(user, EntityManager)),
-                ("item", item ?? EntityUid.Invalid)),
-            target,
-            target,
+        SendEmote(user.Owner, target.Owner, proto.OfferMessage, item);
+        var popupArgs = new List<(string, object)>
+        {
+            ("target", Identity.Entity(user.Owner, EntityManager)),
+        };
+        if (item is { } popupItem)
+            popupArgs.Add(("item", popupItem));
+        _popup.PopupEntity(Loc.GetString(proto.OfferPopup, popupArgs.ToArray()),
+            target.Owner,
+            target.Owner,
             PopupType.Medium);
         return true;
     }
 
-    public bool TryAccept(EntityUid accepter, EntityUid offerer, string? choice)
+    public bool TryAccept(Entity<MobStateComponent?> accepter, Entity<DuoEmoteOfferingComponent?> offerer, string? choice)
     {
         if (_net.IsClient
-            || !TryComp<DuoEmoteOfferingComponent>(offerer, out var offering)
-            || offering.Target != accepter
-            || !_proto.Resolve(offering.Emote, out var proto))
+            || !Resolve(offerer, ref offerer.Comp, false)
+            || offerer.Comp!.Target != accepter.Owner
+            || !Resolve(accepter, ref accepter.Comp, false)
+            || !_proto.Resolve(offerer.Comp.Emote, out var proto))
             return false;
 
+        var offering = offerer.Comp;
         if (_timing.CurTime >= offering.ExpiresAt)
         {
-            Expire(offerer, offering);
+            Expire(offerer.Owner, offering);
             return false;
         }
 
-        if (!CanParticipate(offerer, proto, !proto.GiveItem) || !CanParticipate(accepter, proto))
+        if (!CanParticipate(offerer.Owner, proto, !proto.GiveItem) || !CanParticipate(accepter.Owner, proto))
         {
-            _popup.PopupEntity(Loc.GetString("duo-emote-cannot"), accepter, accepter);
+            _popup.PopupEntity(Loc.GetString("duo-emote-cannot"), accepter.Owner, accepter.Owner);
             return false;
         }
 
-        if (!InRange(accepter, offerer, proto.Range))
+        if (!InRange(accepter.Owner, offerer.Owner, proto.Range))
         {
-            _popup.PopupEntity(Loc.GetString("duo-emote-too-far", ("target", Identity.Entity(offerer, EntityManager))), accepter, accepter);
+            _popup.PopupEntity(Loc.GetString("duo-emote-too-far", ("target", Identity.Entity(offerer.Owner, EntityManager))), accepter.Owner, accepter.Owner);
             return false;
         }
 
         var offeredItem = offering.Item;
-        if (proto.GiveItem && (offeredItem is not { } given || !_hands.IsHolding(offerer, given)))
+        if (proto.GiveItem && (offeredItem is not { } given || !_hands.IsHolding(offerer.Owner, given)))
         {
-            EndOffer(offerer);
+            EndOffer(offerer.Owner);
             return false;
         }
 
         var offererChoice = offering.Choice;
-        EndOffer(offerer);
-        Complete(proto, offerer, accepter, offererChoice, choice, offeredItem);
+        EndOffer(offerer.Owner);
+        Complete(proto, offerer.Owner, accepter.Owner, offererChoice, choice, offeredItem);
         return true;
     }
 
@@ -286,7 +308,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
                 message = proto.AllHandsMessage;
 
             if (message is { } accept)
-                SendEmote(accepter, offerer, accept, ("item", item ?? EntityUid.Invalid));
+                SendEmote(accepter, offerer, accept, item);
         }
 
         if (proto.Sound != null)
@@ -308,19 +330,19 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         return false;
     }
 
-    public void Retract(EntityUid offerer)
+    public void Retract(Entity<DuoEmoteOfferingComponent?> offerer)
     {
         if (_net.IsClient
-            || !TryComp<DuoEmoteOfferingComponent>(offerer, out var offering)
-            || !_proto.Resolve(offering.Emote, out var proto))
+            || !Resolve(offerer, ref offerer.Comp, false)
+            || !_proto.Resolve(offerer.Comp!.Emote, out var proto))
             return;
 
-        var target = offering.Target;
-        var item = offering.Item;
-        EndOffer(offerer);
+        var target = offerer.Comp.Target;
+        var item = offerer.Comp.Item;
+        EndOffer(offerer.Owner);
 
         if (proto.RetractMessage is { } retract && Exists(target))
-            SendEmote(offerer, target, retract, ("item", item ?? EntityUid.Invalid));
+            SendEmote(offerer.Owner, target, retract, item);
     }
 
     private void Expire(EntityUid offerer, DuoEmoteOfferingComponent offering)
@@ -331,12 +353,12 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         EndOffer(offerer);
 
         if (message is { } expire && Exists(target))
-            SendEmote(offerer, target, expire, ("item", item ?? EntityUid.Invalid));
+            SendEmote(offerer, target, expire, item);
     }
 
     private void EndOffer(EntityUid offerer)
     {
-        if (!TryComp<DuoEmoteOfferingComponent>(offerer, out var offering))
+        if (!_offeringQuery.TryComp(offerer, out var offering))
             return;
 
         var target = offering.Target;
@@ -380,14 +402,15 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             _alerts.ClearAlert(target, endedProto.Alert);
     }
 
-    private void SendEmote(EntityUid source, EntityUid target, LocId message, params (string, object)[] extraArgs)
+    private void SendEmote(EntityUid source, EntityUid target, LocId message, EntityUid? item = null)
     {
         var args = new List<(string, object)>
         {
             ("user", Identity.Entity(source, EntityManager)),
             ("target", Identity.Entity(target, EntityManager)),
         };
-        args.AddRange(extraArgs);
+        if (item is { } givenItem)
+            args.Add(("item", givenItem));
 
         _chat.TrySendInGameICMessage(source,
             Loc.GetString(message, args.ToArray()),
@@ -405,14 +428,23 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         EntityUid? best = null;
         var bestDistance = float.MaxValue;
         var ourPos = Transform(ent).Coordinates;
+        var hasChoiceOffer = false;
         var query = EntityQueryEnumerator<DuoEmoteOfferingComponent, TransformComponent>();
         while (query.MoveNext(out var offerer, out var offering, out var xform))
         {
             if (offering.Target != ent.Owner
                 || _timing.CurTime >= offering.ExpiresAt
                 || !_proto.Resolve(offering.Emote, out var proto)
-                || proto.Alert != args.AlertId
-                || !CanParticipate(offerer, proto, !proto.GiveItem)
+                || proto.Alert != args.AlertId)
+                continue;
+
+            if (proto.Choices.Count > 0)
+            {
+                hasChoiceOffer = true;
+                continue;
+            }
+
+            if (!CanParticipate(offerer, proto, !proto.GiveItem)
                 || !InRange(ent.Owner, offerer, proto.Range)
                 || !xform.Coordinates.TryDistance(EntityManager, ourPos, out var distance)
                 || distance >= bestDistance)
@@ -424,13 +456,16 @@ public sealed partial class DuoEmoteSystem : EntitySystem
 
         if (best is not { } found)
         {
+            if (hasChoiceOffer)
+                _popup.PopupEntity(Loc.GetString("duo-emote-choice-use-interactions"), ent.Owner, ent.Owner);
+
             if (!HasActiveOfferForAlert(ent.Owner, args.AlertId))
                 _alerts.ClearAlert(ent.Owner, args.AlertId);
             return;
         }
 
         args.Handled = true;
-        TryAccept(ent, found, null);
+        TryAccept(ent.Owner, found, null);
     }
 
     private bool HasActiveOfferForAlert(EntityUid target, ProtoId<AlertPrototype> alert)
@@ -458,7 +493,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             return;
 
         args.Handled = true;
-        Retract(ent);
+        Retract(ent.Owner);
     }
 
     [SubscribeLocalEvent]

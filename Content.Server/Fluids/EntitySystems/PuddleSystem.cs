@@ -40,6 +40,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     [Dependency] private TurfSystem _turf = default!;
 
     [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
+    [Dependency] private EntityQuery<FootPrintComponent> _footPrintQuery = default!;
     [Dependency] private EntityQuery<EvaporationSparkleComponent> _evaporationSparklesQuery = default!;
 
     /*
@@ -248,7 +249,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     {
         // start-backmen: hygiene
         // Footprints are only traces of liquid and should not transfer reagents on contact.
-        if (HasComp<FootPrintComponent>(entity.Owner))
+        if (_footPrintQuery.HasComp(entity.Owner))
             return;
         // end-backmen: hygiene
 

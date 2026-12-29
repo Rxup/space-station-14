@@ -22,6 +22,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<ItemToggleComponent> _toggleQuery = default!;
 
     private static readonly TimeSpan ScanDelay = TimeSpan.FromSeconds(1);
 
@@ -52,7 +53,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
             Dirty(uid, comp);
 
             // start-backmen: ore-bag-toggle
-            if (TryComp<ItemToggleComponent>(uid, out var toggle) && !toggle.Activated)
+            if (_toggleQuery.TryComp(uid, out var toggle) && !toggle.Activated)
                 continue;
             // end-backmen: ore-bag-toggle
 

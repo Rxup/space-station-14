@@ -21,6 +21,11 @@ public sealed partial class WashingSinkSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private StainSystem _stains = default!;
+    [Dependency] private EntityQuery<RefillableSolutionComponent> _refillableQuery = default!;
+    [Dependency] private EntityQuery<DrainableSolutionComponent> _drainableQuery = default!;
+    [Dependency] private EntityQuery<SpillableComponent> _spillableQuery = default!;
+    [Dependency] private EntityQuery<AbsorbentComponent> _absorbentQuery = default!;
+    [Dependency] private EntityQuery<SolutionTransferComponent> _solutionTransferQuery = default!;
 
     [SubscribeLocalEvent]
     private void OnInteractHand(Entity<WashingSinkComponent> ent, ref InteractHandEvent args)
@@ -62,7 +67,7 @@ public sealed partial class WashingSinkSystem : EntitySystem
 
         args.Handled = true;
         _stains.WashHands(args.User, 1f);
-        Finish(ent, args.User, "sink-wash-hands-done");
+        Finish(ent, args.User, "sink-wash-hands-done", "sink-wash-hands-done-others");
     }
 
     [SubscribeLocalEvent]
@@ -73,7 +78,7 @@ public sealed partial class WashingSinkSystem : EntitySystem
 
         args.Handled = true;
         _stains.WashFace(args.User, 1f);
-        Finish(ent, args.User, "sink-wash-face-done");
+        Finish(ent, args.User, "sink-wash-face-done", "sink-wash-face-done-others");
     }
 
     [SubscribeLocalEvent]
@@ -92,11 +97,11 @@ public sealed partial class WashingSinkSystem : EntitySystem
 
     private bool CanWashItem(EntityUid item)
     {
-        return !HasComp<RefillableSolutionComponent>(item)
-            && !HasComp<DrainableSolutionComponent>(item)
-            && !HasComp<SpillableComponent>(item)
-            && !HasComp<AbsorbentComponent>(item)
-            && !HasComp<SolutionTransferComponent>(item);
+        return !_refillableQuery.HasComp(item)
+            && !_drainableQuery.HasComp(item)
+            && !_spillableQuery.HasComp(item)
+            && !_absorbentQuery.HasComp(item)
+            && !_solutionTransferQuery.HasComp(item);
     }
 
     private bool StartWash(Entity<WashingSinkComponent> ent, EntityUid user, TimeSpan delay, DoAfterEvent ev, EntityUid? used, string message)
@@ -121,11 +126,11 @@ public sealed partial class WashingSinkSystem : EntitySystem
         return true;
     }
 
-    private void Finish(Entity<WashingSinkComponent> ent, EntityUid user, string message)
+    private void Finish(Entity<WashingSinkComponent> ent, EntityUid user, string message, string othersMessage)
     {
         _audio.PlayPvs(ent.Comp.WashSound, ent);
         _popup.PopupEntity(Loc.GetString(message), user, user);
-        _popup.PopupEntity(Loc.GetString(message + "-others", ("user", Identity.Entity(user, EntityManager))),
+        _popup.PopupEntity(Loc.GetString(othersMessage, ("user", Identity.Entity(user, EntityManager))),
             user,
             Filter.PvsExcept(user),
             true);

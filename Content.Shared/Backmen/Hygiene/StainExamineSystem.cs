@@ -14,6 +14,6 @@ public sealed partial class StainExamineSystem : EntitySystem
             return;
 
         var key = ent.Comp.Intensity >= HeavyThreshold ? "stain-examine-heavy" : "stain-examine-light";
-        args.PushMarkup(Loc.GetString(key, ("color", ent.Comp.Color.ToHex()), ("target", ent.Owner)));
+        args.PushMarkup(Loc.GetString(key));
     }
 }

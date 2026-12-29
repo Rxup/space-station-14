@@ -1,4 +1,3 @@
-using System.Linq;
 using Content.Server.Chemistry.TileReactions;
 using Content.Server.Forensics;
 using Content.Shared.Backmen.Hygiene;
@@ -9,31 +8,28 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Forensics;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.IdentityManagement;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Popups;
-using Content.Shared.Verbs;
-using Robust.Shared.Audio;
-using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Hygiene;
 
 /// <summary>
 /// Tracks and visually represents reagents and grime on items, clothing and mobs.
 /// </summary>
-public sealed partial class StainSystem : EntitySystem
+public sealed partial class StainSystem : SharedStainSystem
 {
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedItemSystem _itemSystem = default!;
+    [Dependency] private EntityQuery<StainableComponent> _stainQuery = default!;
+    [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
+    [Dependency] private EntityQuery<MobStateComponent> _mobQuery = default!;
+    [Dependency] private EntityQuery<InventoryComponent> _inventoryQuery = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
-    [Dependency] private SharedTransformSystem _transform = default!;
 
     private const float MinIntensity = 0.01f;
     private const float TouchStainFraction = 0.5f;
@@ -41,6 +37,12 @@ public sealed partial class StainSystem : EntitySystem
     private const float BodyCapacity = 35f;
     private const float ResidueShare = 0.85f;
     private const float TouchWashPerUnit = 0.1f;
+
+    private static readonly HashSet<ProtoId<ReagentPrototype>> BloodReagents = new()
+    {
+        "Blood", "InsectBlood", "CopperBlood", "AmmoniaBlood",
+        "SulfurBlood", "ZombieBlood", "SyntheticBlood", "InactiveBlood",
+    };
 
     private static readonly (string Slot, float Weight)[] BodyLayers =
     {
@@ -72,19 +74,10 @@ public sealed partial class StainSystem : EntitySystem
     private const float CoveredSkinWeight = 0.35f;
 
     private readonly HashSet<EntityUid> _nearby = new();
-    private EntityQuery<StainableComponent> _stainQuery;
-    private EntityQuery<ItemComponent> _itemQuery;
-    private EntityQuery<MobStateComponent> _mobQuery;
-    private EntityQuery<InventoryComponent> _inventoryQuery;
 
     public override void Initialize()
     {
         base.Initialize();
-
-        _stainQuery = GetEntityQuery<StainableComponent>();
-        _itemQuery = GetEntityQuery<ItemComponent>();
-        _mobQuery = GetEntityQuery<MobStateComponent>();
-        _inventoryQuery = GetEntityQuery<InventoryComponent>();
 
         SubscribeLocalEvent<ReagentTouchedEvent>(OnReagentTouched);
         SubscribeLocalEvent<ForensicsCleanedEvent>(OnForensicsCleaned);
@@ -154,13 +147,13 @@ public sealed partial class StainSystem : EntitySystem
         if (_mobQuery.HasComp(uid) || HasComp<ClothingComponent>(uid) || !_itemQuery.TryComp(uid, out var item))
             return BodyCapacity;
 
-        return item.Size.Id switch
+        return _itemSystem.GetItemSizeWeight(item.Size) switch
         {
-            "Tiny" => 4f,
-            "Small" => 7f,
-            "Normal" => 12f,
-            "Large" => 18f,
-            "Huge" => 25f,
+            <= 1 => 4f,
+            <= 2 => 7f,
+            <= 4 => 12f,
+            <= 8 => 18f,
+            <= 16 => 25f,
             _ => 30f,
         };
     }
@@ -289,10 +282,9 @@ public sealed partial class StainSystem : EntitySystem
 
     }
 
-    public bool IsBloodReagent(string prototype)
+    public bool IsBloodReagent(ProtoId<ReagentPrototype> prototype)
     {
-        return prototype is "Blood" or "InsectBlood" or "CopperBlood" or "AmmoniaBlood"
-            or "SulfurBlood" or "ZombieBlood" or "SyntheticBlood" or "InactiveBlood";
+        return BloodReagents.Contains(prototype);
     }
 
     private FixedPoint2 BloodVolume(Solution solution)

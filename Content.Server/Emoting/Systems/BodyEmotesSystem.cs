@@ -19,20 +19,20 @@ public sealed partial class BodyEmotesSystem : EntitySystem
         SubscribeLocalEvent<BodyEmotesComponent, EmoteEvent>(OnEmote);
     }
 
-    private void OnEmote(EntityUid uid, BodyEmotesComponent component, ref EmoteEvent args)
+    private void OnEmote(Entity<BodyEmotesComponent> ent, ref EmoteEvent args)
     {
         if (args.Handled)
             return;
 
         var cat = args.Emote.Category;
         // start-backmen: emote-categories
-        if (cat == EmoteCategory.Hands)
+        if (cat.HasFlag(EmoteCategory.Hands))
         {
-            args.Handled = TryEmoteHands(uid, args.Emote, component);
+            args.Handled = TryEmoteHands(ent.Owner, args.Emote, ent.Comp);
         }
-        else if (cat is EmoteCategory.General or EmoteCategory.Face or EmoteCategory.Body)
+        else if (cat.HasFlag(EmoteCategory.Face) || cat.HasFlag(EmoteCategory.Body))
         {
-            args.Handled = TryPlayBodySound(uid, component, args.Emote);
+            args.Handled = TryPlayBodySound(ent.Owner, ent.Comp, args.Emote);
         }
         // end-backmen: emote-categories
     }

@@ -3,6 +3,7 @@ using Content.Shared.ActionBlocker;
 using Content.Shared.Backmen.Emoting;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Interaction;
 using Content.Shared.Maps;
 using Content.Shared.Mobs;
@@ -30,6 +31,9 @@ public sealed partial class WallLeanSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private TagSystem _tag = default!;
+    [Dependency] private EntityQuery<WallLeaningComponent> _wallLeaningQuery = default!;
+    [Dependency] private EntityQuery<BuckleComponent> _buckleQuery = default!;
+    [Dependency] private EntityQuery<MapGridComponent> _gridQuery = default!;
 
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
     private const float MaxLeanDistance = 1.3f;
@@ -40,14 +44,14 @@ public sealed partial class WallLeanSystem : EntitySystem
         new SpriteSpecifier.Rsi(new ResPath("/Textures/_Goobstation/Interface/Emotes/emote_menu.rsi"), "lean");
 
     [SubscribeLocalEvent]
-    private void OnGetInteractions(GetEmoteInteractionsEvent args)
+    private void OnGetInteractions(ref GetEmoteInteractionsEvent args)
     {
         var user = args.User;
         var wall = args.Target;
         if (user == wall || !_tag.HasTag(wall, WallTag))
             return;
 
-        if (TryComp<WallLeaningComponent>(user, out var leaning) && leaning.Wall == wall)
+        if (_wallLeaningQuery.TryComp(user, out var leaning) && leaning.Wall == wall)
         {
             args.Interactions.Add(new EmoteInteraction
             {
@@ -73,27 +77,27 @@ public sealed partial class WallLeanSystem : EntitySystem
         });
     }
 
-    private bool CanLeanBase(EntityUid user, EntityUid wall, out TransformComponent userXform, out TransformComponent wallXform)
+    private bool CanLeanBase(Entity<TransformComponent?> user, Entity<TransformComponent?> wall, out TransformComponent userXform, out TransformComponent wallXform)
     {
-        userXform = Transform(user);
-        wallXform = Transform(wall);
+        userXform = Transform(user.Owner);
+        wallXform = Transform(wall.Owner);
         return wallXform.Anchored
                && userXform.GridUid != null
                && userXform.GridUid == wallXform.GridUid
                && userXform.ParentUid == userXform.GridUid
-               && !_standing.IsDown(user)
-               && !(TryComp<BuckleComponent>(user, out var buckle) && buckle.Buckled);
+               && !_standing.IsDown(user.Owner)
+               && !(_buckleQuery.TryComp(user.Owner, out var buckle) && buckle.Buckled);
     }
 
-    public bool CanLean(EntityUid user, EntityUid wall, out EntityCoordinates spot, out Vector2 worldDir)
+    public bool CanLean(Entity<TransformComponent?> user, Entity<TransformComponent?> wall, out EntityCoordinates spot, out Vector2 worldDir)
     {
         spot = default;
         worldDir = Vector2.Zero;
         if (!CanLeanBase(user, wall, out var userXform, out var wallXform)
-            || !TryComp<MapGridComponent>(wallXform.GridUid, out var grid))
+            || wallXform.GridUid is not { } gridUid
+            || !_gridQuery.TryComp(gridUid, out var grid))
             return false;
 
-        var gridUid = wallXform.GridUid.Value;
         var fromWall = userXform.LocalPosition - wallXform.LocalPosition;
         if (fromWall.Length() > MaxLeanReach)
             return false;
@@ -113,7 +117,7 @@ public sealed partial class WallLeanSystem : EntitySystem
 
         var towardWall = -(Vector2) cardinal;
         spot = _map.GridTileToLocal(gridUid, grid, spotTile).Offset(towardWall * WallHugDistance);
-        if (!_interaction.InRangeUnobstructed(user, spot, MaxLeanReach, CollisionGroup.MobMask))
+        if (!_interaction.InRangeUnobstructed(user.Owner, spot, MaxLeanReach, CollisionGroup.MobMask))
             return false;
 
         worldDir = _transform.GetWorldRotation(gridUid).RotateVec(towardWall);
@@ -126,24 +130,24 @@ public sealed partial class WallLeanSystem : EntitySystem
                && (wallXform.LocalPosition - userXform.LocalPosition).Length() <= MaxLeanDistance;
     }
 
-    public bool TryLean(EntityUid user, EntityUid wall)
+    public bool TryLean(Entity<TransformComponent?> user, Entity<TransformComponent?> wall)
     {
-        if (!CanLean(user, wall, out var spot, out var worldDir) || !_actionBlocker.CanMove(user))
+        if (!CanLean(user, wall, out var spot, out var worldDir) || !_actionBlocker.CanMove(user.Owner))
             return false;
 
-        if (!Transform(user).Coordinates.TryDistance(EntityManager, spot, out var distance) || distance > 0.02f)
-            _transform.SetCoordinates(user, spot);
+        if (!Transform(user.Owner).Coordinates.TryDistance(EntityManager, spot, out var distance) || distance > 0.02f)
+            _transform.SetCoordinates(user.Owner, spot);
 
-        var leaning = EnsureComp<WallLeaningComponent>(user);
-        leaning.Wall = wall;
-        Dirty(user, leaning);
+        var leaning = EnsureComp<WallLeaningComponent>(user.Owner);
+        leaning.Wall = wall.Owner;
+        Dirty(user.Owner, leaning);
 
-        _rotateToFace.TryFaceAngle(user, Angle.FromWorldVec(-worldDir));
+        _rotateToFace.TryFaceAngle(user.Owner, Angle.FromWorldVec(-worldDir));
 
         if (_net.IsServer)
         {
-            _chat.TrySendInGameICMessage(user,
-                Loc.GetString("wall-lean-emote", ("wall", wall)),
+            _chat.TrySendInGameICMessage(user.Owner,
+                Loc.GetString("wall-lean-emote", ("wall", Identity.Entity(wall.Owner, EntityManager))),
                 InGameICChatType.Emote,
                 ChatTransmitRange.Normal,
                 ignoreActionBlocker: true);
@@ -152,29 +156,29 @@ public sealed partial class WallLeanSystem : EntitySystem
         return true;
     }
 
-    public void StopLeaning(EntityUid user)
+    public void StopLeaning(Entity<WallLeaningComponent?> user)
     {
-        RemComp<WallLeaningComponent>(user);
+        RemComp<WallLeaningComponent>(user.Owner);
     }
 
     [SubscribeLocalEvent]
     private void OnMoveInput(Entity<WallLeaningComponent> ent, ref MoveInputEvent args)
     {
         if (args.HasDirectionalMovement)
-            StopLeaning(ent);
+            StopLeaning(ent.AsNullable());
     }
 
     [SubscribeLocalEvent]
     private void OnDowned(Entity<WallLeaningComponent> ent, ref DownedEvent args)
     {
-        StopLeaning(ent);
+        StopLeaning(ent.AsNullable());
     }
 
     [SubscribeLocalEvent]
     private void OnMobStateChanged(Entity<WallLeaningComponent> ent, ref MobStateChangedEvent args)
     {
         if (args.NewMobState != MobState.Alive)
-            StopLeaning(ent);
+            StopLeaning(ent.AsNullable());
     }
 
     public override void Update(float frameTime)

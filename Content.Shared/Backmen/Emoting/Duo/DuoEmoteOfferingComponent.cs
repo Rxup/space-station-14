@@ -1,10 +1,11 @@
 using Content.Shared.Alert;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Shared.Backmen.Emoting.Duo;
 
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class DuoEmoteOfferingComponent : Component
 {
     [DataField, AutoNetworkedField]
@@ -16,10 +17,10 @@ public sealed partial class DuoEmoteOfferingComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Item;
 
-    [DataField]
+    [DataField, AutoNetworkedField]
     public string? Choice;
 
-    [DataField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan ExpiresAt;
 
     [DataField]

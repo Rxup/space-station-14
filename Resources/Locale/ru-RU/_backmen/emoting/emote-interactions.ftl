@@ -10,6 +10,7 @@ duo-emote-group = Вместе
 duo-emote-too-far = Нужно быть ближе к {THE($target)}.
 duo-emote-cannot = Сейчас так нельзя.
 duo-emote-out-of-range = Вы отходите слишком далеко, и предложение сбрасывается.
+duo-emote-choice-use-interactions = Выберите вариант в меню взаимодействий.
 
 duo-emote-high-five-name = Пятюня
 duo-emote-high-five-accept-name = Дать пятюню {THE($target)}
@@ -62,8 +63,7 @@ duo-emote-offer-item-offer-popup = {CAPITALIZE(THE($target))} предлагае
 duo-emote-offer-item-accept = берёт {THE($item)} у {THE($target)}.
 duo-emote-offer-item-retract = убирает {THE($item)} обратно.
 
-interaction-Slap-name = Пощёчина
-interaction-Slap-description = Дать пощёчину.
-interaction-Slap-success-self-popup = Вы даёте {THE($target)} пощёчину!
-interaction-Slap-success-target-popup = {CAPITALIZE(THE($user))} даёт вам пощёчину!
-interaction-Slap-success-others-popup = {CAPITALIZE(THE($user))} даёт {THE($target)} пощёчину!
+interaction-slap-name = Пощёчина
+interaction-slap-description = Дать пощёчину.
+interaction-slap-success-self-popup = Вы даёте {THE($target)} пощёчину!
+interaction-slap-success-target-popup = {CAPITALIZE(THE($user))} даёт вам пощёчину!

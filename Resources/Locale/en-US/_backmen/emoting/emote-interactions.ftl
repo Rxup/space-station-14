@@ -6,6 +6,7 @@ duo-emote-group = Together
 duo-emote-too-far = You need to be closer to {THE($target)}.
 duo-emote-cannot = You can't do that right now.
 duo-emote-out-of-range = You drift too far away and drop the offer.
+duo-emote-choice-use-interactions = Use the interactions menu to choose an option.
 
 duo-emote-high-five-name = High-five
 duo-emote-high-five-accept-name = High-five {THE($target)}
@@ -51,11 +52,10 @@ duo-emote-rps-throw-rock = throws rock!
 duo-emote-rps-throw-paper = throws paper!
 duo-emote-rps-throw-scissors = throws scissors!
 
-interaction-Slap-name = Slap
-interaction-Slap-description = Slap them across the face.
-interaction-Slap-success-self-popup = You slap {THE($target)} across the face!
-interaction-Slap-success-target-popup = {CAPITALIZE(THE($user))} slaps you across the face!
-interaction-Slap-success-others-popup = {CAPITALIZE(THE($user))} slaps {THE($target)} across the face!
+interaction-slap-name = Slap
+interaction-slap-description = Slap them across the face.
+interaction-slap-success-self-popup = You slap {THE($target)} across the face!
+interaction-slap-success-target-popup = {CAPITALIZE(THE($user))} slaps you across the face!
 
 duo-emote-offer-item-name = Offer {THE($item)}
 duo-emote-offer-item-accept-name = Take {THE($item)} from {THE($target)}

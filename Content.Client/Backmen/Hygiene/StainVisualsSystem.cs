@@ -28,6 +28,8 @@ public sealed partial class StainVisualsSystem : EntitySystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
+    [Dependency] private EntityQuery<HumanoidProfileComponent> _humanoidQuery = default!;
 
     private const float MinIntensity = 0.008f;
     private const string ColorParameter = "stainColor";
@@ -110,11 +112,23 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
     private void OnShutdown(Entity<StainableComponent> ent, ref ComponentShutdown args)
     {
+        Release(ent.Owner);
+
         if (TerminatingOrDeleted(ent))
             return;
 
         RemoveLayers(ent);
         _item.VisualsChanged(ent);
+    }
+
+    private void Release(EntityUid uid)
+    {
+        if (!_stained.Remove(uid, out var stained))
+            return;
+
+        foreach (var instance in stained.Instances.Values)
+            instance.Dispose();
+        stained.Instances.Clear();
     }
 
     private void OnEquipmentVisualsUpdated(Entity<StainableComponent> ent, ref EquipmentVisualsUpdatedEvent args)
@@ -164,14 +178,14 @@ public sealed partial class StainVisualsSystem : EntitySystem
         }
 
         foreach (var uid in _staleStained)
-            _stained.Remove(uid);
+            Release(uid);
     }
 
     private void UpdateFacing()
     {
         foreach (var (uid, stained) in _stained)
         {
-            if (!TryComp<SpriteComponent>(uid, out var sprite) || !sprite.Visible)
+            if (!_spriteQuery.TryComp(uid, out var sprite) || !sprite.Visible)
                 continue;
 
             var facing = GetFacing((uid, sprite));
@@ -231,7 +245,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
     private void Refresh(Entity<StainableComponent> ent)
     {
-        if (TryComp<SpriteComponent>(ent, out var sprite))
+        if (_spriteQuery.TryComp(ent.Owner, out var sprite))
             SyncLayers((ent.Owner, ent.Comp, sprite));
 
         _item.VisualsChanged(ent);
@@ -284,7 +298,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
             return;
         }
 
-        if (HasComp<HumanoidProfileComponent>(ent))
+        if (_humanoidQuery.HasComp(ent.Owner))
             SyncSkin(ent);
         else
             SyncItem(ent);
@@ -402,7 +416,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
     private void RemoveLayers(Entity<StainableComponent> ent)
     {
-        if (!TryComp<SpriteComponent>(ent, out var sprite))
+        if (!_spriteQuery.TryComp(ent.Owner, out var sprite))
             return;
 
         var spriteEnt = (ent.Owner, sprite);
@@ -418,7 +432,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
         HashSet<string> keys,
         StainFit fit)
     {
-        if (!TryComp<SpriteComponent>(wearer, out var sprite))
+        if (!_spriteQuery.TryComp(wearer, out var sprite))
             return;
 
         foreach (var key in keys)
