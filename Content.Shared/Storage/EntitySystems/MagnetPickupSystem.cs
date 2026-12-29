@@ -1,5 +1,6 @@
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle.Components; // backmen: ore-bag-toggle
 using Content.Shared.Storage.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.Physics.Components;
@@ -21,6 +22,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
+    [Dependency] private EntityQuery<ItemToggleComponent> _toggleQuery = default!; // backmen: ore-bag-toggle
 
     private static readonly TimeSpan ScanDelay = TimeSpan.FromSeconds(1);
 
@@ -49,6 +51,11 @@ public sealed partial class MagnetPickupSystem : EntitySystem
 
             comp.NextScan += ScanDelay;
             Dirty(uid, comp);
+
+            // start-backmen: ore-bag-toggle
+            if (_toggleQuery.TryComp(uid, out var toggle) && !toggle.Activated)
+                continue;
+            // end-backmen: ore-bag-toggle
 
             var parentUid = xform.ParentUid;
 

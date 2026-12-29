@@ -1,0 +1,101 @@
+---
+description: EntitySystem style — Entity<> handlers, EntityQuery via DI, public API
+alwaysApply: true
+---
+
+# Entity systems
+
+New and touched gameplay code follows current Content style. Older `GetEntityQuery` / `(EntityUid, TComp, TEvent)` code can stay until that system is edited.
+
+## Handlers
+
+Use `Entity<TComp>` and `ref` events. Prefer `[SubscribeLocalEvent]` on the handler, or `SubscribeLocalEvent` in `Initialize`.
+
+```csharp
+// BAD
+private void OnUse(EntityUid uid, FooComponent comp, UseInHandEvent args) { }
+
+// GOOD
+[SubscribeLocalEvent]
+private void OnUse(Entity<FooComponent> ent, ref UseInHandEvent args) { }
+```
+
+## EntityQuery through DI
+
+Inject queries. Do not cache `GetEntityQuery<T>()` in `Initialize`. Prefer the injected query over `TryComp` / `HasComp` / `GetComponent` for that type.
+
+```csharp
+// BAD
+private EntityQuery<FooComponent> _fooQuery;
+public override void Initialize() => _fooQuery = GetEntityQuery<FooComponent>();
+if (TryComp<FooComponent>(uid, out var foo)) { }
+
+// GOOD
+[Dependency] private EntityQuery<FooComponent> _fooQuery = default!;
+if (_fooQuery.TryComp(uid, out var foo)) { }
+```
+
+Use `EntityQueryEnumerator<T>` to iterate all entities with a component. Do not scan the world with repeated `TryComp`.
+
+## Resolve
+
+`Resolve` fills a component reference only when it is null. If the caller already passed the component, it returns true and does not look it up again. Missing required components log an error unless `logMissing` is false.
+
+`EntitySystem` has `Resolve` for 1–4 components. `EntityQuery<T>` has the same helper for its own type:
+
+```csharp
+if (!Resolve(ent, ref ent.Comp))
+    return;
+
+if (!_fooQuery.Resolve(ent, ref ent.Comp, logMissing: false))
+    return;
+
+if (!_fooQuery.Resolve(uid, ref foo))
+    return;
+```
+
+Prefer `_fooQuery.Resolve` when that query is already injected. Use `logMissing: false` on optional lookups and `Try*` methods.
+
+## Public API
+
+Public methods that take an entity start with `Entity<>`, then other args.
+
+Use `Entity<T?>` when the caller may pass only a uid. Resolve first:
+
+```csharp
+public void SetActive(Entity<FooComponent?> ent, bool active)
+{
+    if (!Resolve(ent, ref ent.Comp))
+        return;
+}
+```
+
+Use `Entity<T>` when the component is already known. Pass it into a `T?` API with `.AsNullable()`:
+
+```csharp
+public void Tick(Entity<FooComponent> ent) { }
+
+SetActive(ent.AsNullable(), true);
+```
+
+Call other systems through `[Dependency]` fields. Do not `IoCManager.Resolve` inside an `EntitySystem`. Prefer system proxies (`Name(uid)`, `Transform(uid)`) over `EntityManager.GetComponent`.
+
+## Update and tick rate
+
+`EntitySystem.Update` runs inside the simulation tick. The game loop has a fixed tick-rate window (`IGameTiming.TickRate` / `TickPeriod`). Sleep, blocking waits, sync I/O, or other long work in `Update` eats that window, stalls later systems, and can drop the server tick rate (`Cannot keep up!`).
+
+Keep `Update` short. Prefer events, timers on components, and deferred work over polling or waiting in `Update`.
+
+## Deferred events
+
+`RaiseLocalEvent` runs handlers immediately. To run a broadcast event after the current work, use `QueueLocalEvent` (`QueueEvent` on the event bus). The event is not raised now; the bus processes the queue at the end of the tick, after every system `Update`.
+
+```csharp
+// BAD: heavy follow-up work in the middle of Update / a handler
+RaiseLocalEvent(new FooHappenedEvent(uid));
+
+// GOOD: defer until the current tick finishes its updates
+QueueLocalEvent(new FooHappenedEvent(uid));
+```
+
+`QueueLocalEvent` currently takes `EntityEventArgs`. Use it when the handler must not run in the middle of the current call stack. If the work must wait until the next simulation tick, schedule it for the next `Update` instead of blocking.

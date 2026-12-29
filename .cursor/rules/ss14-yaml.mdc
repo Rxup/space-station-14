@@ -1,0 +1,25 @@
+---
+description: SS14 YAML prototype layout and naming
+globs: **/*.{yml,yaml}
+alwaysApply: false
+---
+
+# YAML prototypes
+
+- One blank line between prototypes. No blank lines between components in one prototype.
+- Component list items are not indented under `components:`:
+
+```yaml
+components:
+- type: Sprite
+  state: icon
+```
+
+- Nested lists also use no extra indent (`tags:` then `- Wall`).
+- Prototype order: `type` > `abstract` > `parent` > `id` > `categories` > `name` > `suffix` > `description` > `components`.
+- IDs and component `type` names are `PascalCase`. Other YAML keys are `camelCase`.
+- `name` / `description` stay unquoted unless punctuation requires single quotes.
+- Abstract parents do not set textures.
+- Engine/general components go above specific gameplay components.
+- New folders usually follow a parent prototype; parent prototypes live in `base.yml` when that folder is organized that way.
+- Backmen edits in upstream YAML still need `# start-backmen` / `# end-backmen` or an end-of-line `# backmen:` marker.

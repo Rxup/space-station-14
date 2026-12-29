@@ -3,6 +3,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Administration.Logs;
+// start-backmen: hygiene
+using Content.Shared.Backmen.Laundry;
+// end-backmen: hygiene
 using Content.Shared.CCVar;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Database;
@@ -1208,6 +1211,14 @@ public abstract partial class SharedStorageSystem : EntitySystem
         }
 
         var toInsertCount = insertStack.Count;
+
+        // start-backmen: hygiene
+        // Stack merging bypasses ContainerSystem.Insert, so give listeners a chance to veto it.
+        var mergeAttempt = new StorageStackMergeAttemptEvent(insertEnt);
+        RaiseLocalEvent(uid, ref mergeAttempt, true);
+        if (mergeAttempt.Cancelled)
+            return false;
+        // end-backmen: hygiene
 
         // TODO: Remove OrderBy when this issue is fixed in RT https://github.com/space-wizards/RobustToolbox/issues/6241
         foreach (var ent in storageComp.Container.ContainedEntities.OrderBy(e => GetNetEntity(e)))

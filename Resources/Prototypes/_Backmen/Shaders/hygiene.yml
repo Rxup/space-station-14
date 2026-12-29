@@ -1,0 +1,6 @@
+- type: shader
+  id: Stain
+  kind: source
+  path: "/Textures/_Backmen/Shaders/stain.swsl"
+  params:
+    displacementSize: 127

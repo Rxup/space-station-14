@@ -8,6 +8,10 @@
     snap:
     - Window
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Glass
+  # end-backmen: impact-marks
   - type: Anchorable
     flags:
     - Anchorable
@@ -135,6 +139,10 @@
     snap:
     - Window
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+    debris: Glass
+  # end-backmen: impact-marks
   - type: WallMount
     arc: 360 # interact despite grilles
   - type: Tag

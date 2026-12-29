@@ -1,5 +1,8 @@
 using Content.Server.Fluids.Components;
 using Content.Server.Spreader;
+// start-backmen: hygiene
+using Content.Shared.Backmen.FootPrint;
+// end-backmen: hygiene
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -37,6 +40,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     [Dependency] private TurfSystem _turf = default!;
 
     [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
+    [Dependency] private EntityQuery<FootPrintComponent> _footPrintQuery = default!; // backmen: hygiene
     [Dependency] private EntityQuery<EvaporationSparkleComponent> _evaporationSparklesQuery = default!;
 
     /*
@@ -243,6 +247,12 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     // TODO: This can be predicted once https://github.com/space-wizards/RobustToolbox/pull/5849 is merged
     private void OnPuddleSlip(Entity<PuddleComponent> entity, ref SlipEvent args)
     {
+        // start-backmen: hygiene
+        // Footprints are only traces of liquid and should not transfer reagents on contact.
+        if (_footPrintQuery.HasComp(entity.Owner))
+            return;
+        // end-backmen: hygiene
+
         // Reactive entities have a chance to get a touch reaction from slipping on a puddle
         // (i.e. it is implied they fell face first onto it or something)
         if (!HasComp<ReactiveComponent>(args.Slipped) || HasComp<SlidingComponent>(args.Slipped))

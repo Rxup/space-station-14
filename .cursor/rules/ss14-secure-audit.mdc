@@ -1,0 +1,65 @@
+---
+description: Secure Audit — assume a modified cheat client; server authority and no leaked secrets
+alwaysApply: true
+---
+
+# Secure Audit
+
+Players can run a modified client. Hidden UI, missing VV, and "the vanilla client does not show this" are not security. During review and new code, run a **Secure Audit**: what can a cheat client read, send, or skip?
+
+The server is authoritative. Prediction may run the same shared code on the client, but the server must re-check every gameplay result.
+
+## Untrusted input
+
+Treat every client event, BUI message, verb, interaction id, `NetEntity`, coordinates, and choice as hostile.
+
+- Re-validate actor, target, range, access, hands, containers, cooldowns, and alive/conscious state on the server.
+- Do not trust client-only checks (`CanInteract` on the UI, disabled buttons, local popups).
+- `RaisePredictiveEvent` / network messages must be handled as if the client forged the payload.
+- Bound UI and alerts must not apply an action just because the client asked.
+
+```csharp
+// BAD: client says it accepted; server applies the hidden choice with no re-check
+TryAccept(user, offerer, msg.Choice);
+
+// GOOD: server rebuilds the legal interaction set and ignores unknown ids
+foreach (var interaction in GetInteractions(user, target))
+{
+    if (interaction.Id != msg.Id || interaction.Disabled)
+        continue;
+    interaction.Act?.Invoke();
+    return;
+}
+```
+
+## Networked secrets
+
+By default every client in PVS receives full `[AutoNetworkedField]` state. A cheat client can read that memory even when the HUD does not display it.
+
+- Network only what the client needs for prediction, UI, or visuals.
+- Hidden gameplay values stay off the wire until they are meant to be revealed: unrevealed choices, antag/role markers, implant/contraband details, exact solution contents when the player has no scanner, pending traps.
+- If the client never reads a field, it must not be `AutoNetworkedField`.
+- If only the owner needs the component, use `SendOnlyToOwner`. If only some sessions may see it, use `SessionSpecific` + `ComponentGetStateAttemptEvent`.
+- Do not put secrets on `Appearance` or in examine text that a cheat overlay can scrape.
+
+```csharp
+// BAD: offerer's RPS move is networked before the other player answers
+[DataField, AutoNetworkedField]
+public string? Choice;
+
+// GOOD: client menu does not need the pending move; keep it server-side
+[DataField]
+public string? Choice;
+```
+
+## Secure Audit checklist
+
+When adding or reviewing a feature, answer:
+
+1. What can a modified client read from networked components, PVS, and events?
+2. What can it send that the server currently trusts?
+3. Can it skip a delay, cost, range, consent, or hidden-information step?
+4. Does prediction or a shared system leak a secret the player should not know yet?
+5. After the action, does the server still own the outcome if the client lied?
+
+If any answer is unsafe, fix the authority or networking. Do not rely on the official client behaving honestly.

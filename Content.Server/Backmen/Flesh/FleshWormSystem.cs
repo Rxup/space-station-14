@@ -211,6 +211,11 @@ public sealed partial class FleshWormSystem : SharedFleshWormSystem
 
     private void ApplyPounceEffects(EntityUid worm, EntityUid target, FleshWormComponent component)
     {
+        // start-backmen: headcrab-pounce-damage
+        // A fresh latch must not inherit a nearly elapsed chew timer and deal a second hit immediately.
+        component.Accumulator = 0f;
+        // end-backmen: headcrab-pounce-damage
+
         _popup.PopupEntity(Loc.GetString("flesh-pudge-throw-worm-hit-user", ("worm", worm)),
             target, target, PopupType.LargeCaution);
 

@@ -1,0 +1,25 @@
+---
+description: SS14 C# quality — layout, sealed types, time, localization, no magic values
+alwaysApply: true
+---
+
+# C# quality
+
+Follow https://docs.spacestation14.com/en/general-development/codebase-info/conventions.html for anything not listed here. New code follows current conventions even if nearby older files do not.
+
+- File-scoped namespace matching the folder path.
+- Usings, then namespace, then fields/auto-properties, then methods.
+- Classes are `sealed`, `abstract`, `static`, or `[Virtual]`.
+- No magic strings or numbers. Shared values are `const` / `static readonly`. Configurable values are CVars.
+- Player-facing text is localized. Loc IDs are `kebab-case`. Never show `Enum.ToString()` to players.
+- Static durations are `TimeSpan`. Simulation time is `IGameTiming.CurTime`, not accumulated `frameTime` and not `RealTime`.
+- Prefer events over `Update()` when the work is not truly per-tick.
+- Game logic does not live in components.
+- No extension methods on `EntityUid`, components, or entity systems for new simulation APIs.
+- XML docs on public methods and `[DataField]`s.
+- Comments explain why, not a restatement of the next line.
+- Do not copy-paste a second implementation; extract a shared method or system API.
+
+When editing a file outside Backmen-owned trees, keep the Backmen marker rules in `backmen-markers.mdc`.
+
+Reviews and new gameplay code include a Secure Audit against a modified cheat client; see `ss14-secure-audit.mdc`.

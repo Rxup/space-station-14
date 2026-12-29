@@ -1,0 +1,31 @@
+---
+description: Prototype IDs must use ProtoId/EntProtoId so validation can catch bad IDs
+alwaysApply: true
+---
+
+# Prototype IDs
+
+If C# needs a prototype ID, store it in `ProtoId<T>` or `EntProtoId`. Validation tooling checks those fields. Raw string literals are not validated.
+
+```csharp
+// BAD
+Spawn("MobHuman", coords);
+var blood = new Solution("Blood", 10f);
+ProtoMan.Index<DamageTypePrototype>("Blunt");
+if (MetaData(uid).EntityPrototype?.ID == "WashingMachineBroken") { }
+
+// GOOD
+private static readonly EntProtoId MobHuman = "MobHuman";
+private static readonly ProtoId<ReagentPrototype> BloodReagent = "Blood";
+private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
+
+Spawn(MobHuman, coords);
+var blood = new Solution(BloodReagent, 10f);
+ProtoMan.Index(Blunt);
+```
+
+This applies to production code **and** integration tests (`SpawnAtPosition`, `Solution`, `Index`, `HasIndex`, emote IDs, loadout IDs).
+
+Do not branch on a prototype ID when a component or flag can answer the question. Broken / active / special state belongs on a component (`IsBroken`, dedicated marker component), not on `MetaData.EntityPrototype.ID`.
+
+`[DataField]` prototype references also use `ProtoId<T>` / `EntProtoId`, including lists.

@@ -4,6 +4,9 @@
   name: girder
   description: A large structural assembly made out of metal; It requires a layer of metal before it can be considered a wall.
   components:
+  # start-backmen: impact-marks
+  - type: ImpactDebris
+  # end-backmen: impact-marks
   - type: Transform
     anchored: true
     noRot: false

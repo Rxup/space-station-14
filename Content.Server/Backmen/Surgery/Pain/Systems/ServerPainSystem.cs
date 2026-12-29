@@ -27,6 +27,7 @@ using Content.Shared.Standing;
 using JetBrains.Annotations;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 
 namespace Content.Server.Backmen.Surgery.Pain.Systems;
@@ -805,7 +806,10 @@ public sealed partial class ServerPainSystem : PainSystem
     public override Entity<AudioComponent>? PlayPainSound(EntityUid body, SoundSpecifier specifier, AudioParams? audioParams = null)
     {
         var playPainSoundEv = new PlayPainSoundEvent(specifier, GetNetEntity(body), audioParams);
-        RaiseNetworkEvent(playPainSoundEv);
+        // start-backmen: pain-sound-pvs
+        if (Exists(body))
+            RaiseNetworkEvent(playPainSoundEv, Filter.Pvs(body, entityManager: EntityManager));
+        // end-backmen: pain-sound-pvs
 
         return null; // Don't return the sound
     }
@@ -832,7 +836,10 @@ public sealed partial class ServerPainSystem : PainSystem
             specifier,
             TryGetNetEntity(body, out var ne) ? ne.Value : null,
             audioParams);
-        RaiseNetworkEvent(playPainSoundEv);
+        // start-backmen: pain-sound-pvs
+        if (Exists(body))
+            RaiseNetworkEvent(playPainSoundEv, Filter.Pvs(body, entityManager: EntityManager));
+        // end-backmen: pain-sound-pvs
 
         return null; // Don't return the sound
     }

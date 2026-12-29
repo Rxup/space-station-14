@@ -81,7 +81,9 @@
     - HoPGear
     - CentComCorvax
     - CaptainGear
-    - HoSGear
+    # start-backmen: head-self-defence-loadout
+    - HoSCorpseGear
+    # end-backmen: head-self-defence-loadout
     - ResearchDirectorGear
     - CMOGear
     - ChiefEngineerGear
