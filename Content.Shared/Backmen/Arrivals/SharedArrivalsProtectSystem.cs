@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Tag;
 using Content.Shared.Tiles;
 using Content.Shared.Tools.Components;
@@ -56,6 +57,10 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
         if (_tag.HasTag(msg.Target.Value, ArrivalsProtectExempt))
             return;
 
+        // Mobs stay repairable and otherwise tool-interactable on a protected grid.
+        if (HasComp<MobStateComponent>(msg.Target.Value))
+            return;
+
         var pos = Transform(msg.Target!.Value);
         var grid = _transform.GetGrid((msg.Target.Value, pos));
 
@@ -83,10 +88,15 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
             return false;
 
         var grids = new List<Entity<MapGridComponent>>();
+        // The box only finds overlapping grids whose fixtures are slightly inset.
+        // Protection still requires a real tile under the click, so a neighbor tile stays free.
         _map.FindGridsIntersecting(mapCoords.MapId, Box2.CenteredAround(mapCoords.Position, new Vector2(0.2f, 0.2f)), ref grids);
         foreach (var other in grids)
         {
-            if (IsGridProtected(other.Owner))
+            if (!IsGridProtected(other.Owner))
+                continue;
+
+            if (_map.TryGetTileRef(other.Owner, other.Comp, mapCoords.Position, out var tile) && !tile.Tile.IsEmpty)
                 return true;
         }
 
