@@ -1,5 +1,8 @@
 ﻿using Content.Server._Lavaland.Procedural.Components;
 using Content.Server.Fluids.EntitySystems;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
+using Content.Shared._Lavaland.Procedural.Components;
 using Content.Server.GridPreloader;
 using Content.Shared._Lavaland.Shelter;
 using Content.Shared.Chemistry.Components;
@@ -18,6 +21,7 @@ public sealed partial class ShelterCapsuleSystem : SharedShelterCapsuleSystem
     [Dependency] private SmokeSystem _smoke = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private IPrototypeManager _protoMan = default!;
+    [Dependency] private ShuttleSystem _shuttle = default!;
 
     public override void Initialize()
     {
@@ -88,5 +92,14 @@ public sealed partial class ShelterCapsuleSystem : SharedShelterCapsuleSystem
             coords,
             Angle.Zero);
         EnsureComp<LavalandMemberComponent>(shelter);
+
+        // start-backmen: lavaland-no-shuttle
+        var shelterMap = Transform(shelter).MapUid;
+        if (shelterMap != null && HasComp<LavalandMapComponent>(shelterMap.Value))
+        {
+            RemComp<ShuttleComponent>(shelter);
+            _shuttle.Disable(shelter);
+        }
+        // end-backmen: lavaland-no-shuttle
     }
 }

@@ -6,10 +6,12 @@ using Content.Shared._Lavaland.Procedural.Prototypes;
 using Content.Shared.Light.Components;
 using Content.Shared.Light.EntitySystems;
 using Content.Shared.Maps;
+using Content.Shared.Parallax.Biomes;
 using Robust.Server.Physics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
+using Robust.Shared.Utility;
 
 namespace Content.Server._Lavaland.Procedural.Systems;
 
@@ -103,6 +105,17 @@ public sealed partial class LavalandPlanetSystem
         _metaData.SetEntityName(spawned.Value, Loc.GetString(ruin.Name));
         _transform.SetParent(spawned.Value, spawnedXForm, lavaland);
         _transform.SetCoordinates(spawned.Value, new EntityCoordinates(lavaland, spawnedXForm.Coordinates.Position.Rounded()));
+
+        // start-backmen: uriil-arena-grid
+        // Separate grid ruins sit on top of the planet. Clear reserved planet tiles under
+        // the ruin so players cannot build on the planet grid beneath a protected arena.
+        if (ruin.IsGrid &&
+            TryComp<MapGridComponent>(lavaland.Owner, out var planetGrid) &&
+            TryComp<MapGridComponent>(spawned.Value, out var separateRuinGrid))
+        {
+            ClearPlanetTilesUnderGrid(lavaland.Owner, planetGrid, spawned.Value, separateRuinGrid);
+        }
+        // end-backmen: uriil-arena-grid
 
         // Merge fixtures from lavaland grid to spawned ruin grid
         if (HasComp<MapGridComponent>(lavaland.Owner) && !ruin.IsGrid)
@@ -201,4 +214,30 @@ public sealed partial class LavalandPlanetSystem
         coords.Remove(coord);
         return true;
     }
+
+    // start-backmen: uriil-arena-grid
+    private void ClearPlanetTilesUnderGrid(
+        EntityUid planetUid,
+        MapGridComponent planetGrid,
+        EntityUid ruinUid,
+        MapGridComponent ruinGrid)
+    {
+        if (!TryComp<BiomeComponent>(planetUid, out var biome))
+            return;
+
+        var enumerator = _map.GetAllTilesEnumerator(ruinUid, ruinGrid);
+        while (enumerator.MoveNext(out var tileRef))
+        {
+            if (tileRef.Value.Tile.IsEmpty)
+                continue;
+
+            var worldPos = _map.GridTileToWorldPos(ruinUid, ruinGrid, tileRef.Value.GridIndices);
+            var planetIndices = _map.WorldToTile(planetUid, planetGrid, worldPos);
+            var chunkOrigin = SharedMapSystem.GetChunkIndices(planetIndices, SharedBiomeSystem.ChunkSize) * SharedBiomeSystem.ChunkSize;
+            var modified = biome.ModifiedTiles.GetOrNew(chunkOrigin);
+            modified.Add(planetIndices);
+            _map.SetTile(planetUid, planetGrid, planetIndices, Tile.Empty);
+        }
+    }
+    // end-backmen: uriil-arena-grid
 }

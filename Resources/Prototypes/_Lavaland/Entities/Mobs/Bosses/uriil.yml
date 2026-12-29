@@ -95,6 +95,7 @@
   - type: Tag
     tags:
     - HideContextMenu
+    - ArrivalsProtectExempt # backmen: uriil-arena-grid
 
 - type: entity
   parent: BaseWall
@@ -105,6 +106,7 @@
     tags:
       - Wall
       - IgnoreMelee
+      - ArrivalsProtectExempt # backmen: uriil-arena-grid
   - type: Sprite
     sprite: Structures/Walls/cult.rsi
   - type: Icon

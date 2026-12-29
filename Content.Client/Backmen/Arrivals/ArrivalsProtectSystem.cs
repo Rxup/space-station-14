@@ -2,7 +2,7 @@
 
 namespace Content.Client.Backmen.Arrivals;
 
-public sealed class ArrivalsProtectSystem : SharedArrivalsProtectSystem
+public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
 {
     
 }

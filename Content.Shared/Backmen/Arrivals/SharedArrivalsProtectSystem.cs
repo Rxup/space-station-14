@@ -1,10 +1,23 @@
-﻿using Content.Shared.Tools.Components;
+﻿using System.Numerics;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Tag;
+using Content.Shared.Tiles;
+using Content.Shared.Tools.Components;
 using Content.Shared.Wires;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Arrivals;
 
-public abstract class SharedArrivalsProtectSystem : EntitySystem
+public abstract partial class SharedArrivalsProtectSystem : EntitySystem
 {
+    [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tag = default!;
+
+    private static readonly ProtoId<TagPrototype> ArrivalsProtectExempt = "ArrivalsProtectExempt";
+
     protected EntityQuery<ArrivalsProtectGridComponent> ArrivalsProtectGridQuery;
     public override void Initialize()
     {
@@ -40,14 +53,60 @@ public abstract class SharedArrivalsProtectSystem : EntitySystem
             return;
         }
 
+        // Exempt structures, such as the arena altar, stay usable and breakable.
+        if (_tag.HasTag(msg.Target.Value, ArrivalsProtectExempt))
+            return;
+
+        // Mobs stay repairable and otherwise tool-interactable on a protected grid.
+        if (HasComp<MobStateComponent>(msg.Target.Value))
+            return;
 
         var pos = Transform(msg.Target!.Value);
+        var grid = _transform.GetGrid((msg.Target.Value, pos));
 
-        if (pos.GridUid == null || !ArrivalsProtectGridQuery.HasComp(pos.GridUid))
-        {
+        if (grid == null)
             return;
+
+        if (ArrivalsProtectGridQuery.HasComp(grid) || IsLocationProtected(pos.Coordinates))
+        {
+            msg.Cancelled = true;
+        }
+    }
+
+    /// <summary>
+    /// True when the coordinates are on a hard- or light-protected grid, including a protected
+    /// grid overlapping the same map position.
+    /// </summary>
+    public bool IsLocationProtected(EntityCoordinates coords)
+    {
+        var grid = _transform.GetGrid(coords);
+        if (IsGridProtected(grid))
+            return true;
+
+        var mapCoords = _transform.ToMapCoordinates(coords);
+        if (mapCoords.MapId == MapId.Nullspace)
+            return false;
+
+        var grids = new List<Entity<MapGridComponent>>();
+        // The box only finds overlapping grids whose fixtures are slightly inset.
+        // Protection still requires a real tile under the click, so a neighbor tile stays free.
+        _map.FindGridsIntersecting(mapCoords.MapId, Box2.CenteredAround(mapCoords.Position, new Vector2(0.2f, 0.2f)), ref grids);
+        foreach (var other in grids)
+        {
+            if (!IsGridProtected(other.Owner))
+                continue;
+
+            if (_map.TryGetTileRef(other.Owner, other.Comp, mapCoords.Position, out var tile) && !tile.Tile.IsEmpty)
+                return true;
         }
 
-        msg.Cancelled = true;
+        return false;
     }
+
+    public bool IsGridProtected(EntityUid? grid)
+    {
+        return grid != null &&
+               (HasComp<ArrivalsProtectGridComponent>(grid.Value) || HasComp<ProtectedGridComponent>(grid.Value));
+    }
+
 }

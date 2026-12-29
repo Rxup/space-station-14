@@ -60,18 +60,19 @@ entities:
       bodyStatus: InAir
       angularDamping: 0.05
       linearDamping: 0.05
-      fixedRotation: False
-      bodyType: Dynamic
+      fixedRotation: True
+      bodyType: Static
     - type: Fixtures
       fixtures: {}
     - type: OccluderTree
     - type: SpreaderGrid
-    - type: Shuttle
-      dampingModifier: 0.25
     - type: GridPathfinding
     - type: Gravity
       gravityShakeSound: !type:SoundPathSpecifier
         path: /Audio/Effects/alert.ogg
+    - type: ArrivalsProtectGrid
+    - type: ProtectedGrid
+      baseIndices: {}
     - type: DecalGrid
       chunkCollection:
         version: 2
@@ -564,6 +565,10 @@ entities:
     - type: Transform
       pos: 0.5,0.5
       parent: 1
+    - type: Tag
+      tags:
+      - Structure
+      - ArrivalsProtectExempt
 - proto: IndestructibleFrostyTintedWindow
   entities:
   - uid: 92

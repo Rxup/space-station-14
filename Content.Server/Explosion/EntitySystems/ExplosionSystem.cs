@@ -110,6 +110,10 @@ public sealed partial class ExplosionSystem : SharedExplosionSystem
 
         // handled in ExplosionSystemAirtight.cs
         SubscribeLocalEvent<AirtightComponent, DamageChangedEvent>(OnAirtightDamaged);
+        // start-backmen: explosion-wall-tolerance
+        SubscribeLocalEvent<Content.Shared.Damage.Components.GodmodeComponent, ComponentStartup>(OnGodmodeAirtightStartup);
+        SubscribeLocalEvent<Content.Shared.Damage.Components.GodmodeComponent, ComponentShutdown>(OnGodmodeAirtightShutdown);
+        // end-backmen: explosion-wall-tolerance
         SubscribeCvars();
         InitAirtightMap();
         InitVisuals();
