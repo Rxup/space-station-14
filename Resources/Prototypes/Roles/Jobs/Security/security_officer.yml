@@ -43,6 +43,17 @@
     # The magazine comes from the selected sidearm loadout.
     # end-backmen: security-loadout-sidearm
 
+- type: startingGear
+  id: SecurityOfficerCorpseGear
+  equipment:
+    eyes: ClothingEyesGlassesSecurity
+    ears: ClothingHeadsetSecurity
+    pocket1: WeaponPistolMk58
+  storage:
+    back:
+    - Flash
+    - MagazinePistol9x17 # backmen: ammo-calibers
+
 - type: chameleonOutfit
   id: SecurityOfficerChameleonOutfit
   job: SecurityOfficer
