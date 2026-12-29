@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.FootPrint;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
@@ -17,6 +18,7 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedSolutionContainerSystem _solutionContainerSystem = default!;
     [Dependency] private IConfigurationManager _configuration = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
     private EntityQuery<AppearanceComponent> _appearanceQuery;
     private EntityQuery<PuddleComponent> _puddleQuery;
     private EntityQuery<FootPrintsComponent> _footPrintsQuery;
@@ -68,9 +70,6 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
         if (totalSolutionQuantity <= 0f || waterQuantity / (totalSolutionQuantity / 100f) > comp.OffPercent)
             return;
 
-        tripper.ReagentToTransfer =
-            solutions.Contents.Aggregate((l, r) => l.Quantity > r.Quantity ? l : r).Reagent.Prototype;
-
         if (_appearance.TryGetData(uid, PuddleVisuals.SolutionColor, out var color, appearance) &&
             _appearance.TryGetData(uid, PuddleVisuals.CurrentVolume, out var volumeRatio, appearance))
         {
@@ -80,12 +79,24 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
         if (puddle.Solution is not { } solution)
             return;
 
-        _solutionContainerSystem.RemoveEachReagent(solution, 1);
+        var extracted = _solutionContainerSystem.SplitSolution(solution, FixedPoint2.New(1));
+        if (extracted.Volume <= FixedPoint2.Zero)
+            return;
+
+        tripper.ReagentToTransfer ??= new Solution();
+        tripper.ReagentToTransfer.AddSolution(extracted, _prototypeManager);
     }
 
     private void AddColor(Color col, float quantity, FootPrintsComponent comp)
     {
-        comp.PrintsColor = comp.ColorQuantity == 0f ? col : Color.InterpolateBetween(comp.PrintsColor, col, 0.2f);
+        if (comp.ColorQuantity <= 0f || comp.PrintsColor.A < comp.MinVisibleAlpha)
+        {
+            comp.PrintsColor = col;
+            comp.ColorQuantity = quantity;
+            return;
+        }
+
+        comp.PrintsColor = Color.InterpolateBetween(comp.PrintsColor, col, 0.2f);
         comp.ColorQuantity += quantity;
     }
 }
