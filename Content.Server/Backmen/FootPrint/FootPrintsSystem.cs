@@ -121,6 +121,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
             if (comp.PrintsColor.A > 0f)
                 comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
             comp.ColorQuantity = 0f;
+            comp.ReagentToTransfer = null;
 
             return;
         }
@@ -198,6 +199,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
         {
             comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
             comp.ColorQuantity = 0f;
+            comp.ReagentToTransfer = null;
         }
         else
         {
