@@ -410,10 +410,12 @@
     - Hand
     modifiers:
       coefficients:
-        Heat: 0.4
-        Blunt: 0.6
-        Slash: 0.6
-        Piercing: 0.7
+        # start-backmen: armor-rebalance
+        Heat: 0.9
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        # end-backmen: armor-rebalance
 
 - type: entity
   # Intentionally named after regular gloves, they're meant to be sneaky.

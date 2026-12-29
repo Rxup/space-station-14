@@ -21,6 +21,9 @@ public sealed partial class HideLayerClothingComponent : Component
     /// <summary>
     /// A map of the appearance layer(s) to hide, and the equipment slot that should hide them.
     /// </summary>
+    // start-backmen: hide-head-layers
+    [AlwaysPushInheritance]
+    // end-backmen: hide-head-layers
     [DataField]
     public Dictionary<HumanoidVisualLayers, SlotFlags> Layers = new();
 

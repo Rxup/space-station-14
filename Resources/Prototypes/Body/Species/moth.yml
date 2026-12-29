@@ -149,6 +149,9 @@
   id: MobMoth
   name: Urist McFluff
   components:
+  # start-backmen: footprints
+  - type: FootPrints
+  # end-backmen: footprints
   - type: LanguageSpeaker
     currentLanguage: TauCetiBasic
   - type: LanguageKnowledge

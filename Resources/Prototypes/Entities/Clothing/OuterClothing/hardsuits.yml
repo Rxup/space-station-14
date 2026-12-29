@@ -75,7 +75,9 @@
         Piercing: 0.9
         ArmorPiercing: 0.9
         Shock: 0.6
-        Heat: 0.8
+        # start-backmen: armor-rebalance
+        Heat: 0.6
+        # end-backmen: armor-rebalance
         Radiation: 0.5
   - type: ClothingSpeedModifier
     walkModifier: 0.7
@@ -458,7 +460,9 @@
       coefficients:
         Blunt: 0.4
         Slash: 0.5
-        Piercing: 0.6
+        # start-backmen: armor-rebalance
+        Piercing: 0.5
+        # end-backmen: armor-rebalance
         ArmorPiercing: 0.6
         Heat: 0.8
         Caustic: 0.7
@@ -485,13 +489,17 @@
     lowPressureMultiplier: 1000
   - type: ExplosionResistance
     damageCoefficient: 0.5
+  # start-backmen: armor-rebalance
   - type: StaminaResistance
-    damageCoefficient: 0.8
+    damageCoefficient: 0.95
+  # end-backmen: armor-rebalance
   - type: Armor
     traumaDeductions:
       Dismemberment: 0.24
-      OrganDamage: 0.36
-      BoneDamage: 0.36
+      # start-backmen: armor-rebalance
+      OrganDamage: 0.12
+      BoneDamage: 0.12
+      # end-backmen: armor-rebalance
       VeinsDamage: 0
       NerveDamage: 0
     coverage:
@@ -503,9 +511,11 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.8
-        Slash: 0.8
-        Piercing: 0.6
+        # start-backmen: armor-rebalance
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        # end-backmen: armor-rebalance
         ArmorPiercing: 0.6
         Heat: 0.5
         Radiation: 0.5
@@ -550,12 +560,14 @@
       NerveDamage: 0.22
     modifiers:
       coefficients:
-        Blunt: 0.8
-        Slash: 0.8
-        Piercing: 0.8
-        ArmorPiercing: 0.8
+        # start-backmen: armor-rebalance
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        ArmorPiercing: 0.9
         Shock: 0.2
-        Heat: 0.4
+        Heat: 0.3
+        # end-backmen: armor-rebalance
         Radiation: 0.1
         Caustic: 0.7
   - type: ClothingSpeedModifier
@@ -602,6 +614,12 @@
     - Foot
     modifiers:
       coefficients:
+        # start-backmen: armor-rebalance
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        ArmorPiercing: 0.9
+        # end-backmen: armor-rebalance
         Caustic: 0.1
   - type: ZombificationResistance
     zombificationResistanceCoefficient: 0.4
@@ -782,8 +800,11 @@
     lowPressureMultiplier: 1000
   - type: ExplosionResistance
     damageCoefficient: 0.5
-  - type: StaminaResistance # do not add these to other equipment or mobs, we don't want to microbalance these everywhere
-    damageCoefficient: 0.3
+  # start-backmen: armor-rebalance
+  # do not add these to other equipment or mobs, we don't want to microbalance these everywhere
+  - type: StaminaResistance
+    damageCoefficient: 0.2
+  # end-backmen: armor-rebalance
   - type: Armor
     traumaDeductions:
       Dismemberment: 0.24
@@ -800,13 +821,15 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.5
-        Slash: 0.5
-        Piercing: 0.5
-        ArmorPiercing: 0.5
-        Heat: 0.5
-        Radiation: 0.5
-        Caustic: 0.5
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
+        # end-backmen: nukeops-armor-nerf
   - type: ClothingSpeedModifier
     walkModifier: 0.9
     sprintModifier: 0.9
@@ -834,6 +857,33 @@
     sprite: Clothing/OuterClothing/Hardsuits/syndiemedic.rsi
   - type: Clothing
     sprite: Clothing/OuterClothing/Hardsuits/syndiemedic.rsi
+  # start-backmen: armor-rebalance
+  - type: StaminaResistance
+    damageCoefficient: 1
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        ArmorPiercing: 0.7
+        Heat: 0.7
+        Radiation: 0.7
+        Caustic: 0.7
+  # end-backmen: armor-rebalance
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitSyndieMedic
   - type: Tag
@@ -880,13 +930,15 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.6
-        Slash: 0.6
-        Piercing: 0.6
-        ArmorPiercing: 0.6
-        Heat: 0.2
-        Radiation: 0.01
-        Caustic: 0.5
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.7
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
+        # end-backmen: nukeops-armor-nerf
   - type: Item
     size: Huge
   - type: ClothingSpeedModifier
@@ -935,9 +987,12 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.3
-        Slash: 0.3
-        Piercing: 0.3
+        # start-backmen: armor-rebalance
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.5
+        ArmorPiercing: 0.5
+        # end-backmen: armor-rebalance
         Heat: 0.5
         Radiation: 0.5
         Caustic: 0.5
@@ -971,7 +1026,10 @@
     lowPressureMultiplier: 1000
   - type: ExplosionResistance
     damageCoefficient: 0
-  # - type: StaminaResistance # Should not have stamina resistance, this is purely so people know it was not forgotten.
+  # start-backmen: nukeops-stamina-resistance
+  - type: StaminaResistance
+    damageCoefficient: 0.1
+  # end-backmen: nukeops-stamina-resistance
   - type: Armor
     coverage:
     - Chest
@@ -988,13 +1046,15 @@
       NerveDamage: 1
     modifiers:
       coefficients:
-        Blunt: 0.2
-        Slash: 0.2
-        Piercing: 0.2
-        ArmorPiercing: 0.35
-        Heat: 0.2
-        Radiation: 0.1
-        Caustic: 0.1
+        # start-backmen: nukeops-armor-nerf
+        Blunt: 0.28
+        Slash: 0.28
+        Piercing: 0.28
+        ArmorPiercing: 0.567
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.472
+        # end-backmen: nukeops-armor-nerf
 
   - type: ClothingSpeedModifier
     walkModifier: 0.65
@@ -1199,6 +1259,31 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertleader.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTLeader
+  # start-backmen: armor-rebalance
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.3
+        Slash: 0.3
+        Piercing: 0.3
+        ArmorPiercing: 0.3
+        Heat: 0.5
+        Radiation: 0.5
+        Caustic: 0.5
+  # end-backmen: armor-rebalance
 
 #ERT Chaplain Hardsuit
 - type: entity
@@ -1213,6 +1298,10 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertchaplain.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTChaplain
+  # start-backmen: armor-rebalance
+  - type: StaminaResistance
+    damageCoefficient: 0.3
+  # end-backmen: armor-rebalance
 
 #ERT Engineer Hardsuit
 - type: entity
@@ -1228,6 +1317,31 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertengineer.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTEngineer
+  # start-backmen: armor-rebalance
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
+  # end-backmen: armor-rebalance
   - type: FireProtection
     reduction: 0.8
 
@@ -1244,6 +1358,33 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertmedical.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTMedical
+  # start-backmen: armor-rebalance
+  - type: StaminaResistance
+    damageCoefficient: 0.3
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
+  # end-backmen: armor-rebalance
 
 #ERT Security Hardsuit
 - type: entity
@@ -1258,6 +1399,10 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertsecurity.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTSecurity
+  # start-backmen: armor-rebalance
+  - type: StaminaResistance
+    damageCoefficient: 0.3
+  # end-backmen: armor-rebalance
   - type: Tag
     tags:
     - Hardsuit
@@ -1276,6 +1421,31 @@
     sprite: Clothing/OuterClothing/Hardsuits/ERTSuits/ertjanitor.rsi
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetHardsuitERTJanitor
+  # start-backmen: armor-rebalance
+  - type: Armor
+    traumaDeductions:
+      Dismemberment: 0.24
+      OrganDamage: 0.36
+      BoneDamage: 0.36
+      VeinsDamage: 0
+      NerveDamage: 0
+    coverage:
+    - Chest
+    - Groin
+    - Arm
+    - Hand
+    - Leg
+    - Foot
+    modifiers:
+      coefficients:
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
+  # end-backmen: armor-rebalance
 
 #Deathsquad
 - type: entity
@@ -1369,9 +1539,11 @@
     - Foot
     modifiers:
       coefficients:
-        Blunt: 0.4
-        Slash: 0.4
-        Piercing: 0.5
+        # start-backmen: armor-rebalance
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        # end-backmen: armor-rebalance
         Heat: 0.05
         Cold: 0.05
         Shock: 0.05

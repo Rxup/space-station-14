@@ -6,8 +6,8 @@ using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Backmen.FootPrint;
-using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.FixedPoint;
 using Content.Shared.Gravity;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Standing;
@@ -120,6 +120,8 @@ public sealed partial class FootPrintsSystem : EntitySystem
         {
             if (comp.PrintsColor.A > 0f)
                 comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
+            comp.ColorQuantity = 0f;
+            comp.ReagentToTransfer = null;
 
             return;
         }
@@ -193,21 +195,38 @@ public sealed partial class FootPrintsSystem : EntitySystem
             : transform.LocalRotation + Angle.FromDegrees(180f);
 
         var newAlpha = ReduceAlpha(comp.PrintsColor.A, comp.ColorReduceAlpha);
-        comp.PrintsColor = newAlpha < comp.MinVisibleAlpha
-            ? comp.PrintsColor.WithAlpha(0f)
-            : comp.PrintsColor.WithAlpha(newAlpha);
+        var dried = newAlpha < comp.MinVisibleAlpha;
+        if (dried)
+        {
+            comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
+            comp.ColorQuantity = 0f;
+        }
+        else
+        {
+            comp.PrintsColor = comp.PrintsColor.WithAlpha(newAlpha);
+        }
         comp.StepPos = transform.LocalPosition;
 
-        if (!TryComp<SolutionManagerComponent>(entity, out _)
-            || !_solutionSystem.ResolveSolution(entity,
+        if (comp.ReagentToTransfer is { } reagentStock
+            && reagentStock.Volume > FixedPoint2.Zero
+            && _solutionSystem.ResolveSolution(entity,
                 footPrintComponent.SolutionName,
                 ref footPrintComponent.Solution,
                 out var solution)
-            || string.IsNullOrWhiteSpace(comp.ReagentToTransfer) || solution.Volume >= 1
-            || footPrintComponent.Solution is not { } solutionUid)
-            return;
+            && solution.Volume < FixedPoint2.New(1)
+            && footPrintComponent.Solution is { } solutionUid)
+        {
+            var amount = FixedPoint2.Min(reagentStock.Volume, FixedPoint2.New(1) - solution.Volume);
+            if (amount > FixedPoint2.Zero)
+            {
+                _solutionSystem.TryAddSolution(solutionUid, reagentStock.SplitSolution(amount));
+                if (reagentStock.Volume <= FixedPoint2.Zero)
+                    comp.ReagentToTransfer = null;
+            }
+        }
 
-        _solutionSystem.TryAddReagent(solutionUid, comp.ReagentToTransfer, 1, out _);
+        if (dried)
+            comp.ReagentToTransfer = null;
     }
 
     private EntityCoordinates CalcCoords(EntityUid uid,

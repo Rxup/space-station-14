@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.Chemistry.Components;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -64,8 +65,7 @@ public sealed partial class FootPrintsComponent : Component
     [ViewVariables(VVAccess.ReadWrite), DataField]
     public float MinVisibleAlpha = 0.2f;
 
-    [ViewVariables(VVAccess.ReadWrite), DataField]
-    public string? ReagentToTransfer;
+    [ViewVariables(VVAccess.ReadWrite)]
+    public Solution? ReagentToTransfer;
 }
-
 

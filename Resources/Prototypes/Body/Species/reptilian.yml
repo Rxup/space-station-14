@@ -130,6 +130,11 @@
   id: MobReptilian
   name: Urissst Mz'Hand
   components:
+  # start-backmen: footprints
+  - type: FootPrints
+    leftBarePrint: footprint-left-bare-lizard
+    rightBarePrint: footprint-right-bare-lizard
+  # end-backmen: footprints
   - type: LanguageSpeaker
     currentLanguage: TauCetiBasic
   - type: LanguageKnowledge
