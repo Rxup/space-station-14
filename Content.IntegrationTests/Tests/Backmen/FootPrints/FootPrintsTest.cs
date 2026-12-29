@@ -18,6 +18,8 @@ public sealed class FootPrintsTest : MovementTest
 {
     private static readonly ProtoId<ReagentPrototype> BloodId = "Blood";
 
+    protected override int Tiles => 5;
+
     [Test]
     public async Task WalkingThroughBloodLeavesPrints()
     {
@@ -76,6 +78,29 @@ public sealed class FootPrintsTest : MovementTest
 
             Assert.That(footprintCount, Is.GreaterThan(0), "Walking through blood did not spawn any footprints.");
             Assert.That(hasBlood, Is.True, "Spawned footprints did not receive any reagent from the puddle.");
+        });
+
+        await Move(DirectionFlag.East, 2f);
+        await RunSeconds(0.5f);
+
+        await Server.WaitAssertion(() =>
+        {
+            var footprints = 0;
+            var emptyFootprints = 0;
+            var solutionContainer = SEntMan.System<SharedSolutionContainerSystem>();
+            var query = SEntMan.EntityQueryEnumerator<FootPrintComponent>();
+            while (query.MoveNext(out var uid, out var footprint))
+            {
+                footprints++;
+                if (solutionContainer.TryGetSolution(uid, footprint.SolutionName, out _, out var solution)
+                    && solution!.Volume <= FixedPoint2.Zero)
+                    emptyFootprints++;
+            }
+
+            Assert.That(footprints, Is.GreaterThanOrEqualTo(2),
+                "Walking beyond the puddle should leave several visible prints.");
+            Assert.That(emptyFootprints, Is.GreaterThan(0),
+                "Prints beyond the finite reagent stock should stay visible with an empty solution.");
         });
     }
 }
