@@ -24,5 +24,6 @@ RaiseLocalEvent(uid, ref ev);
 - Handlers are named `OnX` / `OnXEvent`.
 - Prefer a public entity-system method for “do this action”. Raise an event from that method if other systems must react. Bare method-events as the public API are not allowed.
 - Use EventBus events for simulation. C# events are for out-of-simulation UI, and must be unsubscribed.
+- `RaiseLocalEvent` is immediate. `QueueLocalEvent` defers a broadcast event until the end of the tick, after system `Update`s. See `ss14-entity-systems.mdc`.
 - DoAfter and other delayed gameplay use events, not `async`.
 - Optional entities are `EntityUid?` / `null`, never `EntityUid.Invalid`.

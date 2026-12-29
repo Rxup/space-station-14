@@ -79,3 +79,23 @@ SetActive(ent.AsNullable(), true);
 ```
 
 Call other systems through `[Dependency]` fields. Do not `IoCManager.Resolve` inside an `EntitySystem`. Prefer system proxies (`Name(uid)`, `Transform(uid)`) over `EntityManager.GetComponent`.
+
+## Update and tick rate
+
+`EntitySystem.Update` runs inside the simulation tick. The game loop has a fixed tick-rate window (`IGameTiming.TickRate` / `TickPeriod`). Sleep, blocking waits, sync I/O, or other long work in `Update` eats that window, stalls later systems, and can drop the server tick rate (`Cannot keep up!`).
+
+Keep `Update` short. Prefer events, timers on components, and deferred work over polling or waiting in `Update`.
+
+## Deferred events
+
+`RaiseLocalEvent` runs handlers immediately. To run a broadcast event after the current work, use `QueueLocalEvent` (`QueueEvent` on the event bus). The event is not raised now; the bus processes the queue at the end of the tick, after every system `Update`.
+
+```csharp
+// BAD: heavy follow-up work in the middle of Update / a handler
+RaiseLocalEvent(new FooHappenedEvent(uid));
+
+// GOOD: defer until the current tick finishes its updates
+QueueLocalEvent(new FooHappenedEvent(uid));
+```
+
+`QueueLocalEvent` currently takes `EntityEventArgs`. Use it when the handler must not run in the middle of the current call stack. If the work must wait until the next simulation tick, schedule it for the next `Update` instead of blocking.

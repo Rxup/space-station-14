@@ -37,4 +37,6 @@ public sealed partial class FooComponent : Component
 
 Do not treat `Appearance` as the source of truth for gameplay state. Appearance is for visuals; the component owns the state.
 
+`[AutoNetworkedField]` is visible to every client in PVS, including a modified cheat client. Network a field only when the client needs it. Hidden values stay server-side; see `ss14-secure-audit.mdc`.
+
 Shared components inherited by client/server types are `abstract`. Types that exist only in Shared are not prefixed `Client`/`Server`.

@@ -21,3 +21,5 @@ Follow https://docs.spacestation14.com/en/general-development/codebase-info/conv
 - Do not copy-paste a second implementation; extract a shared method or system API.
 
 When editing a file outside Backmen-owned trees, keep the Backmen marker rules in `backmen-markers.mdc`.
+
+Reviews and new gameplay code include a Secure Audit against a modified cheat client; see `ss14-secure-audit.mdc`.
