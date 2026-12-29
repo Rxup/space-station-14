@@ -225,7 +225,7 @@ public sealed partial class ImpactParticleOverlay : Overlay
             var visibleSize = new Vector2(particle.Width * size, particle.Height * size);
             var texture = particle.Texture;
             var fullSize = new Vector2(visibleSize.X / texture.UvSize.X, visibleSize.Y / texture.UvSize.Y);
-            var quadOffset = new Vector2(0.5f - texture.UvCenter.X, 0.5f - texture.UvCenter.Y) * fullSize;
+            var quadOffset = new Vector2(0.5f - texture.UvCenter.X, texture.UvCenter.Y - 0.5f) * fullSize;
             var transform = Matrix3x2.CreateScale(fullSize)
                             * Matrix3x2.CreateTranslation(quadOffset)
                             * Matrix3x2.CreateRotation(particle.Rotation)
