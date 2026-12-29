@@ -424,12 +424,31 @@ public sealed partial class DuoEmoteSystem : EntitySystem
 
         if (best is not { } found)
         {
-            _alerts.ClearAlert(ent.Owner, args.AlertId);
+            if (!HasActiveOfferForAlert(ent.Owner, args.AlertId))
+                _alerts.ClearAlert(ent.Owner, args.AlertId);
             return;
         }
 
         args.Handled = true;
         TryAccept(ent, found, null);
+    }
+
+    private bool HasActiveOfferForAlert(EntityUid target, ProtoId<AlertPrototype> alert)
+    {
+        var key = _proto.Index(alert).AlertKey;
+        var now = _timing.CurTime;
+        var query = EntityQueryEnumerator<DuoEmoteOfferingComponent>();
+        while (query.MoveNext(out _, out var offering))
+        {
+            if (offering.Target != target || now >= offering.ExpiresAt)
+                continue;
+
+            if (_proto.Resolve(offering.Emote, out var proto) &&
+                _proto.Index(proto.Alert).AlertKey.Equals(key))
+                return true;
+        }
+
+        return false;
     }
 
     [SubscribeLocalEvent]
