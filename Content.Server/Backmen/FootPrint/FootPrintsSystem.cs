@@ -195,11 +195,11 @@ public sealed partial class FootPrintsSystem : EntitySystem
             : transform.LocalRotation + Angle.FromDegrees(180f);
 
         var newAlpha = ReduceAlpha(comp.PrintsColor.A, comp.ColorReduceAlpha);
-        if (newAlpha < comp.MinVisibleAlpha)
+        var dried = newAlpha < comp.MinVisibleAlpha;
+        if (dried)
         {
             comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
             comp.ColorQuantity = 0f;
-            comp.ReagentToTransfer = null;
         }
         else
         {
@@ -207,22 +207,25 @@ public sealed partial class FootPrintsSystem : EntitySystem
         }
         comp.StepPos = transform.LocalPosition;
 
-        if (comp.ReagentToTransfer is not { } reagentStock
-            || reagentStock.Volume <= FixedPoint2.Zero
-            || !_solutionSystem.ResolveSolution(entity,
+        if (comp.ReagentToTransfer is { } reagentStock
+            && reagentStock.Volume > FixedPoint2.Zero
+            && _solutionSystem.ResolveSolution(entity,
                 footPrintComponent.SolutionName,
                 ref footPrintComponent.Solution,
                 out var solution)
-            || solution.Volume >= FixedPoint2.New(1)
-            || footPrintComponent.Solution is not { } solutionUid)
-            return;
+            && solution.Volume < FixedPoint2.New(1)
+            && footPrintComponent.Solution is { } solutionUid)
+        {
+            var amount = FixedPoint2.Min(reagentStock.Volume, FixedPoint2.New(1) - solution.Volume);
+            if (amount > FixedPoint2.Zero)
+            {
+                _solutionSystem.TryAddSolution(solutionUid, reagentStock.SplitSolution(amount));
+                if (reagentStock.Volume <= FixedPoint2.Zero)
+                    comp.ReagentToTransfer = null;
+            }
+        }
 
-        var amount = FixedPoint2.Min(reagentStock.Volume, FixedPoint2.New(1) - solution.Volume);
-        if (amount <= FixedPoint2.Zero)
-            return;
-
-        _solutionSystem.TryAddSolution(solutionUid, reagentStock.SplitSolution(amount));
-        if (reagentStock.Volume <= FixedPoint2.Zero)
+        if (dried)
             comp.ReagentToTransfer = null;
     }
 
