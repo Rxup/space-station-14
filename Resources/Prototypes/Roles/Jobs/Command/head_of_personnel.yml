@@ -74,9 +74,9 @@
     ears: ClothingHeadsetAltCommand
     belt: BoxFolderClipboardThreePapers
     eyes: ClothingEyesHudCommand
-  storage:
-    back:
-    - Flash
+  # start-backmen: head-self-defence-loadout
+  # Flash is provided by the SelfDefenceDevices loadout group.
+  # end-backmen: head-self-defence-loadout
 
 - type: chameleonOutfit
   id: HeadOfPersonnelChameleonOutfit

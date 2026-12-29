@@ -40,7 +40,7 @@ public sealed partial class PuddleSystem : SharedPuddleSystem
     [Dependency] private TurfSystem _turf = default!;
 
     [Dependency] private EntityQuery<PuddleComponent> _puddleQuery = default!;
-    [Dependency] private EntityQuery<FootPrintComponent> _footPrintQuery = default!;
+    [Dependency] private EntityQuery<FootPrintComponent> _footPrintQuery = default!; // backmen: hygiene
     [Dependency] private EntityQuery<EvaporationSparkleComponent> _evaporationSparklesQuery = default!;
 
     /*

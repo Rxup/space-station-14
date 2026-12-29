@@ -22,7 +22,7 @@ public sealed partial class MagnetPickupSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
 
     [Dependency] private EntityQuery<PhysicsComponent> _physicsQuery = default!;
-    [Dependency] private EntityQuery<ItemToggleComponent> _toggleQuery = default!;
+    [Dependency] private EntityQuery<ItemToggleComponent> _toggleQuery = default!; // backmen: ore-bag-toggle
 
     private static readonly TimeSpan ScanDelay = TimeSpan.FromSeconds(1);
 
