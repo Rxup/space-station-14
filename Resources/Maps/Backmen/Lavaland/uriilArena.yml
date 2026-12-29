@@ -570,7 +570,7 @@ entities:
     - type: Tag
       tags:
       - Structure
-      - ArrivalsProtectAllowUse
+      - ArrivalsProtectExempt
 - proto: IndestructibleFrostyTintedWindow
   entities:
   - uid: 92

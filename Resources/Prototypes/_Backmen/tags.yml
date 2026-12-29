@@ -2,9 +2,6 @@
   id: ArrivalsProtectExempt
 
 - type: Tag
-  id: ArrivalsProtectAllowUse
-
-- type: Tag
   id: BlobMob
 
 - type: Tag

@@ -211,7 +211,7 @@ public sealed class GridProtectTest : GameTest
             entMan.EnsureComponent<ProtectedGridComponent>(map.Grid);
             EnsureTiles(map, new Vector2i(1, 0));
             altar = entMan.SpawnAttachedTo("HolyAltar", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
-            entMan.System<Content.Shared.Tag.TagSystem>().AddTag(altar, "ArrivalsProtectAllowUse");
+            entMan.System<Content.Shared.Tag.TagSystem>().AddTag(altar, "ArrivalsProtectExempt");
             user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             bible = entMan.SpawnAttachedTo("BlessedBible", map.GridCoords);
             entMan.System<SharedMapSystem>().InitializeMap(map.MapId);
@@ -221,7 +221,7 @@ public sealed class GridProtectTest : GameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, bible, checkActionBlocker: false, animate: false), Is.True);
-            Assert.That(entMan.HasComponent<ArrivalsProtectComponent>(altar), Is.True);
+            Assert.That(entMan.HasComponent<ArrivalsProtectComponent>(altar), Is.False);
             var toolUse = new ToolUserAttemptUseEvent(altar);
             entMan.EventBus.RaiseLocalEvent(user, ref toolUse, true);
             Assert.That(toolUse.Cancelled, Is.False, "HolyAltar must remain usable with BlessedBible.");
@@ -276,10 +276,10 @@ public sealed class GridProtectTest : GameTest
                 if (meta.EntityPrototype?.ID != "HolyAltar" || xform.GridUid != grid.Value.Owner)
                     continue;
 
-                altarTagged = entMan.System<Content.Shared.Tag.TagSystem>().HasTag(uid, "ArrivalsProtectAllowUse");
+                altarTagged = entMan.System<Content.Shared.Tag.TagSystem>().HasTag(uid, "ArrivalsProtectExempt");
             }
 
-            Assert.That(altarTagged, Is.True, "The arena altar must carry ArrivalsProtectAllowUse.");
+            Assert.That(altarTagged, Is.True, "The arena altar must carry ArrivalsProtectExempt.");
             mapSys.DeleteMap(mapId);
         });
     }

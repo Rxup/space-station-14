@@ -15,7 +15,7 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private TagSystem _tag = default!;
 
-    private static readonly ProtoId<TagPrototype> ArrivalsProtectAllowUse = "ArrivalsProtectAllowUse";
+    private static readonly ProtoId<TagPrototype> ArrivalsProtectExempt = "ArrivalsProtectExempt";
 
     protected EntityQuery<ArrivalsProtectGridComponent> ArrivalsProtectGridQuery;
     public override void Initialize()
@@ -52,8 +52,8 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
             return;
         }
 
-        // Tagged structures, such as the arena altar, stay usable on a protected grid.
-        if (_tag.HasTag(msg.Target.Value, ArrivalsProtectAllowUse))
+        // Exempt structures, such as the arena altar, stay usable and breakable.
+        if (_tag.HasTag(msg.Target.Value, ArrivalsProtectExempt))
             return;
 
         var pos = Transform(msg.Target!.Value);
@@ -99,8 +99,4 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
                (HasComp<ArrivalsProtectGridComponent>(grid.Value) || HasComp<ProtectedGridComponent>(grid.Value));
     }
 
-    public bool AllowsProtectedUse(EntityUid uid)
-    {
-        return _tag.HasTag(uid, ArrivalsProtectAllowUse);
-    }
 }

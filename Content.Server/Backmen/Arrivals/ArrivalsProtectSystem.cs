@@ -151,10 +151,6 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
 
     private void OnInteractUsing(EntityUid uid, ArrivalsProtectComponent component, InteractUsingEvent args)
     {
-        // Tagged structures, such as the arena altar, stay usable on a protected grid.
-        if (AllowsProtectedUse(uid))
-            return;
-
         args.Handled = true;
     }
 
