@@ -173,6 +173,18 @@ public abstract partial class SharedItemSystem : EntitySystem
     }
 
     /// <summary>
+    /// Gets the weight of an item's current size.
+    /// </summary>
+    [PublicAPI]
+    public int GetItemSizeWeight(Entity<ItemComponent?> item)
+    {
+        if (!Resolve(item, ref item.Comp))
+            return 0;
+
+        return GetItemSizeWeight(item.Comp.Size);
+    }
+
+    /// <summary>
     /// Gets the default shape of an item.
     /// </summary>
     public IReadOnlyList<Box2i> GetItemShape(Entity<ItemComponent?> uid)

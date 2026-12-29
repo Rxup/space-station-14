@@ -96,6 +96,8 @@ public sealed class HygieneTest : GameTest
             Assert.That(stains.HasBlood(mob), Is.True);
             stains.WashMob(mob, 1f, true);
             Assert.That(stains.HasBlood(mob), Is.False);
+            Assert.That(entMan.GetComponent<StainableComponent>(mob).ResidueVolume, Is.EqualTo(FixedPoint2.Zero),
+                "Washing a mob should clear blood residue as well.");
 
             var sink = entMan.SpawnAtPosition(Sink, testMap.GridCoords);
             Assert.That(entMan.HasComponent<WashingSinkComponent>(sink), Is.True);

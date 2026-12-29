@@ -150,7 +150,7 @@ public sealed partial class StainSystem : SharedStainSystem
         if (_mobQuery.HasComp(uid) || _clothingQuery.HasComp(uid) || !_itemQuery.TryComp(uid, out var item))
             return BodyCapacity;
 
-        return _itemSystem.GetItemSizeWeight(item.Size) switch
+        return _itemSystem.GetItemSizeWeight((uid, item)) switch
         {
             <= 1 => FixedPoint2.New(4f),
             <= 2 => FixedPoint2.New(7f),
@@ -401,30 +401,6 @@ public sealed partial class StainSystem : SharedStainSystem
         return false;
     }
 
-    public FixedPoint2 WashVolume(EntityUid target, FixedPoint2 amount)
-    {
-        if (amount <= FixedPoint2.Zero || !_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
-            return FixedPoint2.Zero;
-
-        return Wash(target, (amount / comp.Reagents.Volume).Float());
-    }
-
-    public void WashPersonVolume(EntityUid mob, FixedPoint2 amount)
-    {
-        amount -= WashVolume(mob, amount);
-
-        var slots = _inventory.GetSlotEnumerator(mob);
-        while (amount > FixedPoint2.Zero && slots.NextItem(out var worn))
-            amount -= WashVolume(worn, amount);
-
-        foreach (var held in _hands.EnumerateHeld(mob))
-        {
-            if (amount <= FixedPoint2.Zero)
-                break;
-            amount -= WashVolume(held, amount);
-        }
-    }
-
     public bool WashEntity(EntityUid uid, float skinFraction, float wornFraction, float heldFraction)
     {
         if (_inventoryQuery.HasComp(uid))
@@ -479,8 +455,7 @@ public sealed partial class StainSystem : SharedStainSystem
             else
             {
                 Wash(args.Target, fraction);
-                if (HasCleaner(args.Solution))
-                    CleanResidue(args.Target, fraction);
+                CleanResidue(args.Target, fraction);
             }
         }
 
@@ -492,17 +467,6 @@ public sealed partial class StainSystem : SharedStainSystem
             StainMob(args.Target, args.Solution, amount, StainRegion.Body);
         else
             Stain(args.Target, args.Solution, amount);
-    }
-
-    private bool HasCleaner(Solution solution)
-    {
-        foreach (var (reagent, _) in solution.Contents)
-        {
-            if (_proto.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto) && Cleans(proto))
-                return true;
-        }
-
-        return false;
     }
 
     private void UpdateAppearance(Entity<StainableComponent> ent)

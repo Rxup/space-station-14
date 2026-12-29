@@ -1,5 +1,5 @@
 using Content.Shared.Body;
-using Content.Shared.Backmen.Hygiene;
+using Content.Shared.Backmen.Hygiene; // backmen: hygiene
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
