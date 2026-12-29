@@ -60,12 +60,27 @@ public sealed partial class FootPrintsComponent : Component
     public float ColorReduceAlpha = 0.1f;
 
     /// <summary>
-    /// Footsteps are not spawned below this alpha to avoid invisible but still slippery footprints.
+    /// How much of the footprint color alpha dries out per second.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite), DataField]
+    public float DryRate = 0.1f;
+
+    /// <summary>
+    /// Footsteps are not spawned below this alpha to avoid spawning invisible footprints.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite), DataField]
     public float MinVisibleAlpha = 0.2f;
 
     [ViewVariables(VVAccess.ReadWrite)]
     public Solution? ReagentToTransfer;
-}
 
+    /// <summary>
+    /// Removes the remaining footprint residue and wet reagent stock.
+    /// </summary>
+    public void Clear()
+    {
+        PrintsColor = PrintsColor.WithAlpha(0f);
+        ColorQuantity = 0f;
+        ReagentToTransfer = null;
+    }
+}

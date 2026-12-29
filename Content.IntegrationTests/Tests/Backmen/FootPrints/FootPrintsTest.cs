@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server.Backmen.Hygiene;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.IntegrationTests.Tests.Movement;
 using Content.Shared.Backmen.FootPrint;
@@ -8,6 +9,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Slippery;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -73,6 +75,8 @@ public sealed class FootPrintsTest : MovementTest
                     && solution!.ContainsPrototype(BloodId))
                 {
                     hasBlood = true;
+                    Assert.That(SEntMan.GetComponent<StepTriggerComponent>(uid).Active, Is.False,
+                        "Blood footprints must not be slippery.");
                 }
             }
 
@@ -101,6 +105,17 @@ public sealed class FootPrintsTest : MovementTest
                 "Walking beyond the puddle should leave several visible prints.");
             Assert.That(emptyFootprints, Is.GreaterThan(0),
                 "Prints beyond the finite reagent stock should stay visible with an empty solution.");
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var prints = SEntMan.GetComponent<FootPrintsComponent>(SPlayer);
+            SEntMan.System<StainSystem>().WashMob(SPlayer, 1f, true);
+
+            Assert.That(prints.PrintsColor.A, Is.Zero,
+                "Washing a mob must clear its footprint residue, including bare feet.");
+            Assert.That(prints.ReagentToTransfer, Is.Null,
+                "Washing a mob must clear its stored footprint reagent.");
         });
     }
 }

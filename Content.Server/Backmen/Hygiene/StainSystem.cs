@@ -1,5 +1,6 @@
 using Content.Server.Chemistry.TileReactions;
 using Content.Server.Forensics;
+using Content.Shared.Backmen.FootPrint;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
@@ -198,6 +199,8 @@ public sealed partial class StainSystem : SharedStainSystem
 
     public FixedPoint2 Wash(EntityUid target, float fraction)
     {
+        WashFootPrints(target, fraction);
+
         if (!_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
             return FixedPoint2.Zero;
 
@@ -217,6 +220,24 @@ public sealed partial class StainSystem : SharedStainSystem
 
         UpdateAppearance((target, comp));
         return before - comp.Reagents.Volume;
+    }
+
+    private void WashFootPrints(EntityUid target, float fraction)
+    {
+        if (fraction <= 0f || !TryComp<FootPrintsComponent>(target, out var prints))
+            return;
+
+        var remaining = 1f - Math.Clamp(fraction, 0f, 1f);
+        var alpha = prints.PrintsColor.A * remaining;
+        if (alpha < prints.MinVisibleAlpha)
+        {
+            prints.Clear();
+            return;
+        }
+
+        prints.PrintsColor = prints.PrintsColor.WithAlpha(alpha);
+        prints.ColorQuantity *= remaining;
+        prints.ReagentToTransfer?.ScaleSolution(remaining);
     }
 
     public void CleanResidue(EntityUid target, float fraction)

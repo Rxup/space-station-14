@@ -43,6 +43,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
 
     private bool _footprintEnabled = false;
     private readonly HashSet<EntityUid> _pendingFootprintMoves = new();
+    private float _dryAccumulator;
 
     public override void Initialize()
     {
@@ -74,6 +75,30 @@ public sealed partial class FootPrintsSystem : EntitySystem
     {
         base.Update(frameTime);
         _actionJobQueue.Process();
+        UpdateDrying(frameTime);
+    }
+
+    private void UpdateDrying(float frameTime)
+    {
+        _dryAccumulator += frameTime;
+        if (_dryAccumulator < 1f)
+            return;
+
+        var delta = _dryAccumulator;
+        _dryAccumulator = 0f;
+
+        var query = EntityQueryEnumerator<FootPrintsComponent>();
+        while (query.MoveNext(out _, out var comp))
+        {
+            if (comp.PrintsColor.A <= 0f)
+                continue;
+
+            var alpha = comp.PrintsColor.A - comp.DryRate * delta;
+            if (alpha < comp.MinVisibleAlpha)
+                comp.Clear();
+            else
+                comp.PrintsColor = comp.PrintsColor.WithAlpha(alpha);
+        }
     }
 
     public sealed class FootprintsMoveProcess(
@@ -118,11 +143,7 @@ public sealed partial class FootPrintsSystem : EntitySystem
 
         if (!HasVisibleFluidPrints(comp))
         {
-            if (comp.PrintsColor.A > 0f)
-                comp.PrintsColor = comp.PrintsColor.WithAlpha(0f);
-            comp.ColorQuantity = 0f;
-            comp.ReagentToTransfer = null;
-
+            comp.Clear();
             return;
         }
 

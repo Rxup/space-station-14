@@ -18,6 +18,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
 using Content.Shared.Stacks;
+using Content.Shared.StepTrigger.Components;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stunnable;
 using Robust.Shared.Containers;
@@ -42,6 +43,7 @@ public sealed class HygieneTest : GameTest
     private static readonly EntProtoId Footstep = "Footstep";
     private static readonly EntProtoId PuddleBlood = "PuddleBlood";
     private static readonly ProtoId<ReagentPrototype> Blood = "Blood";
+    private static readonly ProtoId<ReagentPrototype> Water = "Water";
     private static readonly ProtoId<ReagentPrototype> Vomit = "Vomit";
 
     public override PoolSettings PoolSettings => new()
@@ -176,7 +178,7 @@ public sealed class HygieneTest : GameTest
     }
 
     [Test]
-    public async Task SteppingOnFootprintsDoesNotStain()
+    public async Task BloodFootprintsDoNotSlipOrStain()
     {
         var testMap = await Pair.CreateTestMap();
 
@@ -184,7 +186,6 @@ public sealed class HygieneTest : GameTest
         {
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
-            var random = Server.ResolveDependency<IRobustRandom>();
             var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
             var print = entMan.SpawnAtPosition(Footstep, testMap.GridCoords);
 
@@ -193,14 +194,37 @@ public sealed class HygieneTest : GameTest
             Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
             Assert.That(solutions.TryAddReagent(solutionEnt!.Value, Blood, FixedPoint2.New(2), out _), Is.True);
 
-            SetSlipReactionSeed(random);
+            Assert.That(entMan.GetComponent<StepTriggerComponent>(print).Active, Is.False,
+                "Blood footprints must not be slippery.");
+            Assert.That(stains.IsStained(mob), Is.False,
+                "Stepping on a blood footprint should not stain the character.");
+        });
+    }
+
+    [Test]
+    public async Task WaterFootprintsSlip()
+    {
+        var testMap = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            var mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            var print = entMan.SpawnAtPosition(Footstep, testMap.GridCoords);
+
+            var puddle = entMan.GetComponent<PuddleComponent>(print);
+            Assert.That(solutions.TryGetSolution(print, puddle.SolutionName, out var solutionEnt, out _), Is.True);
+            Assert.That(solutions.TryAddReagent(solutionEnt!.Value, Water, FixedPoint2.New(2), out _), Is.True);
+
+            Assert.That(entMan.GetComponent<StepTriggerComponent>(print).Active, Is.True,
+                "Water footprints must remain slippery.");
+
             var ev = new StepTriggeredOffEvent(print, mob);
             entMan.EventBus.RaiseLocalEvent(print, ref ev);
 
             Assert.That(entMan.HasComponent<KnockedDownComponent>(mob), Is.True,
-                "The footprint should have entered the slipping path.");
-            Assert.That(stains.IsStained(mob), Is.False,
-                "Slipping on a footprint should not stain the character.");
+                "Slipping on a water footprint should still knock the character down.");
         });
     }
 

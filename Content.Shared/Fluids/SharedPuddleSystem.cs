@@ -129,7 +129,11 @@ public abstract partial class SharedPuddleSystem : EntitySystem
             // start-backmen: hygiene-footprints
             // Visible footprints may outlive their reagent; cleaning removes them explicitly.
             if (HasComp<FootPrintComponent>(entity.Owner))
+            {
+                // Reset slipperiness for footprints that ran out of liquid but remain visible.
+                UpdateSlip((entity, entity.Comp), args.Solution.Comp.Solution);
                 return;
+            }
             // end-backmen: hygiene-footprints
             _deletionQueue.Add(entity);
             return;
