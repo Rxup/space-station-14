@@ -50,7 +50,10 @@ public sealed partial class DuoEmoteSystem : EntitySystem
     {
         var user = args.User;
         var target = ent.Owner;
-        if (user == target || !_mobStateQuery.HasComp(user))
+        if (user == target
+            || !args.CanInteract
+            || !args.CanAccess
+            || !_mobStateQuery.HasComp(user))
             return;
 
         if (_offeringQuery.TryComp(target, out var incoming)
@@ -181,7 +184,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
 
     private bool InRange(EntityUid a, EntityUid b, float range)
     {
-        return _interaction.InRangeUnobstructed(a, b, range);
+        return _interaction.InRangeAndAccessible(a, b, range);
     }
 
     public bool TryOffer(Entity<MobStateComponent?> user, Entity<MobStateComponent?> target, ProtoId<DuoEmotePrototype> emote, string? choice)
@@ -278,11 +281,10 @@ public sealed partial class DuoEmoteSystem : EntitySystem
 
         var offererChoice = offering.Choice;
         EndOffer(offerer.Owner);
-        Complete(proto, offerer.Owner, accepter.Owner, offererChoice, choice, offeredItem);
-        return true;
+        return Complete(proto, offerer.Owner, accepter.Owner, offererChoice, choice, offeredItem);
     }
 
-    private void Complete(DuoEmotePrototype proto,
+    private bool Complete(DuoEmotePrototype proto,
         EntityUid offerer,
         EntityUid accepter,
         string? offererChoice,
@@ -290,7 +292,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         EntityUid? item)
     {
         if (proto.GiveItem && item is { } given && !TryGiveItem(offerer, accepter, given))
-            return;
+            return false;
 
         if (proto.Choices.Count > 0)
         {
@@ -316,6 +318,7 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             _audio.PlayPvs(proto.Sound, accepter);
 
         _interaction.DoContactInteraction(offerer, accepter);
+        return true;
     }
 
     private bool TryGiveItem(EntityUid offerer, EntityUid accepter, EntityUid item)

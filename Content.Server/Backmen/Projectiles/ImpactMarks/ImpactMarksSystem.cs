@@ -289,7 +289,7 @@ public sealed partial class ImpactMarksSystem : SharedImpactMarksSystem
             if (MathF.Abs(d) < 0.0001f)
             {
                 if (MathF.Abs(p) > 0.5f)
-                    return Vector2.Clamp(local, new Vector2(-0.5f), new Vector2(0.5f));
+                    return Vector2.Clamp(local, -Vector2Helpers.Half, Vector2Helpers.Half);
                 continue;
             }
 
@@ -300,7 +300,7 @@ public sealed partial class ImpactMarksSystem : SharedImpactMarksSystem
         }
 
         if (tMin > tMax || float.IsInfinity(tMin))
-            return Vector2.Clamp(local, new Vector2(-0.5f), new Vector2(0.5f));
+            return Vector2.Clamp(local, -Vector2Helpers.Half, Vector2Helpers.Half);
 
         return local + dir * tMin;
     }

@@ -18,7 +18,7 @@ public sealed partial class DuoEmoteOfferingComponent : Component
     [DataField, AutoNetworkedField]
     public EntityUid? Item;
 
-    [DataField, AutoNetworkedField]
+    [DataField]
     public string? Choice;
 
     [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]

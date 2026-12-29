@@ -20,11 +20,13 @@ public sealed partial class FooComponent : Component
 }
 ```
 
-Runtime `TimeSpan` timers and cooldowns need pause handling:
+Runtime absolute `TimeSpan` timers need pause handling:
 
 - `[AutoGenerateComponentPause]` on the component
-- `[AutoPausedField]` on each runtime `TimeSpan`
-- `TimeOffsetSerializer` when the value is an absolute game time (`NextUse`, `EndTime`)
+- `[AutoPausedField]` only on absolute game times (`NextUse`, `EndTime`), not on durations
+- `TimeOffsetSerializer` on those absolute game times
+
+Do not mark durations such as `Cooldown` with `AutoPausedField`: the pause generator adds pause time to marked fields, so a duration would grow after unpausing.
 
 ```csharp
 [RegisterComponent, AutoGenerateComponentPause]

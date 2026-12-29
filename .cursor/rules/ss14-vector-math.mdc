@@ -63,8 +63,8 @@ Also use `Angle.FromWorldVec`, `Opposite()`, `GetCardinalDir()`, `RoundToCardina
 World/local conversion goes through `SharedTransformSystem` matrices and `Vector2.Transform`. Build 2D transforms with `Matrix3Helpers`, not by filling `M11`…`M32` yourself.
 
 ```csharp
-var world = Vector2.Transform(local, _transform.GetWorldMatrix(xform));
-var local = Vector2.Transform(world, _transform.GetInvWorldMatrix(xform));
+var world = Vector2.Transform(localPoint, _transform.GetWorldMatrix(xform));
+var localResult = Vector2.Transform(world, _transform.GetInvWorldMatrix(xform));
 var (pos, rot) = _transform.GetWorldPositionRotation(xform);
 
 var matrix = Matrix3Helpers.CreateTransform(pos, rot);

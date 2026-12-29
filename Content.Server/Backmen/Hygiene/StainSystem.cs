@@ -310,16 +310,23 @@ public sealed partial class StainSystem : SharedStainSystem
     public void WashMob(EntityUid mob, float skinFraction, float wornFraction, float heldFraction)
     {
         Wash(mob, skinFraction);
+        CleanResidue(mob, skinFraction);
 
         var slots = _inventory.GetSlotEnumerator(mob);
         while (slots.NextItem(out var worn, out _))
+        {
             Wash(worn, wornFraction);
+            CleanResidue(worn, wornFraction);
+        }
 
         if (heldFraction <= 0f)
             return;
 
         foreach (var item in _hands.EnumerateHeld(mob))
+        {
             Wash(item, heldFraction);
+            CleanResidue(item, heldFraction);
+        }
     }
 
     public void WashHands(EntityUid mob, float fraction)
@@ -330,10 +337,12 @@ public sealed partial class StainSystem : SharedStainSystem
                 continue;
 
             Wash(worn.Value, fraction);
+            CleanResidue(worn.Value, fraction);
             CleanForensics(worn.Value, false, false, false, true);
         }
 
         Wash(mob, fraction * 0.5f);
+        CleanResidue(mob, fraction * 0.5f);
         CleanForensics(mob, false, false, false, true);
     }
 
@@ -342,10 +351,14 @@ public sealed partial class StainSystem : SharedStainSystem
         foreach (var slot in FaceSlots)
         {
             if (_inventory.TryGetSlotEntity(mob, slot, out var worn))
+            {
                 Wash(worn.Value, fraction);
+                CleanResidue(worn.Value, fraction);
+            }
         }
 
         Wash(mob, fraction * 0.35f);
+        CleanResidue(mob, fraction * 0.35f);
     }
 
     public bool IsStained(EntityUid uid)
@@ -424,12 +437,14 @@ public sealed partial class StainSystem : SharedStainSystem
         if (_mobQuery.HasComp(uid))
         {
             Wash(uid, skinFraction);
+            CleanResidue(uid, skinFraction);
             return true;
         }
 
         if (_itemQuery.HasComp(uid))
         {
             Wash(uid, heldFraction);
+            CleanResidue(uid, heldFraction);
             return true;
         }
 
@@ -457,13 +472,16 @@ public sealed partial class StainSystem : SharedStainSystem
         if (clean > FixedPoint2.Zero)
         {
             var fraction = Math.Clamp(clean.Float() * TouchWashPerUnit, 0f, 1f);
-            if (HasCleaner(args.Solution))
-                CleanResidue(args.Target, fraction);
-
             if (_inventoryQuery.HasComp(args.Target))
+            {
                 WashMob(args.Target, fraction, false);
+            }
             else
+            {
                 Wash(args.Target, fraction);
+                if (HasCleaner(args.Solution))
+                    CleanResidue(args.Target, fraction);
+            }
         }
 
         if (stain <= FixedPoint2.Zero)

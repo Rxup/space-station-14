@@ -32,10 +32,6 @@ public sealed partial class LaundrySystem : SharedLaundrySystem
         SubscribeLocalEvent<SharedWashingMachineComponent, EntInsertedIntoContainerMessage>(OnContainerModifiedInserted);
         SubscribeLocalEvent<SharedWashingMachineComponent, EntRemovedFromContainerMessage>(OnContainerModifiedRemoved);
         SubscribeLocalEvent<SharedWashingMachineComponent, GetVerbsEvent<AlternativeVerb>>(OnGetVerbs);
-        SubscribeLocalEvent<SharedWashingMachineComponent, StorageInteractUsingAttemptEvent>(OnStorageInteractUsing);
-        SubscribeLocalEvent<SharedWashingMachineComponent, ContainerIsInsertingAttemptEvent>(OnContainerInserting);
-        SubscribeLocalEvent<SharedWashingMachineComponent, StorageStackMergeAttemptEvent>(OnStackMergeAttempt);
-
     }
 
     private void OnMapInit(Entity<SharedWashingMachineComponent> ent, ref MapInitEvent args)
@@ -99,24 +95,6 @@ public sealed partial class LaundrySystem : SharedLaundrySystem
         });
     }
 
-    private void OnStorageInteractUsing(Entity<SharedWashingMachineComponent> ent, ref StorageInteractUsingAttemptEvent args)
-    {
-        if (ent.Comp.IsRunning)
-            args.Cancelled = true;
-    }
-
-    private void OnContainerInserting(Entity<SharedWashingMachineComponent> ent, ref ContainerIsInsertingAttemptEvent args)
-    {
-        if (ent.Comp.IsRunning && args.Container.ID == "storagebase")
-            args.Cancel();
-    }
-
-    private void OnStackMergeAttempt(Entity<SharedWashingMachineComponent> ent, ref StorageStackMergeAttemptEvent args)
-    {
-        if (ent.Comp.IsRunning)
-            args.Cancelled = true;
-    }
-
     public bool TryStart(Entity<SharedWashingMachineComponent> ent, EntityUid user)
     {
         if (ent.Comp.IsRunning)
@@ -137,6 +115,7 @@ public sealed partial class LaundrySystem : SharedLaundrySystem
         ent.Comp.IsRunning = true;
         ent.Comp.EndTime = _timing.CurTime + ent.Comp.Duration;
         ent.Comp.Stream = _audio.PlayPvs(ent.Comp.RunningSound, ent)?.Entity;
+        Dirty(ent);
         _popup.PopupEntity(Loc.GetString("washing-machine-start"), ent, user);
         return true;
     }
@@ -159,6 +138,7 @@ public sealed partial class LaundrySystem : SharedLaundrySystem
     private void Stop(Entity<SharedWashingMachineComponent> ent, bool finished)
     {
         ent.Comp.IsRunning = false;
+        Dirty(ent);
         ent.Comp.Stream = _audio.Stop(ent.Comp.Stream);
 
         if (finished)

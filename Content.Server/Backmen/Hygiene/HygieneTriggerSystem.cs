@@ -21,6 +21,7 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private StainSystem _stains = default!;
     [Dependency] private EntityQuery<BloodstreamComponent> _bloodstreamQuery = default!;
+    [Dependency] private EntityQuery<PendingMeleeStainComponent> _pendingQuery = default!;
 
     public override void Initialize()
     {
@@ -67,7 +68,7 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
         if (args.Origin is not { } attacker
             || args.DamageDelta is not { } delta
             || !args.DamageIncreased
-            || !TryComp<PendingMeleeStainComponent>(ent.Owner, out var pending)
+            || !_pendingQuery.TryComp(ent.Owner, out var pending)
             || pending.Attacker != attacker
             || _timing.CurTime > pending.ExpiresAt)
             return;
@@ -92,10 +93,11 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
             || TerminatingOrDeleted(args.Uid)
             || _container.IsEntityOrParentInContainer(args.Uid)
             || !_bloodstreamQuery.TryComp(args.Uid, out var blood)
-            || blood.BloodReferenceSolution.Volume <= FixedPoint2.Zero)
+            || !_solutionContainer.ResolveSolution(args.Uid, blood.BloodSolutionName, ref blood.BloodSolution, out var solution)
+            || solution.Volume <= FixedPoint2.Zero)
             return;
 
         var amount = FixedPoint2.New(Math.Clamp(args.BleedAmount * 0.2f, 0.2f, 2f));
-        _stains.StainMob(args.Uid, blood.BloodReferenceSolution, amount, StainRegion.Body);
+        _stains.StainMob(args.Uid, solution, amount, StainRegion.Body);
     }
 }
