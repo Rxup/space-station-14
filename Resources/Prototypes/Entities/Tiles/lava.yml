@@ -19,8 +19,8 @@
     effects:
     - !type:Flammable
       # start-backmen: lava-damage
-      multiplier: 0.25 # Lavaland Change
-      multiplierOnExisting: 0.075
+      multiplier: 0.75 # Lavaland Change
+      multiplierOnExisting: 0.225
       # end-backmen: lava-damage
     - !type:Ignite
   # Lavaland Change start

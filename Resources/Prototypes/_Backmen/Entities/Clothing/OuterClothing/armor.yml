@@ -48,11 +48,11 @@
     - Tail
     modifiers:
       coefficients:
-        Blunt: 0.7
-        Slash: 0.7
-        Piercing: 0.7
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
         Heat: 0.7
-        ArmorPiercing: 0.7
+        ArmorPiercing: 0.6
 
   - type: ExplosionResistance
     damageCoefficient: 0.8

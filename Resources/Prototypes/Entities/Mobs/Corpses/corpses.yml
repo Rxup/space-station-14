@@ -67,9 +67,13 @@
   - type: Loadout
     prototypes:
     - SecurityCadetGear
-    - SecurityOfficerGear
+    # start-backmen: security-loadout-sidearm
+    - SecurityOfficerCorpseGear
+    # end-backmen: security-loadout-sidearm
     - DetectiveGear
-    - WardenGear
+    # start-backmen: security-loadout-sidearm
+    - WardenCorpseGear
+    # end-backmen: security-loadout-sidearm
 
 - type: entity
   parent: SalvageHumanCorpse

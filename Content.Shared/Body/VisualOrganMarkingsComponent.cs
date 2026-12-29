@@ -26,12 +26,18 @@ public sealed partial class VisualOrganMarkingsComponent : Component
     /// <summary>
     /// Layers that are eligible for hiding based on e.g. clothing
     /// </summary>
+    // start-backmen: hide-head-layers
+    [AlwaysPushInheritance]
+    // end-backmen: hide-head-layers
     [DataField, AutoNetworkedField]
     public HashSet<Enum> HideableLayers = new();
 
     /// <summary>
     /// A dictionary of layers to other layers that visually depend on them for hiding, e.g. SnoutCover depends on Snout
     /// </summary>
+    // start-backmen: hide-head-layers
+    [AlwaysPushInheritance]
+    // end-backmen: hide-head-layers
     [DataField, AutoNetworkedField]
     public Dictionary<Enum, HashSet<Enum>> DependentHidingLayers = new();
 

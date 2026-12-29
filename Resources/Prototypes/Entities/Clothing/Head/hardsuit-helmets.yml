@@ -19,6 +19,7 @@
     - SnoutOverlay # Backmen
     - HeadTop
     - HeadSide
+    - FacialHair
   # start-backmen: hardsuit-helmet-mirrors-suit
   - type: Armor
     modifiers:
@@ -113,13 +114,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.9
         Blunt: 0.9
-        Heat: 0.8
+        Slash: 0.9
         Piercing: 0.9
+        ArmorPiercing: 0.9
+        Heat: 0.6
         Radiation: 0.5
         Shock: 0.6
-        Slash: 0.9
     traumaDeductions:
       Dismemberment: 0
       OrganDamage: 0
@@ -127,8 +128,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-
-#Engineering Hardsuit
 - type: entity
   parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
   id: ClothingHeadHelmetHardsuitEngineering
@@ -538,12 +537,12 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.6
         Blunt: 0.4
-        Caustic: 0.7
-        Heat: 0.8
-        Piercing: 0.6
         Slash: 0.5
+        Piercing: 0.5
+        ArmorPiercing: 0.6
+        Heat: 0.8
+        Caustic: 0.7
     traumaDeductions:
       Dismemberment: 0.36
       OrganDamage: 0.24
@@ -551,7 +550,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-#Captain's Hardsuit
 - type: entity
   parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
   id: ClothingHeadHelmetHardsuitCap
@@ -573,17 +571,17 @@
   - type: Armor
     modifiers:
       coefficients:
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
         ArmorPiercing: 0.6
-        Blunt: 0.8
-        Caustic: 0.6
         Heat: 0.5
-        Piercing: 0.6
         Radiation: 0.5
-        Slash: 0.8
+        Caustic: 0.6
     traumaDeductions:
       Dismemberment: 0.24
-      OrganDamage: 0.36
-      BoneDamage: 0.36
+      OrganDamage: 0.12
+      BoneDamage: 0.12
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
@@ -603,14 +601,14 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.8
-        Blunt: 0.8
-        Caustic: 0.7
-        Heat: 0.4
-        Piercing: 0.8
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        ArmorPiercing: 0.9
+        Heat: 0.3
         Radiation: 0.1
+        Caustic: 0.7
         Shock: 0.2
-        Slash: 0.8
     traumaDeductions:
       Dismemberment: 0.22
       OrganDamage: 0.34
@@ -706,6 +704,10 @@
   - type: Armor
     modifiers:
       coefficients:
+        Blunt: 0.9
+        Slash: 0.9
+        Piercing: 0.9
+        ArmorPiercing: 0.9
         Caustic: 0.1
     traumaDeductions:
       Dismemberment: 0.24
@@ -714,8 +716,6 @@
       VeinsDamage: 0
       NerveDamage: 1
   # end-backmen: hardsuit-helmet-mirrors-suit
-
-#Research Director's Hardsuit
 - type: entity
   parent: [ ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
   id: ClothingHeadHelmetHardsuitRd
@@ -845,13 +845,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        ArmorPiercing: 0.667
+        Blunt: 0.667
+        Caustic: 0.667
+        Heat: 0.667
+        Piercing: 0.667
+        Radiation: 0.667
+        Slash: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -886,13 +886,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        Blunt: 0.7
+        Slash: 0.7
+        Piercing: 0.7
+        ArmorPiercing: 0.7
+        Heat: 0.7
+        Radiation: 0.7
+        Caustic: 0.7
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -928,13 +928,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.6
-        Blunt: 0.6
-        Caustic: 0.5
-        Heat: 0.2
-        Piercing: 0.6
-        Radiation: 0.01
-        Slash: 0.6
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.7
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -969,12 +969,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.3
-        Caustic: 0.5
+        Blunt: 0.5
+        Slash: 0.5
+        Piercing: 0.5
+        ArmorPiercing: 0.5
         Heat: 0.5
-        Piercing: 0.3
         Radiation: 0.5
-        Slash: 0.3
+        Caustic: 0.5
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1009,13 +1010,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.35
-        Blunt: 0.2
-        Caustic: 0.1
-        Heat: 0.2
-        Piercing: 0.2
-        Radiation: 0.1
-        Slash: 0.2
+        Blunt: 0.28
+        Slash: 0.28
+        Piercing: 0.28
+        ArmorPiercing: 0.567
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.472
     traumaDeductions:
       Dismemberment: 1
       OrganDamage: 1
@@ -1209,6 +1210,7 @@
     modifiers:
       coefficients:
         Blunt: 0.3
+        ArmorPiercing: 0.3
         Caustic: 0.5
         Heat: 0.5
         Piercing: 0.3
@@ -1238,13 +1240,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1252,8 +1254,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-
-#ERT Engineer Hardsuit
 - type: entity
   parent: [ BaseCentcommContraband, ClothingHeadHelmetHardsuitSyndie ]
   id: ClothingHeadHelmetHardsuitERTEngineer
@@ -1272,13 +1272,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.6
-        Blunt: 0.6
-        Caustic: 0.5
-        Heat: 0.2
-        Piercing: 0.6
-        Radiation: 0.01
-        Slash: 0.6
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1286,7 +1286,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-#ERT Medical Hardsuit
 - type: entity
   parent: [ BaseCentcommContraband, ClothingHeadHelmetHardsuitSyndieElite ]
   id: ClothingHeadHelmetHardsuitERTMedical
@@ -1303,13 +1302,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1317,8 +1316,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-
-#ERT Security Hardsuit
 - type: entity
   parent: [ BaseCentcommContraband, ClothingHeadHelmetHardsuitSyndie ]
   id: ClothingHeadHelmetHardsuitERTSecurity
@@ -1335,13 +1332,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.5
-        Blunt: 0.5
-        Caustic: 0.5
-        Heat: 0.5
-        Piercing: 0.5
-        Radiation: 0.5
-        Slash: 0.5
+        Blunt: 0.667
+        Slash: 0.667
+        Piercing: 0.667
+        ArmorPiercing: 0.667
+        Heat: 0.667
+        Radiation: 0.667
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1349,7 +1346,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-#ERT Janitor Hardsuit
 - type: entity
   parent: [ BaseCentcommContraband, ClothingHeadHelmetHardsuitSyndie ]
   id: ClothingHeadHelmetHardsuitERTJanitor
@@ -1366,13 +1362,13 @@
   - type: Armor
     modifiers:
       coefficients:
-        ArmorPiercing: 0.6
-        Blunt: 0.6
-        Caustic: 0.5
-        Heat: 0.2
-        Piercing: 0.6
-        Radiation: 0.01
-        Slash: 0.6
+        Blunt: 0.733
+        Slash: 0.733
+        Piercing: 0.733
+        ArmorPiercing: 0.733
+        Heat: 0.472
+        Radiation: 0.472
+        Caustic: 0.667
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36
@@ -1380,8 +1376,6 @@
       VeinsDamage: 0
       NerveDamage: 0
   # end-backmen: hardsuit-helmet-mirrors-suit
-
-#CBURN Hardsuit
 - type: entity
   parent: [ BaseCentcommContraband, ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
   id: ClothingHeadHelmetCBURN
@@ -1424,14 +1418,14 @@
   - type: Armor
     modifiers:
       coefficients:
-        Blunt: 0.4
+        Blunt: 0.8
+        Slash: 0.8
+        Piercing: 0.8
+        Heat: 0.05
+        Radiation: 0.2
         Caustic: 0.2
         Cold: 0.05
-        Heat: 0.05
-        Piercing: 0.5
-        Radiation: 0.2
         Shock: 0.05
-        Slash: 0.4
     traumaDeductions:
       Dismemberment: 0.24
       OrganDamage: 0.36

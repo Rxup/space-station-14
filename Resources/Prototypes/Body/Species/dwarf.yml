@@ -59,6 +59,11 @@
   id: MobDwarf
   name: Urist McHands The Dwarf
   components:
+  # start-backmen: footprints
+  - type: FootPrints
+    leftBarePrint: footprint-left-bare-dwarf
+    rightBarePrint: footprint-right-bare-dwarf
+  # end-backmen: footprints
   - type: LanguageKnowledge
     speaks:
     - TauCetiBasic

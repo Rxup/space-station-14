@@ -71,4 +71,26 @@ public sealed partial class HideableHumanoidLayersSystem : SharedHideableHumanoi
         ent.Comp.LastHiddenLayers.Clear();
         ent.Comp.LastHiddenLayers.UnionWith(ent.Comp.HiddenLayers.Keys);
     }
+
+    // start-backmen: hideable-markings
+    /// <summary>
+    /// Re-applies hidden layers after marking layers have been recreated.
+    /// </summary>
+    public void RefreshHiddenLayers(EntityUid uid)
+    {
+        if (!TryComp<HideableHumanoidLayersComponent>(uid, out var comp))
+            return;
+
+        foreach (var layer in comp.HiddenLayers.Keys)
+        {
+            var evt = new HumanoidLayerVisibilityChangedEvent(layer, false);
+            RaiseLocalEvent(uid, ref evt);
+
+            if (!_sprite.LayerMapTryGet(uid, layer, out var index, false))
+                continue;
+
+            _sprite.LayerSetVisible(uid, index, false);
+        }
+    }
+    // end-backmen: hideable-markings
 }

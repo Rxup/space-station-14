@@ -33,6 +33,21 @@
   equipment:
     eyes: ClothingEyesGlassesSecurity
     ears: ClothingHeadsetSecurity
+    # start-backmen: security-loadout-sidearm
+    # The sidearm comes from the mandatory SecurityPocket loadout group.
+    # end-backmen: security-loadout-sidearm
+  storage:
+    back:
+    - Flash
+    # start-backmen: security-loadout-sidearm
+    # The magazine comes from the selected sidearm loadout.
+    # end-backmen: security-loadout-sidearm
+
+- type: startingGear
+  id: SecurityOfficerCorpseGear
+  equipment:
+    eyes: ClothingEyesGlassesSecurity
+    ears: ClothingHeadsetSecurity
     pocket1: WeaponPistolMk58
   storage:
     back:

@@ -11,14 +11,14 @@
   - type: Armor
     modifiers:
       coefficients:
+        Blunt: 0.4
+        Slash: 0.4
+        Piercing: 0.4
         ArmorPiercing: 0.9
-        Blunt: 0.7
-        Cold: 0.1
         Heat: 0.05
-        Piercing: 0.6
         Radiation: 0.1
+        Cold: 0.1
         Shock: 0.1
-        Slash: 0.7
     traumaDeductions:
       Dismemberment: 0
       OrganDamage: 0
