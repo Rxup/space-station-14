@@ -1,6 +1,9 @@
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
+// start-backmen: reagent-touch
+using Content.Shared.Backmen.Hygiene;
+// end-backmen: reagent-touch
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
 

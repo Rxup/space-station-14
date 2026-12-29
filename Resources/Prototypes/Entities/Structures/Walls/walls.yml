@@ -76,6 +76,9 @@
   id: WallDiagonalBase
   suffix: Diagonal
   components:
+  # start-backmen: impact-marks
+  - type: BulletHoles
+  # end-backmen: impact-marks
   - type: Tag
     tags:
     - Wall

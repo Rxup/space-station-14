@@ -67,9 +67,11 @@ public sealed partial class HitscanBasicRaycastSystem : EntitySystem
             Gun = args.Gun,
             Shooter = args.Shooter,
             HitEntity = result?.HitEntity,
+            // start-backmen: impact-marks
             HitPosition = result is { } hit
                 ? new MapCoordinates(hit.HitPos, mapCords.MapId)
                 : new MapCoordinates(mapCords.Position, mapCords.MapId),
+            // end-backmen: impact-marks
         };
 
         var attemptEvent = new AttemptHitscanRaycastFiredEvent { Data = data };
