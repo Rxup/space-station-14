@@ -4,9 +4,11 @@ using Content.Server._Lavaland.Biome;
 using Content.Server._Lavaland.Procedural.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Parallax;
+using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Lavaland.Procedural.Components;
 using Content.Shared._Lavaland.Procedural.Prototypes;
+using Content.Shared._Lavaland.Shuttles.Components;
 using Content.Shared.Atmos;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
@@ -58,6 +60,9 @@ public sealed partial class LavalandPlanetSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        // start-backmen: lavaland-no-shuttle
+        SubscribeLocalEvent<GridInitializeEvent>(OnPlanetGridInit, after: new[] { typeof(ShuttleSystem) });
+        // end-backmen: lavaland-no-shuttle
 
         _xformQuery = GetEntityQuery<TransformComponent>();
         _fixtureQuery = GetEntityQuery<FixturesComponent>();
@@ -66,6 +71,28 @@ public sealed partial class LavalandPlanetSystem : EntitySystem
     }
 
     #region Events
+
+    // start-backmen: lavaland-no-shuttle
+    private void OnPlanetGridInit(GridInitializeEvent ev)
+    {
+        var mapUid = Transform(ev.EntityUid).MapUid;
+        if (mapUid == null || !HasComp<LavalandMapComponent>(mapUid.Value))
+            return;
+
+        StripPlanetGridShuttle(ev.EntityUid);
+    }
+
+    /// <summary>
+    /// Lavaland is a planet. Generated grids stay put; visiting mining shuttles keep Shuttle.
+    /// </summary>
+    private void StripPlanetGridShuttle(EntityUid grid)
+    {
+        if (HasComp<DockingShuttleComponent>(grid) || HasComp<MiningShuttleComponent>(grid))
+            return;
+
+        RemComp<ShuttleComponent>(grid);
+    }
+    // end-backmen: lavaland-no-shuttle
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
@@ -201,6 +228,9 @@ public sealed partial class LavalandPlanetSystem : EntitySystem
             #endif
 
             _shuttle.AddIFFFlag(grid, flag);
+            // start-backmen: lavaland-no-shuttle
+            StripPlanetGridShuttle(grid);
+            // end-backmen: lavaland-no-shuttle
         }
 
         QueueDel(preloader.Value);

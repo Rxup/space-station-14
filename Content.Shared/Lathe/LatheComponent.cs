@@ -79,9 +79,39 @@ namespace Content.Shared.Lathe
         /// <summary>
         /// Floor for print duration. Instant ore recipes otherwise finish in one tick
         /// and never hold working power long enough to trip an APC.
+        /// Applied only while the lathe is on a real shuttle, not a station grid.
         /// </summary>
         [DataField] // backmen: ore-processor-power
         public TimeSpan MinProductionTime = TimeSpan.Zero;
+
+        // start-backmen: ore-processor-power
+        /// <summary>
+        /// Idle APC draw used only on a real shuttle. Zero keeps the station draw.
+        /// </summary>
+        [DataField]
+        public float ShuttleIdlePowerDraw;
+
+        /// <summary>
+        /// Working APC draw used only on a real shuttle. Zero keeps the station draw.
+        /// </summary>
+        [DataField]
+        public float ShuttleWorkingPowerDraw;
+
+        /// <summary>
+        /// Station idle draw captured before the shuttle profile is applied.
+        /// </summary>
+        [ViewVariables]
+        public float StationIdlePowerDraw;
+
+        /// <summary>
+        /// Station working draw captured before the shuttle profile is applied.
+        /// </summary>
+        [ViewVariables]
+        public float StationWorkingPowerDraw;
+
+        [ViewVariables]
+        public bool StationPowerCaptured;
+        // end-backmen: ore-processor-power
 
         /// <summary>
         /// A modifier that changes how much of a material is needed to print a recipe

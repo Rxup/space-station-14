@@ -21,7 +21,17 @@ using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Localizations;
 using Content.Shared.Materials;
 using Content.Shared.Power;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
 using Content.Shared.ReagentSpeed;
+using Content.Server.Salvage.Expeditions;
+using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Events;
+using Content.Server.Station.Components;
+using Content.Shared._Lavaland.LimitedUsage;
+using Content.Shared._Lavaland.Shuttles.Components;
+using Content.Shared.Station.Components;
+using Robust.Shared.Map.Components;
 using Content.Shared.Research.Components;
 using Content.Shared.Research.Prototypes;
 using JetBrains.Annotations;
@@ -53,6 +63,8 @@ namespace Content.Server.Lathe
         [Dependency] private StackSystem _stack = default!;
         [Dependency] private TransformSystem _transform = default!;
         [Dependency] private RadioSystem _radio = default!;
+        [Dependency] private SharedPowerReceiverSystem _powerReceiver = default!; // backmen: ore-processor-power
+        [Dependency] private SharedNoLavalandUsageSystem _noLavaland = default!; // backmen: ore-processor-power
 
         /// <summary>
         /// Per-tick cache
@@ -64,6 +76,10 @@ namespace Content.Server.Lathe
             base.Initialize();
             SubscribeLocalEvent<LatheComponent, GetMaterialWhitelistEvent>(OnGetWhitelist);
             SubscribeLocalEvent<LatheComponent, MapInitEvent>(OnMapInit);
+            // start-backmen: ore-processor-power
+            SubscribeLocalEvent<LatheComponent, EntParentChangedMessage>(OnLatheParentChanged);
+            SubscribeLocalEvent<FTLCompletedEvent>(OnShuttleFtlCompleted);
+            // end-backmen: ore-processor-power
             SubscribeLocalEvent<LatheComponent, PowerChangedEvent>(OnPowerChanged);
             SubscribeLocalEvent<LatheComponent, TechnologyDatabaseModifiedEvent>(OnDatabaseModified);
             SubscribeLocalEvent<LatheAnnouncingComponent, TechnologyDatabaseModifiedEvent>(OnTechnologyDatabaseModified);
@@ -88,6 +104,14 @@ namespace Content.Server.Lathe
             {
                 if (lathe.CurrentRecipe == null)
                     continue;
+
+                // start-backmen: ore-processor-power
+                if (_noLavaland.IsBlocked(uid))
+                {
+                    AbortProduction(uid, lathe);
+                    continue;
+                }
+                // end-backmen: ore-processor-power
 
                 if (_timing.CurTime - comp.StartTime >= comp.ProductionLength)
                     FinishProducing(uid, lathe);
@@ -196,6 +220,10 @@ namespace Content.Server.Lathe
                 return false;
             if (component.CurrentRecipe != null || component.Queue.Count <= 0 || !this.IsPowered(uid, EntityManager))
                 return false;
+            // start-backmen: ore-processor-power
+            if (_noLavaland.IsBlocked(uid))
+                return false;
+            // end-backmen: ore-processor-power
 
             var batch = component.Queue.First();
             batch.ItemsPrinted++;
@@ -205,7 +233,9 @@ namespace Content.Server.Lathe
 
             var time = _reagentSpeed.ApplySpeed(uid, recipe.CompleteTime) * component.TimeMultiplier;
             // start-backmen: ore-processor-power
-            if (component.MinProductionTime > TimeSpan.Zero && time < component.MinProductionTime)
+            if (component.MinProductionTime > TimeSpan.Zero &&
+                time < component.MinProductionTime &&
+                IsOnRealShuttle(uid))
                 time = component.MinProductionTime;
             // end-backmen: ore-processor-power
 
@@ -343,7 +373,85 @@ namespace Content.Server.Lathe
             _appearance.SetData(uid, LatheVisuals.IsRunning, false);
 
             _materialStorage.UpdateMaterialWhitelist(uid);
+
+            // start-backmen: ore-processor-power
+            ApplyShuttlePower(uid, component);
+            // end-backmen: ore-processor-power
         }
+
+        // start-backmen: ore-processor-power
+        private void OnLatheParentChanged(EntityUid uid, LatheComponent component, EntParentChangedMessage args)
+        {
+            ApplyShuttlePower(uid, component);
+        }
+
+        private void OnShuttleFtlCompleted(ref FTLCompletedEvent ev)
+        {
+            var query = EntityQueryEnumerator<LatheComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var lathe, out var xform))
+            {
+                if (xform.GridUid != ev.Entity)
+                    continue;
+
+                ApplyShuttlePower(uid, lathe);
+                if (_noLavaland.IsBlocked(uid))
+                    AbortProduction(uid, lathe);
+            }
+        }
+
+        /// <summary>
+        /// A real shuttle has Shuttle and is not a station grid.
+        /// Station grids also receive Shuttle on init, so Shuttle alone is not enough.
+        /// The salvage shuttle is itself a station via BecomesStation, so it still counts.
+        /// A shuttle currently on a planet is treated as an exception.
+        /// </summary>
+        private bool IsOnRealShuttle(EntityUid uid)
+        {
+            var xform = Transform(uid);
+            var grid = xform.GridUid;
+            if (grid == null || !HasComp<ShuttleComponent>(grid.Value))
+                return false;
+
+            var salvageShuttle = HasComp<SalvageShuttleComponent>(grid.Value) ||
+                                 HasComp<MiningShuttleComponent>(grid.Value);
+            if (!salvageShuttle &&
+                (HasComp<StationMemberComponent>(grid.Value) ||
+                 HasComp<BecomesStationComponent>(grid.Value)))
+                return false;
+
+            return !IsPlanetMap(xform.MapUid);
+        }
+
+        private bool IsPlanetMap(EntityUid? mapUid)
+        {
+            // Lavaland already blocks OreProcessor via NoLavalandUsage.
+            return mapUid != null && HasComp<MapGridComponent>(mapUid.Value);
+        }
+
+        /// <summary>
+        /// Ore processors keep station power on station grids and use the higher draw on a real shuttle.
+        /// </summary>
+        private void ApplyShuttlePower(EntityUid uid, LatheComponent lathe)
+        {
+            if (lathe.ShuttleWorkingPowerDraw <= 0f ||
+                !TryComp<PowerStateComponent>(uid, out var powerState))
+                return;
+
+            if (!lathe.StationPowerCaptured)
+            {
+                lathe.StationIdlePowerDraw = powerState.IdlePowerDraw;
+                lathe.StationWorkingPowerDraw = powerState.WorkingPowerDraw;
+                lathe.StationPowerCaptured = true;
+            }
+
+            var onShuttle = IsOnRealShuttle(uid);
+            powerState.IdlePowerDraw = onShuttle ? lathe.ShuttleIdlePowerDraw : lathe.StationIdlePowerDraw;
+            powerState.WorkingPowerDraw = onShuttle ? lathe.ShuttleWorkingPowerDraw : lathe.StationWorkingPowerDraw;
+
+            var load = powerState.IsWorking ? powerState.WorkingPowerDraw : powerState.IdlePowerDraw;
+            _powerReceiver.SetLoad(uid, load);
+        }
+        // end-backmen: ore-processor-power
 
         /// <summary>
         /// Sets the machine sprite to either play the running animation

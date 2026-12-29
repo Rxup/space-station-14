@@ -1,7 +1,6 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Construction;
-using Content.Server.Shuttles.Components;
 using Content.Shared.Backmen.Arrivals;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Damage;
@@ -19,8 +18,6 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
-using Robust.Shared.Physics;
-using Robust.Shared.Physics.Components;
 using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests.Backmen.GridProtect;
@@ -279,11 +276,6 @@ public sealed class GridProtectTest : GameTest
             Assert.That(mapLoader.TryLoadGrid(mapId, new ResPath("/Maps/Backmen/Lavaland/uriilArena.yml"), out var grid), Is.True);
             Assert.That(entMan.HasComponent<ArrivalsProtectGridComponent>(grid!.Value.Owner), Is.True);
             Assert.That(entMan.HasComponent<ProtectedGridComponent>(grid.Value.Owner), Is.True);
-            Assert.That(entMan.GetComponent<ShuttleComponent>(grid.Value.Owner).Enabled, Is.False,
-                "The arena shuttle must stay disabled so grid init cannot make it dynamic.");
-            var physics = entMan.GetComponent<PhysicsComponent>(grid.Value.Owner);
-            Assert.That(physics.BodyType, Is.EqualTo(BodyType.Static));
-            Assert.That(physics.FixedRotation, Is.True);
 
             var altarTagged = false;
             var query = entMan.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();

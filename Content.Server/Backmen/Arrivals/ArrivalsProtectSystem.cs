@@ -2,7 +2,6 @@ using Content.Server.Damage.Systems;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Tag;
-using Content.Shared.Tiles;
 using Content.Shared.Doors.Components;
 using Content.Shared.Interaction;
 using Content.Server.Doors.Systems;
@@ -36,15 +35,12 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
     [Dependency] private TagSystem _tagSystem = default!;
     [Dependency] private ApcSystem _apcSystem = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private ShuttleSystem _shuttle = default!;
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<ArrivalsProtectGridComponent, MapInitEvent>(OnGridMapInit, after: new[]{ typeof(ArrivalsSystem)});
-        // Grids always receive Shuttle on init, and an enabled shuttle forces Dynamic physics.
-        SubscribeLocalEvent<ArrivalsProtectGridComponent, GridInitializeEvent>(OnProtectedGridInit, after: new[] { typeof(ShuttleSystem) });
         SubscribeLocalEvent<ArrivalsProtectComponent, MapInitEvent>(OnMapInit, after: new[]{ typeof(ArrivalsSystem)});
 
         SubscribeLocalEvent<ArrivalsProtectComponent, ComponentStartup>(OnStartup, after: new[]{ typeof(ArrivalsSystem)});
@@ -74,17 +70,6 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
         args.Cancelled = true;
     }
     // end-backmen: arrivals-protect
-
-    private void OnProtectedGridInit(Entity<ArrivalsProtectGridComponent> ent, ref GridInitializeEvent args)
-    {
-        if (!HasComp<ProtectedGridComponent>(ent))
-            return;
-
-        if (TryComp<ShuttleComponent>(ent, out var shuttle))
-            shuttle.Enabled = false;
-
-        _shuttle.Disable(ent);
-    }
 
     private void OnGridMapInit(Entity<ArrivalsProtectGridComponent> ent, ref MapInitEvent args)
     {
