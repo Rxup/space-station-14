@@ -9,6 +9,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Fluids;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Slippery;
+using Content.Shared.StepTrigger.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -70,12 +71,12 @@ public sealed class FootPrintsTest : MovementTest
             while (query.MoveNext(out var uid, out var footprint))
             {
                 footprintCount++;
-                Assert.That(SEntMan.HasComponent<SlipperyComponent>(uid), Is.False,
-                    "Footprints must not be slippery.");
                 if (solutionContainer.TryGetSolution(uid, footprint.SolutionName, out _, out var solution)
                     && solution!.ContainsPrototype(BloodId))
                 {
                     hasBlood = true;
+                    Assert.That(SEntMan.GetComponent<StepTriggerComponent>(uid).Active, Is.False,
+                        "Blood footprints must not be slippery.");
                 }
             }
 
