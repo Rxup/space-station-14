@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Client.Backmen.Body; // backmen: legacy-bodypart-visual
 using Content.Client.DisplacementMap;
+using Content.Client.Humanoid; // backmen: hideable-markings
 using Content.Shared.Body;
 using Content.Shared.CCVar;
 using Content.Shared.Humanoid.Markings;
@@ -20,6 +21,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     [Dependency] private DisplacementMapSystem _displacement = default!;
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private SpriteSystem _sprite = default!;
+    [Dependency] private HideableHumanoidLayersSystem _hideable = default!; // backmen: hideable-markings
 
     public override void Initialize()
     {
@@ -239,6 +241,9 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
             applied.Add(marking);
         }
         ent.Comp.AppliedMarkings = applied;
+        // start-backmen: hideable-markings
+        _hideable.RefreshHiddenLayers(target.Owner);
+        // end-backmen: hideable-markings
     }
 
     private void RemoveMarkings(Entity<VisualOrganMarkingsComponent> ent, Entity<SpriteComponent?> target)

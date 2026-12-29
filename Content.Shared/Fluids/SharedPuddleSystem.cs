@@ -3,6 +3,7 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Backmen.FootPrint; // backmen: hygiene-footprints
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.DoAfter;
@@ -125,6 +126,11 @@ public abstract partial class SharedPuddleSystem : EntitySystem
 
         if (args.Solution.Comp.Solution.Volume <= 0)
         {
+            // start-backmen: hygiene-footprints
+            // Visible footprints may outlive their reagent; cleaning removes them explicitly.
+            if (HasComp<FootPrintComponent>(entity.Owner))
+                return;
+            // end-backmen: hygiene-footprints
             _deletionQueue.Add(entity);
             return;
         }

@@ -24,6 +24,7 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
     private EntityQuery<FootPrintsComponent> _footPrintsQuery;
 
     private static readonly ProtoId<ReagentPrototype> WaterId = "Water";
+    private static readonly FixedPoint2 MaxStock = FixedPoint2.New(1);
 
     private bool _footprintEnabled = false;
 
@@ -70,6 +71,11 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
         if (totalSolutionQuantity <= 0f || waterQuantity / (totalSolutionQuantity / 100f) > comp.OffPercent)
             return;
 
+        var stockVolume = tripper.ReagentToTransfer?.Volume ?? FixedPoint2.Zero;
+        var stockCapacity = MaxStock - stockVolume;
+        if (stockCapacity <= FixedPoint2.Zero)
+            return;
+
         if (_appearance.TryGetData(uid, PuddleVisuals.SolutionColor, out var color, appearance) &&
             _appearance.TryGetData(uid, PuddleVisuals.CurrentVolume, out var volumeRatio, appearance))
         {
@@ -79,11 +85,13 @@ public sealed partial class PuddleFootPrintsSystem : EntitySystem
         if (puddle.Solution is not { } solution)
             return;
 
-        var extracted = _solutionContainerSystem.SplitSolution(solution, FixedPoint2.New(1));
+        var extracted = _solutionContainerSystem.SplitSolution(solution,
+            FixedPoint2.Min(FixedPoint2.New(1), stockCapacity));
         if (extracted.Volume <= FixedPoint2.Zero)
             return;
 
         tripper.ReagentToTransfer ??= new Solution();
+        tripper.ReagentToTransfer.MaxVolume = MaxStock;
         tripper.ReagentToTransfer.AddSolution(extracted, _prototypeManager);
     }
 
