@@ -1,0 +1,28 @@
+---
+description: Use FixedPoint2/FixedPoint4 for quantized gameplay quantities instead of float
+alwaysApply: true
+---
+
+# FixedPoint quantities
+
+`FixedPoint2` is a quantity with precision `0.01`. Use it for reagent volumes, solution amounts, damage values, and other gameplay numbers that chemistry/damage already store as `FixedPoint2`. `FixedPoint4` is the same idea with precision `0.0001`.
+
+Keep `float` for space, physics, UI, probabilities, and multipliers.
+
+```csharp
+// BAD
+public float Volume;
+if (amount == 0f) { }
+var left = volume - 0.1f;
+
+// GOOD
+public FixedPoint2 Volume = FixedPoint2.Zero;
+if (amount == FixedPoint2.Zero) { }
+var left = volume - FixedPoint2.New(0.1f);
+```
+
+- Zero / smallest step / cap: `FixedPoint2.Zero`, `FixedPoint2.Epsilon`, `FixedPoint2.MaxValue`.
+- Build values with `FixedPoint2.New(...)`, `FromHundredths`, or the implicit conversion from `int`/`float`. Use `NewCeiling` when the quantity must round up.
+- Stay in `FixedPoint2` for add/compare/clamp (`Min`, `Max`, `Clamp`, `Abs`). Convert with `.Float()` / `.Int()` only at a float/int boundary.
+- Do not accumulate reagent or damage totals in `float` and write them back; that reintroduces rounding drift.
+- Match the surrounding API. If a method already takes `FixedPoint2`, do not add a parallel `float` overload for the same quantity.

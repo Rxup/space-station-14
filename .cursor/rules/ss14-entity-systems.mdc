@@ -37,9 +37,30 @@ if (_fooQuery.TryComp(uid, out var foo)) { }
 
 Use `EntityQueryEnumerator<T>` to iterate all entities with a component. Do not scan the world with repeated `TryComp`.
 
+## Resolve
+
+`Resolve` fills a component reference only when it is null. If the caller already passed the component, it returns true and does not look it up again. Missing required components log an error unless `logMissing` is false.
+
+`EntitySystem` has `Resolve` for 1–4 components. `EntityQuery<T>` has the same helper for its own type:
+
+```csharp
+if (!Resolve(ent, ref ent.Comp))
+    return;
+
+if (!_fooQuery.Resolve(ent, ref ent.Comp, logMissing: false))
+    return;
+
+if (!_fooQuery.Resolve(uid, ref foo))
+    return;
+```
+
+Prefer `_fooQuery.Resolve` when that query is already injected. Use `logMissing: false` on optional lookups and `Try*` methods.
+
 ## Public API
 
-Public methods that take an entity start with `Entity<T?>` (nullable component), then other args. Resolve first.
+Public methods that take an entity start with `Entity<>`, then other args.
+
+Use `Entity<T?>` when the caller may pass only a uid. Resolve first:
 
 ```csharp
 public void SetActive(Entity<FooComponent?> ent, bool active)
@@ -47,6 +68,14 @@ public void SetActive(Entity<FooComponent?> ent, bool active)
     if (!Resolve(ent, ref ent.Comp))
         return;
 }
+```
+
+Use `Entity<T>` when the component is already known. Pass it into a `T?` API with `.AsNullable()`:
+
+```csharp
+public void Tick(Entity<FooComponent> ent) { }
+
+SetActive(ent.AsNullable(), true);
 ```
 
 Call other systems through `[Dependency]` fields. Do not `IoCManager.Resolve` inside an `EntitySystem`. Prefer system proxies (`Name(uid)`, `Transform(uid)`) over `EntityManager.GetComponent`.

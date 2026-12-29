@@ -1,0 +1,89 @@
+---
+description: Vector2/Vector2i constants, Robust vector helpers, Angle, Direction, and Matrix3x2 transforms
+alwaysApply: true
+---
+
+# Vector math
+
+Use existing constants and helpers. Do not rebuild them with `new Vector2(...)`, hand-rolled `sin`/`cos`, or manual matrix multiply.
+
+## Constants
+
+```csharp
+// BAD
+var origin = new Vector2(0f, 0f);
+var east = new Vector2(1f, 0f);
+var tile = new Vector2i(0, 0);
+
+// GOOD
+var origin = Vector2.Zero;
+var scale = Vector2.One;
+var east = Vector2.UnitX;
+var north = Vector2.UnitY;
+var west = -Vector2.UnitX;
+var south = -Vector2.UnitY;
+var half = Vector2Helpers.Half;
+var tile = Vector2i.Zero;
+```
+
+`Vector2i`: `One`, `Up`, `Down`, `Left`, `Right`, `UpLeft`, `UpRight`, `DownLeft`, `DownRight`.
+`Vector2Helpers`: `Half`, `NaN`, `Infinity`. Check NaN/Inf with `IsValid()`.
+
+## Vector2 / Vector2i
+
+Prefer `System.Numerics.Vector2` and `Vector2Helpers` over component math:
+
+- Length: `Length()`, `LengthSquared()`, `IsLengthZero()`, `IsLongerThan()`, `IsShorterThan()`, `CompareLengthTo()`. Use squared length when the square root is unused.
+- Direction: `Normalized()`, `Normalize(ref vec)`, `GetLengthAndNormalize()`.
+- Products: `Vector2.Dot`, `Vector2Helpers.Cross`, `RightPerp()`.
+- Other: `Lerp`, `Distance` / `DistanceSquared`, `Reflect`, `Clamp`, `Min`, `Max`, `Abs`, `MulAdd`, `InterpolateCubic`, `EqualsApprox()`, `Floored()`, `Ceiled()`, `Rounded()`.
+- `Vector2i`: `LengthSquared`, `ComponentMin` / `ComponentMax`, `Rotate(angle)`, `Offset(dir)`.
+
+Projection of `v` onto unit `dir` is `dir * Vector2.Dot(v, dir)`. Rejection is `v - projection`.
+
+## Angle, Direction, world space
+
+World angle `0` faces south `(0, -1)`. Cartesian `Angle.ToVec()` treats `0` as east `(1, 0)`.
+
+```csharp
+var worldDir = rotation.ToWorldVec();          // in-world facing
+var cartDir = rotation.ToVec();                // math facing
+var angle = vec.ToWorldAngle();                // world vector -> Angle
+var rotated = rotation.RotateVec(localOffset); // do not write sin/cos by hand
+var dir = vec.GetDir();
+var step = indices.Offset(Direction.North);
+var facing = Direction.East.ToVec();
+var tileStep = Direction.East.ToIntVec();
+```
+
+Also use `Angle.FromWorldVec`, `Opposite()`, `GetCardinalDir()`, `RoundToCardinalAngle()`, `Lerp`, `ShortestDistance`, `FromDegrees`, `Direction.GetOpposite()`, `GetClockwise90Degrees()`.
+
+## Matrices and transforms
+
+World/local conversion goes through `SharedTransformSystem` matrices and `Vector2.Transform`. Build 2D transforms with `Matrix3Helpers`, not by filling `M11`…`M32` yourself.
+
+```csharp
+var world = Vector2.Transform(local, _transform.GetWorldMatrix(xform));
+var local = Vector2.Transform(world, _transform.GetInvWorldMatrix(xform));
+var (pos, rot) = _transform.GetWorldPositionRotation(xform);
+
+var matrix = Matrix3Helpers.CreateTransform(pos, rot);
+var inverse = Matrix3Helpers.CreateInverseTransform(pos, rot);
+var moved = Matrix3Helpers.CreateTranslation(offset);
+var spun = Matrix3Helpers.CreateRotation(rot.Theta);
+var scaled = Matrix3Helpers.CreateScale(scale);
+var bounds = matrix.TransformBox(box);
+```
+
+`Matrix3x2.Identity` is the identity. Compare matrices with `EqualsApprox()`. `TransformBounds` is obsolete; use `TransformBox`. `Matrix22` / `Matrix33` are physics internals; gameplay code uses `Matrix3x2`.
+
+## Conveyor example
+
+`Content.Shared/Physics/Controllers/SharedConveyorController.cs` is the reference for this style:
+
+- Facing: `conveyorRot += comp.Angle`, reverse with `+= MathF.PI`, then `conveyorRot.ToWorldVec()`.
+- Same heading: `Vector2.Dot(wishDir, targetDir) > 0f`.
+- Moving: `targetDir.LengthSquared() > 0f` instead of `Length() > 0f`.
+- Centerline: project `itemRelative` onto `direction`, reject the rest, then either run along `direction * speed` or steer with `(r + direction * 0.2f).Normalized() * speed`.
+- Blocked: `Vector2.Dot(blockerPos - itemPos, direction)`.
+- Idle direction starts as `Vector2.Zero`.
