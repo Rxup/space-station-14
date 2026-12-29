@@ -63,6 +63,19 @@
   # Flash is provided by the SelfDefenceDevices loadout group.
   # end-backmen: head-self-defence-loadout
 
+- type: startingGear
+  id: HoSCorpseGear
+  equipment:
+    eyes: ClothingEyesGlassesSecurity
+    id: HoSPDA
+    gloves: ClothingHandsGlovesCombat
+    ears: ClothingHeadsetAltSecurity
+    pocket1: WeaponPistolMk58
+  storage:
+    back:
+    - Flash
+    - MagazinePistol9x17 # backmen: ammo-calibers
+
 - type: chameleonOutfit
   id: HeadOfSecurityChameleonOutfit
   job: HeadOfSecurity
