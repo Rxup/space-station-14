@@ -1200,6 +1200,7 @@
     modifiers:
       coefficients:
         Blunt: 0.3
+        ArmorPiercing: 0.3
         Caustic: 0.5
         Heat: 0.5
         Piercing: 0.3
