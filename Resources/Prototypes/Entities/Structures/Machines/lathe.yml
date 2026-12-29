@@ -661,10 +661,10 @@
       - RGlassSmelting
     # start-backmen: ore-processor
     - type: ApcPowerReceiver
-      powerLoad: 150
+      powerLoad: 500
     - type: PowerState
-      idlePowerDraw: 150
-      workingPowerDraw: 1000
+      idlePowerDraw: 500
+      workingPowerDraw: 1300
     - type: MiningPoints # DeltaV - Source of mining points for miners
     - type: MiningPointsLathe # DeltaV
     - type: MaterialStorageMagnetPickup # Frontier
