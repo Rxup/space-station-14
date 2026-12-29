@@ -1,13 +1,8 @@
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.EntitySystems;
-using Content.Shared.Damage.Components;
-using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
-using Content.Shared.Weapons.Melee;
-using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
-using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Hygiene;
 
@@ -16,20 +11,17 @@ namespace Content.Server.Backmen.Hygiene;
 /// </summary>
 public sealed partial class HygieneTriggerSystem : EntitySystem
 {
-    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private StainSystem _stains = default!;
     [Dependency] private EntityQuery<BloodstreamComponent> _bloodstreamQuery = default!;
-    [Dependency] private EntityQuery<PendingMeleeStainComponent> _pendingQuery = default!;
 
     public override void Initialize()
     {
         base.Initialize();
 
         SubscribeLocalEvent<VomitedEvent>(OnVomited);
-        SubscribeLocalEvent<MeleeWeaponComponent, MeleeHitEvent>(OnMeleeHit);
-        SubscribeLocalEvent<DamageableComponent, DamageChangedEvent>(OnDamageChanged);
+        SubscribeLocalEvent<MeleeDamageDealtEvent>(OnMeleeDamageDealt);
         SubscribeLocalEvent<BloodstreamBleedTickEvent>(OnBleedTick);
     }
 
@@ -42,49 +34,20 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
         _stains.StainMob(args.Uid, args.Solution, amount, StainRegion.Body);
     }
 
-    private void OnMeleeHit(Entity<MeleeWeaponComponent> ent, ref MeleeHitEvent args)
+    private void OnMeleeDamageDealt(ref MeleeDamageDealtEvent args)
     {
-        if (!args.IsHit || args.Handled || args.HitEntities.Count == 0)
-            return;
-
-        var user = args.User;
-        if (!Exists(user) || TerminatingOrDeleted(user))
-            return;
-
-        var expires = _timing.CurTime + TimeSpan.FromSeconds(0.1);
-        foreach (var target in args.HitEntities)
-        {
-            if (target == user || TerminatingOrDeleted(target) || !_bloodstreamQuery.HasComp(target))
-                continue;
-
-            var pending = EnsureComp<PendingMeleeStainComponent>(target);
-            pending.Attacker = user;
-            pending.ExpiresAt = expires;
-        }
-    }
-
-    private void OnDamageChanged(Entity<DamageableComponent> ent, ref DamageChangedEvent args)
-    {
-        if (args.Origin is not { } attacker
-            || args.DamageDelta is not { } delta
-            || !args.DamageIncreased
-            || !_pendingQuery.TryComp(ent.Owner, out var pending)
-            || pending.Attacker != attacker
-            || _timing.CurTime > pending.ExpiresAt)
-            return;
-
-        RemComp<PendingMeleeStainComponent>(ent.Owner);
-
-        var damage = delta.GetTotal();
+        var target = args.Target;
+        var damage = args.Damage.GetTotal();
         if (damage <= FixedPoint2.Zero
-            || TerminatingOrDeleted(attacker)
-            || !_bloodstreamQuery.TryComp(ent.Owner, out var blood)
-            || !_solutionContainer.ResolveSolution(ent.Owner, blood.BloodSolutionName, ref blood.BloodSolution, out var solution)
+            || TerminatingOrDeleted(args.User)
+            || TerminatingOrDeleted(target)
+            || !_bloodstreamQuery.TryComp(target, out var blood)
+            || !_solutionContainer.ResolveSolution(target, blood.BloodSolutionName, ref blood.BloodSolution, out var solution)
             || solution.Volume <= FixedPoint2.Zero)
             return;
 
         var amount = FixedPoint2.New(Math.Clamp(damage.Float() * 0.25f, 0.5f, 3f));
-        _stains.StainMob(attacker, solution, amount, StainRegion.Hands);
+        _stains.StainMob(args.User, solution, amount, StainRegion.Hands);
     }
 
     private void OnBleedTick(ref BloodstreamBleedTickEvent args)

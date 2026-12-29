@@ -11,11 +11,15 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private AnimationPlayerSystem _animation = default!;
     [Dependency] private EntityQuery<SpriteComponent> _spriteQuery = default!;
     [Dependency] private EntityQuery<JitteringComponent> _jitterQuery = default!;
 
+    // Matches the animation key owned by StaminaSystem.
+    private const string StaminaAnimationKey = "stamina";
+
     private readonly Dictionary<EntityUid, Vector2> _pendingOffset = new();
-    private readonly Dictionary<EntityUid, (Vector2 Offset, Angle Rotation)> _applied = new();
+    private readonly Dictionary<EntityUid, (Vector2 Offset, Angle Rotation, Angle ExpectedRotation)> _applied = new();
 
     [SubscribeLocalEvent]
     private void OnShutdown(Entity<WallLeaningComponent> ent, ref ComponentShutdown args)
@@ -24,19 +28,24 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         _applied.Remove(ent.Owner);
         var appliedOffset = applied.Offset;
         var appliedRotation = applied.Rotation;
+        var expectedRotation = applied.ExpectedRotation;
 
         if (!_spriteQuery.TryComp(ent, out var sprite))
             return;
 
-        _sprite.SetRotation((ent, sprite), sprite.Rotation - appliedRotation);
-        if (_jitterQuery.HasComp(ent))
+        if (appliedRotation != Angle.Zero && sprite.Rotation == expectedRotation)
+            _sprite.SetRotation((ent, sprite), sprite.Rotation - appliedRotation);
+
+        if (_jitterQuery.HasComp(ent)
+            || _animation.HasRunningAnimation(ent.Owner, StaminaAnimationKey))
         {
             if (appliedOffset != Vector2.Zero)
                 _pendingOffset[ent.Owner] = _pendingOffset.GetValueOrDefault(ent.Owner) + appliedOffset;
             return;
         }
 
-        _sprite.SetOffset((ent, sprite), sprite.Offset - appliedOffset);
+        if (appliedOffset != Vector2.Zero)
+            _sprite.SetOffset((ent, sprite), sprite.Offset - appliedOffset);
     }
 
     private void RestorePendingOffsets()
@@ -48,7 +57,9 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         foreach (var (uid, offset) in _pendingOffset)
         {
             var deleted = TerminatingOrDeleted(uid);
-            if (!deleted && _jitterQuery.HasComp(uid))
+            if (!deleted
+                && (_jitterQuery.HasComp(uid)
+                    || _animation.HasRunningAnimation(uid, StaminaAnimationKey)))
                 continue;
 
             restore ??= new List<EntityUid>(_pendingOffset.Count);
@@ -77,8 +88,8 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         var query = EntityQueryEnumerator<WallLeaningComponent, SpriteComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var leaning, out var sprite, out var xform))
         {
-            if (_jitterQuery.HasComp(uid))
-                continue;
+            var offsetLocked = _jitterQuery.HasComp(uid)
+                || _animation.HasRunningAnimation(uid, StaminaAnimationKey);
 
             var target = Vector2.Zero;
             var rotation = Angle.Zero;
@@ -102,12 +113,32 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
             }
 
             var applied = _applied.GetValueOrDefault(uid);
-            if (target == applied.Offset && rotation == applied.Rotation)
+            var appliedOffset = applied.Offset;
+            var appliedRotation = applied.Rotation;
+            var expectedRotation = applied.ExpectedRotation;
+
+            if (!offsetLocked && target != appliedOffset)
+            {
+                _sprite.SetOffset((uid, sprite), sprite.Offset - appliedOffset + target);
+                appliedOffset = target;
+            }
+
+            if (sprite.Rotation != expectedRotation)
+                appliedRotation = Angle.Zero;
+
+            var desiredRotation = sprite.Rotation - appliedRotation + rotation;
+            if (sprite.Rotation != desiredRotation)
+                _sprite.SetRotation((uid, sprite), desiredRotation);
+
+            appliedRotation = rotation;
+            expectedRotation = desiredRotation;
+
+            if (appliedOffset == applied.Offset
+                && appliedRotation == applied.Rotation
+                && expectedRotation == applied.ExpectedRotation)
                 continue;
 
-            _sprite.SetOffset((uid, sprite), sprite.Offset - applied.Offset + target);
-            _sprite.SetRotation((uid, sprite), sprite.Rotation - applied.Rotation + rotation);
-            _applied[uid] = (target, rotation);
+            _applied[uid] = (appliedOffset, appliedRotation, expectedRotation);
         }
     }
 }

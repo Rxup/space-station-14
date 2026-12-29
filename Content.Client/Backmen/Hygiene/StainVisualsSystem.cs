@@ -74,6 +74,7 @@ public sealed partial class StainVisualsSystem : EntitySystem
     private readonly HashSet<int> _stainIndices = new();
     private readonly Dictionary<EntityUid, StainedSprite> _stained = new();
     private readonly List<EntityUid> _staleStained = new();
+    private readonly List<EntityUid> _closedStained = new();
     private TimeSpan _nextSync;
 
     private readonly record struct StainFit(float Grain, float Curve);
@@ -198,9 +199,41 @@ public sealed partial class StainVisualsSystem : EntitySystem
 
     private void UpdateFacing()
     {
+        if (_stained.Count == 0)
+            return;
+
+        _closedStained.Clear();
         foreach (var (uid, stained) in _stained)
         {
-            if (!_spriteQuery.TryComp(uid, out var sprite) || !sprite.Visible)
+            if (!_spriteQuery.TryComp(uid, out var sprite))
+            {
+                _closedStained.Add(uid);
+                continue;
+            }
+
+            List<string>? staleKeys = null;
+            foreach (var key in stained.Instances.Keys)
+            {
+                if (!_sprite.LayerMapTryGet((uid, sprite), key, out _, false))
+                    (staleKeys ??= new List<string>()).Add(key);
+            }
+
+            if (staleKeys != null)
+            {
+                foreach (var key in staleKeys)
+                {
+                    if (stained.Instances.Remove(key, out var instance))
+                        instance.Dispose();
+                }
+            }
+
+            if (stained.Instances.Count == 0)
+            {
+                _closedStained.Add(uid);
+                continue;
+            }
+
+            if (!sprite.Visible)
                 continue;
 
             var facing = GetFacing((uid, sprite));
@@ -215,6 +248,10 @@ public sealed partial class StainVisualsSystem : EntitySystem
                     instance.SetParameter(TurnParameter, GetTurn(layer, facing));
             }
         }
+
+        foreach (var uid in _closedStained)
+            Release(uid);
+        _closedStained.Clear();
     }
 
     private StainFacing GetFacing(Entity<SpriteComponent> ent)

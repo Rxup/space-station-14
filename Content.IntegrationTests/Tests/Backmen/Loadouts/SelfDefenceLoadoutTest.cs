@@ -43,6 +43,8 @@ public sealed class SelfDefenceLoadoutTest : GameTest
             var group = Server.ProtoMan.Index(SelfDefenceDevices);
             Assert.That(group.Loadouts, Does.Contain(TelescopicBaton));
             Assert.That(group.Loadouts, Does.Contain(Flash));
+            Assert.That(group.Loadouts[0], Is.EqualTo(TelescopicBaton),
+                "The default self-defence loadout must stay TelescopicBaton so CMO keeps its starting Flash.");
         });
     }
 }

@@ -3,8 +3,10 @@ using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Hygiene;
 using Content.Server.Backmen.Laundry;
+using Content.Server.CombatMode;
 using Content.Server.Forensics;
 using Content.Server.Storage.EntitySystems;
+using Content.Server.Weapons.Melee;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Backmen.Laundry;
 using Content.Shared.Backmen.Showers;
@@ -12,16 +14,12 @@ using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Body.Components;
-using Content.Shared.Damage;
-using Content.Shared.Damage.Prototypes;
-using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Content.Shared.Medical;
 using Content.Shared.Stacks;
 using Content.Shared.StepTrigger.Systems;
 using Content.Shared.Stunnable;
-using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -45,7 +43,6 @@ public sealed class HygieneTest : GameTest
     private static readonly EntProtoId PuddleBlood = "PuddleBlood";
     private static readonly ProtoId<ReagentPrototype> Blood = "Blood";
     private static readonly ProtoId<ReagentPrototype> Vomit = "Vomit";
-    private static readonly ProtoId<DamageTypePrototype> Blunt = "Blunt";
 
     public override PoolSettings PoolSettings => new()
     {
@@ -257,7 +254,7 @@ public sealed class HygieneTest : GameTest
             var entMan = Server.EntMan;
             var stains = entMan.System<StainSystem>();
             var attacker = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
-            var victim = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords.Offset(Vector2.UnitX));
+            var victim = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords.Offset(Vector2.UnitX * 0.5f));
 
             Assert.That(stains.HasBlood(attacker), Is.False);
 
@@ -266,14 +263,10 @@ public sealed class HygieneTest : GameTest
             Assert.That(solutions.TryGetSolution(victim, bloodstream!.BloodSolutionName, out _, out var bloodSolution), Is.True);
             Assert.That(bloodSolution!.Volume, Is.GreaterThan(FixedPoint2.Zero));
 
-            var damage = new DamageSpecifier(
-                Server.ProtoMan.Index(Blunt),
-                FixedPoint2.New(5));
-            var hit = new MeleeHitEvent(new List<EntityUid> { victim }, attacker, attacker, damage, null);
-            Assert.That(hit.IsHit, Is.True);
-            Assert.That(hit.BaseDamage.GetTotal().Float(), Is.GreaterThan(0f));
-            entMan.EventBus.RaiseLocalEvent(attacker, hit);
-            entMan.System<DamageableSystem>().TryChangeDamage(victim, damage, origin: attacker);
+            entMan.System<CombatModeSystem>().SetInCombatMode(attacker, true);
+            var melee = entMan.System<MeleeWeaponSystem>();
+            Assert.That(melee.TryGetWeapon(attacker, out var weaponUid, out var weapon), Is.True);
+            Assert.That(melee.AttemptLightAttack(attacker, weaponUid, weapon!, victim), Is.True);
 
             Assert.That(stains.HasBlood(attacker), Is.True,
                 "A melee hit should leave the victim's blood on the attacker.");

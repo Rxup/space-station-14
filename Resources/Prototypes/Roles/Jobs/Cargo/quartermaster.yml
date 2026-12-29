@@ -47,9 +47,9 @@
     ears: ClothingHeadsetQM
     belt: BoxFolderClipboardThreePapers
     pocket1: AppraisalTool
-  # start-backmen: head-self-defence-loadout
-  # Flash is provided by the SelfDefenceDevices loadout group.
-  # end-backmen: head-self-defence-loadout
+  storage:
+    back:
+    - Flash
 
 - type: chameleonOutfit
   id: QuartermasterChameleonOutfit

@@ -172,6 +172,7 @@ public abstract partial class SharedItemSystem : EntitySystem
         return GetSizePrototype(size).Weight;
     }
 
+    // start-backmen: hygiene
     /// <summary>
     /// Gets the weight of an item's current size.
     /// </summary>
@@ -183,6 +184,7 @@ public abstract partial class SharedItemSystem : EntitySystem
 
         return GetItemSizeWeight(item.Comp.Size);
     }
+    // end-backmen: hygiene
 
     /// <summary>
     /// Gets the default shape of an item.

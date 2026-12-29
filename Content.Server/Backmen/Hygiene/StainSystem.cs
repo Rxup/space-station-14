@@ -380,27 +380,6 @@ public sealed partial class StainSystem : SharedStainSystem
         return false;
     }
 
-    public bool HasBloodOnPerson(EntityUid mob)
-    {
-        if (HasBlood(mob))
-            return true;
-
-        var slots = _inventory.GetSlotEnumerator(mob);
-        while (slots.NextItem(out var worn))
-        {
-            if (HasBlood(worn))
-                return true;
-        }
-
-        foreach (var held in _hands.EnumerateHeld(mob))
-        {
-            if (HasBlood(held))
-                return true;
-        }
-
-        return false;
-    }
-
     public bool WashEntity(EntityUid uid, float skinFraction, float wornFraction, float heldFraction)
     {
         if (_inventoryQuery.HasComp(uid))
