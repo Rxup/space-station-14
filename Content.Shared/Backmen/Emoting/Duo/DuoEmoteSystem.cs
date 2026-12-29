@@ -228,6 +228,12 @@ public sealed partial class DuoEmoteSystem : EntitySystem
             || !_proto.Resolve(offering.Emote, out var proto))
             return false;
 
+        if (_timing.CurTime >= offering.ExpiresAt)
+        {
+            Expire(offerer, offering);
+            return false;
+        }
+
         if (!CanParticipate(offerer, proto, !proto.GiveItem) || !CanParticipate(accepter, proto))
         {
             _popup.PopupEntity(Loc.GetString("duo-emote-cannot"), accepter, accepter);
@@ -403,8 +409,11 @@ public sealed partial class DuoEmoteSystem : EntitySystem
         while (query.MoveNext(out var offerer, out var offering, out var xform))
         {
             if (offering.Target != ent.Owner
+                || _timing.CurTime >= offering.ExpiresAt
                 || !_proto.Resolve(offering.Emote, out var proto)
                 || proto.Alert != args.AlertId
+                || !CanParticipate(offerer, proto, !proto.GiveItem)
+                || !InRange(ent.Owner, offerer, proto.Range)
                 || !xform.Coordinates.TryDistance(EntityManager, ourPos, out var distance)
                 || distance >= bestDistance)
                 continue;

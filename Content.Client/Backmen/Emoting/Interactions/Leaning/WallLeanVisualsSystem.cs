@@ -44,13 +44,14 @@ public sealed partial class WallLeanVisualsSystem : EntitySystem
         List<EntityUid>? restore = null;
         foreach (var (uid, offset) in _pendingOffset)
         {
-            if (TerminatingOrDeleted(uid) || HasComp<JitteringComponent>(uid))
+            var deleted = TerminatingOrDeleted(uid);
+            if (!deleted && HasComp<JitteringComponent>(uid))
                 continue;
 
             restore ??= new List<EntityUid>(_pendingOffset.Count);
             restore.Add(uid);
 
-            if (offset == Vector2.Zero || !TryComp<SpriteComponent>(uid, out var sprite))
+            if (deleted || offset == Vector2.Zero || !TryComp<SpriteComponent>(uid, out var sprite))
                 continue;
 
             _sprite.SetOffset((uid, sprite), sprite.Offset - offset);

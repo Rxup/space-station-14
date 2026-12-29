@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared.ActionBlocker;
 using Content.Shared.Backmen.Emoting;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Chat;
@@ -20,6 +21,7 @@ namespace Content.Shared.Backmen.Emoting.Interactions.Leaning;
 public sealed partial class WallLeanSystem : EntitySystem
 {
     [Dependency] private INetManager _net = default!;
+    [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private TurfSystem _turf = default!;
@@ -126,7 +128,7 @@ public sealed partial class WallLeanSystem : EntitySystem
 
     public bool TryLean(EntityUid user, EntityUid wall)
     {
-        if (!CanLean(user, wall, out var spot, out var worldDir))
+        if (!CanLean(user, wall, out var spot, out var worldDir) || !_actionBlocker.CanMove(user))
             return false;
 
         if (!Transform(user).Coordinates.TryDistance(EntityManager, spot, out var distance) || distance > 0.02f)
