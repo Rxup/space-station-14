@@ -23,6 +23,7 @@
   name: lavaland-ruin-chapel
   path: /Maps/Backmen/Lavaland/uriilArena.yml
   priority: 1
+  isGrid: true # backmen: uriil-arena-grid
 
 - type: lavalandGridRuin # backmen-edit
   id: BlackMesaResearchFacility
