@@ -211,6 +211,7 @@ public sealed class GridProtectTest : GameTest
             entMan.EnsureComponent<ProtectedGridComponent>(map.Grid);
             EnsureTiles(map, new Vector2i(1, 0));
             altar = entMan.SpawnAttachedTo("HolyAltar", map.GridCoords.Offset(new Vector2(1.5f, 0.5f)));
+            entMan.System<Content.Shared.Tag.TagSystem>().AddTag(altar, "ArrivalsProtectAllowUse");
             user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
             bible = entMan.SpawnAttachedTo("BlessedBible", map.GridCoords);
             entMan.System<SharedMapSystem>().InitializeMap(map.MapId);
@@ -267,6 +268,18 @@ public sealed class GridProtectTest : GameTest
             Assert.That(mapLoader.TryLoadGrid(mapId, new ResPath("/Maps/Backmen/Lavaland/uriilArena.yml"), out var grid), Is.True);
             Assert.That(entMan.HasComponent<ArrivalsProtectGridComponent>(grid!.Value.Owner), Is.True);
             Assert.That(entMan.HasComponent<ProtectedGridComponent>(grid.Value.Owner), Is.True);
+
+            var altarTagged = false;
+            var query = entMan.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out var meta, out var xform))
+            {
+                if (meta.EntityPrototype?.ID != "HolyAltar" || xform.GridUid != grid.Value.Owner)
+                    continue;
+
+                altarTagged = entMan.System<Content.Shared.Tag.TagSystem>().HasTag(uid, "ArrivalsProtectAllowUse");
+            }
+
+            Assert.That(altarTagged, Is.True, "The arena altar must carry ArrivalsProtectAllowUse.");
             mapSys.DeleteMap(mapId);
         });
     }

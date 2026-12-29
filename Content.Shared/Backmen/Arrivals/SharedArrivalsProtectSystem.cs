@@ -1,9 +1,11 @@
 ﻿using System.Numerics;
+using Content.Shared.Tag;
 using Content.Shared.Tiles;
 using Content.Shared.Tools.Components;
 using Content.Shared.Wires;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Arrivals;
 
@@ -11,6 +13,9 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private TagSystem _tag = default!;
+
+    private static readonly ProtoId<TagPrototype> ArrivalsProtectAllowUse = "ArrivalsProtectAllowUse";
 
     protected EntityQuery<ArrivalsProtectGridComponent> ArrivalsProtectGridQuery;
     public override void Initialize()
@@ -47,8 +52,8 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
             return;
         }
 
-        // HolyAltar must still accept BlessedBible so Uriil can be summoned.
-        if (IsHolyAltar(msg.Target.Value))
+        // Tagged structures, such as the arena altar, stay usable on a protected grid.
+        if (_tag.HasTag(msg.Target.Value, ArrivalsProtectAllowUse))
             return;
 
         var pos = Transform(msg.Target!.Value);
@@ -94,8 +99,8 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
                (HasComp<ArrivalsProtectGridComponent>(grid.Value) || HasComp<ProtectedGridComponent>(grid.Value));
     }
 
-    public bool IsHolyAltar(EntityUid uid)
+    public bool AllowsProtectedUse(EntityUid uid)
     {
-        return MetaData(uid).EntityPrototype?.ID == "HolyAltar";
+        return _tag.HasTag(uid, ArrivalsProtectAllowUse);
     }
 }
