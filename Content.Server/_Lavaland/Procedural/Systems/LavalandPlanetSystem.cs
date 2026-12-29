@@ -91,6 +91,8 @@ public sealed partial class LavalandPlanetSystem : EntitySystem
             return;
 
         RemComp<ShuttleComponent>(grid);
+        // Grid init can remove Shuttle before its startup, so shutdown never makes the body static.
+        _shuttle.Disable(grid);
     }
     // end-backmen: lavaland-no-shuttle
 

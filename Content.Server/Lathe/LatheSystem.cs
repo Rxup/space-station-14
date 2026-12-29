@@ -78,7 +78,8 @@ namespace Content.Server.Lathe
             SubscribeLocalEvent<LatheComponent, MapInitEvent>(OnMapInit);
             // start-backmen: ore-processor-power
             SubscribeLocalEvent<LatheComponent, EntParentChangedMessage>(OnLatheParentChanged);
-            SubscribeLocalEvent<FTLCompletedEvent>(OnShuttleFtlCompleted);
+            SubscribeLocalEvent<FTLStartedEvent>(OnShuttleFtlMoved);
+            SubscribeLocalEvent<FTLCompletedEvent>(OnShuttleFtlMoved);
             // end-backmen: ore-processor-power
             SubscribeLocalEvent<LatheComponent, PowerChangedEvent>(OnPowerChanged);
             SubscribeLocalEvent<LatheComponent, TechnologyDatabaseModifiedEvent>(OnDatabaseModified);
@@ -253,7 +254,12 @@ namespace Content.Server.Lathe
 
             if (time == TimeSpan.Zero)
             {
-                FinishProducing(uid, component, lathe);
+                // start-backmen: ore-processor-power
+                // Station ore processors no longer force a minimum time. Finishing the whole
+                // queue here would recurse through every instant item in one tick.
+                if (component.MinProductionTime <= TimeSpan.Zero)
+                    FinishProducing(uid, component, lathe);
+                // end-backmen: ore-processor-power
             }
             return true;
         }
@@ -385,12 +391,22 @@ namespace Content.Server.Lathe
             ApplyShuttlePower(uid, component);
         }
 
-        private void OnShuttleFtlCompleted(ref FTLCompletedEvent ev)
+        private void OnShuttleFtlMoved(ref FTLStartedEvent ev)
+        {
+            RefreshShuttleLathes(ev.Entity);
+        }
+
+        private void OnShuttleFtlMoved(ref FTLCompletedEvent ev)
+        {
+            RefreshShuttleLathes(ev.Entity);
+        }
+
+        private void RefreshShuttleLathes(EntityUid grid)
         {
             var query = EntityQueryEnumerator<LatheComponent, TransformComponent>();
             while (query.MoveNext(out var uid, out var lathe, out var xform))
             {
-                if (xform.GridUid != ev.Entity)
+                if (xform.GridUid != grid)
                     continue;
 
                 ApplyShuttlePower(uid, lathe);

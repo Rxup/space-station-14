@@ -204,6 +204,32 @@ public sealed partial class ExplosionSystem
         UpdateAirtightMap(transform.GridUid.Value, grid, _map.CoordinatesToTile(transform.GridUid.Value, grid, transform.Coordinates));
     }
 
+    // start-backmen: explosion-wall-tolerance
+    private void OnGodmodeAirtightStartup(EntityUid uid, Content.Shared.Damage.Components.GodmodeComponent component, ComponentStartup args)
+    {
+        RefreshGodmodeAirtight(uid);
+    }
+
+    private void OnGodmodeAirtightShutdown(EntityUid uid, Content.Shared.Damage.Components.GodmodeComponent component, ComponentShutdown args)
+    {
+        RefreshGodmodeAirtight(uid);
+    }
+
+    private void RefreshGodmodeAirtight(EntityUid uid)
+    {
+        if (!_airtightQuery.TryGetComponent(uid, out var airtight) || !airtight.AirBlocked)
+            return;
+
+        if (!TryComp(uid, out TransformComponent? transform) || !transform.Anchored)
+            return;
+
+        if (!TryComp<MapGridComponent>(transform.GridUid, out var grid))
+            return;
+
+        UpdateAirtightMap(transform.GridUid.Value, grid, _map.CoordinatesToTile(transform.GridUid.Value, grid, transform.Coordinates));
+    }
+    // end-backmen: explosion-wall-tolerance
+
     /// <summary>
     ///     Return a dictionary that specifies how intense a given explosion type needs to be in order to destroy an entity.
     /// </summary>
@@ -218,7 +244,12 @@ public sealed partial class ExplosionSystem
             totalDamageTarget = _destructibleSystem.DestroyedAt(uid, destructible);
         }
 
-        if (totalDamageTarget == FixedPoint2.MaxValue || !_damageableQuery.TryGetComponent(uid, out var damageable))
+        // start-backmen: explosion-wall-tolerance
+        // Godmode cancels the damage, so the wall must stay airtight for the flood.
+        if (totalDamageTarget == FixedPoint2.MaxValue ||
+            !_damageableQuery.TryGetComponent(uid, out var damageable) ||
+            HasComp<Content.Shared.Damage.Components.GodmodeComponent>(uid))
+        // end-backmen: explosion-wall-tolerance
         {
             for (var i = 0; i < explosionTolerance.Length; i++)
             {
