@@ -244,7 +244,10 @@ public abstract partial class SharedToolSystem : EntitySystem
 
         // check if the user allows using the tool
         var ev = new ToolUserAttemptUseEvent(target);
-        RaiseLocalEvent(user, ref ev);
+        // start-backmen: uriil-arena-grid
+        // Broadcast so grid protection can cancel tool use without a component on the user.
+        RaiseLocalEvent(user, ref ev, true);
+        // end-backmen: uriil-arena-grid
         if (ev.Cancelled)
             return false;
 

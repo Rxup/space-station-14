@@ -20,8 +20,10 @@ using Content.Shared.Wires;
 using Content.Shared.Gravity;
 using Content.Shared.Light.Components;
 using Content.Shared.Prying.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.SurveillanceCamera.Components;
 using Content.Shared.Tools.Systems;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 
@@ -32,6 +34,7 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
     [Dependency] private GodmodeSystem _godmodeSystem = default!;
     [Dependency] private TagSystem _tagSystem = default!;
     [Dependency] private ApcSystem _apcSystem = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
@@ -73,10 +76,18 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
         var q = AllEntityQuery<TransformComponent>();
         while (q.MoveNext(out var uid, out var transformComponent))
         {
-            if(transformComponent.GridUid != ent.Owner)
+            if (_transform.GetGrid((uid, transformComponent)) != ent.Owner)
                 continue;
 
             if(ArrivalsProtectGridQuery.HasComp(uid))
+                continue;
+
+            // Mobs never receive entity protection, including on CentCom and the trade outpost.
+            if (HasComp<MobStateComponent>(uid))
+                continue;
+
+            // Buildings tagged ArrivalsProtectExempt stay unprotected, for example fight seals.
+            if (_tagSystem.HasTag(uid, ArrivalsProtectExempt))
                 continue;
 
             EnsureComp<ArrivalsProtectComponent>(uid);
@@ -112,16 +123,12 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
 
     private void OnBuildAttemptEvent(BuildAttemptEvent ev)
     {
-        var grid = Transform(ev.Uid).GridUid;
-        if (grid == null)
-        {
+        // Item crafting has no placement location and stays allowed.
+        if (ev.Location is not { } location)
             return;
-        }
 
-        if (ArrivalsProtectGridQuery.HasComp(grid.Value))
-        {
+        if (IsLocationProtected(location))
             ev.Cancel();
-        }
     }
 
     private void OnStartup(EntityUid uid, ArrivalsProtectComponent component, ComponentStartup args)
@@ -144,6 +151,10 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
 
     private void OnInteractUsing(EntityUid uid, ArrivalsProtectComponent component, InteractUsingEvent args)
     {
+        // HolyAltar summoning uses InteractUsing with BlessedBible.
+        if (IsHolyAltar(uid))
+            return;
+
         args.Handled = true;
     }
 
@@ -184,6 +195,7 @@ public sealed partial class ArrivalsProtectSystem : SharedArrivalsProtectSystem
         RecursiveGodmode(transformQuery, grid);
     }
 
+    private static readonly ProtoId<TagPrototype> ArrivalsProtectExempt = "ArrivalsProtectExempt";
     private static readonly ProtoId<TagPrototype> EmagImmune = "EmagImmune";
     private static readonly ProtoId<TagPrototype> GasVent = "GasVent";
     private static readonly ProtoId<TagPrototype> GasScrubber = "GasScrubber";
