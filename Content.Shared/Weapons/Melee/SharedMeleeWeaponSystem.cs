@@ -6,6 +6,7 @@ using Content.Shared.Actions.Events;
 using Content.Shared.Administration.Components;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Backmen.Weapons.Melee; // backmen: melee-pvs-hidden
+using Content.Shared.Backmen.Hygiene; // backmen: hygiene
 using Content.Shared.CombatMode;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -573,6 +574,14 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
 
         }
 
+        // start-backmen: hygiene
+        if (damageResult.GetTotal() > FixedPoint2.Zero)
+        {
+            var meleeDamage = new MeleeDamageDealtEvent(user, target.Value, damageResult);
+            RaiseLocalEvent(target.Value, ref meleeDamage, true);
+        }
+        // end-backmen: hygiene
+
         _meleeSound.PlayHitSound(target.Value, user, GetHighestDamageSound(modifiedDamage, ProtoMan), hitEvent.HitSoundOverride, component);
 
         if (damageResult.GetTotal() > FixedPoint2.Zero && !TerminatingOrDeleted(target.Value))
@@ -751,6 +760,14 @@ public abstract partial class SharedMeleeWeaponSystem : EntitySystem
                         $"{ToPrettyString(user):actor} melee attacked (heavy) {ToPrettyString(entity):subject} using {ToPrettyString(meleeUid):tool} and dealt {damageResult.GetTotal():damage} damage");
                 }
             }
+
+            // start-backmen: hygiene
+            if (damageResult.GetTotal() > FixedPoint2.Zero)
+            {
+                var meleeDamage = new MeleeDamageDealtEvent(user, entity, damageResult);
+                RaiseLocalEvent(entity, ref meleeDamage, true);
+            }
+            // end-backmen: hygiene
 
             if (TerminatingOrDeleted(entity))
                 targets.RemoveAt(i);

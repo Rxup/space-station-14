@@ -1,0 +1,44 @@
+---
+description: Component data, Access, networked state, and pause-safe timers
+alwaysApply: true
+---
+
+# Components
+
+Components hold data. Game logic lives in entity systems. Component fields are public. Property setters must not contain logic; mutate through the owning system.
+
+Restrict writes with `[Access(typeof(OwningSystem))]` whenever practical.
+
+```csharp
+[RegisterComponent, NetworkedComponent]
+[AutoGenerateComponentState]
+[Access(typeof(FooSystem))]
+public sealed partial class FooComponent : Component
+{
+    [DataField, AutoNetworkedField]
+    public bool Active;
+}
+```
+
+Runtime absolute `TimeSpan` timers need pause handling:
+
+- `[AutoGenerateComponentPause]` on the component
+- `[AutoPausedField]` only on absolute game times (`NextUse`, `EndTime`), not on durations
+- `TimeOffsetSerializer` on those absolute game times
+
+Do not mark durations such as `Cooldown` with `AutoPausedField`: the pause generator adds pause time to marked fields, so a duration would grow after unpausing.
+
+```csharp
+[RegisterComponent, AutoGenerateComponentPause]
+public sealed partial class FooComponent : Component
+{
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
+    public TimeSpan NextUse;
+}
+```
+
+Do not treat `Appearance` as the source of truth for gameplay state. Appearance is for visuals; the component owns the state.
+
+`[AutoNetworkedField]` is visible to every client in PVS, including a modified cheat client. Network a field only when the client needs it. Hidden values stay server-side; see `ss14-secure-audit.mdc`.
+
+Shared components inherited by client/server types are `abstract`. Types that exist only in Shared are not prefixed `Client`/`Server`.

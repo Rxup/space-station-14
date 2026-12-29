@@ -1,4 +1,5 @@
 using Content.Shared.Body;
+using Content.Shared.Backmen.Hygiene; // backmen: hygiene
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
@@ -125,10 +126,19 @@ public sealed partial class VomitSystem : EntitySystem
             solution.AddReagent(new ReagentId(VomitPrototype, _bloodstream.GetEntityBloodData((uid, bloodStream))), vomitAmount);
         }
 
+        // start-backmen: hygiene
+        // Spilling can consume reagents from the source solution, keep the original contents for stains.
+        var vomitSolution = new Solution(solution);
+        // end-backmen: hygiene
         if (_puddle.TrySpillAt(uid, solution, out var puddle, false))
         {
             _forensics.TransferDna(puddle, uid, false);
         }
+
+        // start-backmen: hygiene
+        var vomited = new VomitedEvent(uid, vomitSolution);
+        RaiseLocalEvent(uid, ref vomited, broadcast: true);
+        // end-backmen: hygiene
 
 
         if (!_netManager.IsServer)

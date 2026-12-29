@@ -1,6 +1,9 @@
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
+// start-backmen: reagent-touch
+using Content.Shared.Backmen.Hygiene;
+// end-backmen: reagent-touch
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
 
@@ -13,6 +16,14 @@ public sealed partial class ReactiveSystem : EntitySystem
 
     public void DoEntityReaction(EntityUid uid, Solution solution, ReactionMethod method)
     {
+        // start-backmen: reagent-touch
+        if (method == ReactionMethod.Touch)
+        {
+            var touchedEv = new ReagentTouchedEvent(uid, solution);
+            RaiseLocalEvent(ref touchedEv);
+        }
+        // end-backmen: reagent-touch
+
         foreach (var reagent in solution.Contents.ToArray())
         {
             ReactionEntity(uid, method, reagent);

@@ -1,6 +1,9 @@
 using Content.Shared.Backmen.Body.Systems; // backmen: body
 using System.Linq;
 using Content.Shared.Alert;
+// start-backmen: hygiene
+using Content.Shared.Backmen.Hygiene;
+// end-backmen: hygiene
 using Content.Shared.Backmen.Surgery.Consciousness;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
@@ -616,6 +619,11 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
 
         var ev = new BleedModifierEvent(entity.Comp.BleedAmount, entity.Comp.BleedReductionAmount);
         RaiseLocalEvent(entity, ref ev);
+
+        // start-backmen: hygiene
+        var hygieneEv = new BloodstreamBleedTickEvent(entity.Owner, ev.BleedAmount);
+        RaiseLocalEvent(entity.Owner, ref hygieneEv, true);
+        // end-backmen: hygiene
 
         // Blood is removed from the bloodstream at a 1-1 rate with the bleed amount
         TryBleedOut(entity.AsNullable(), ev.BleedAmount);

@@ -1,0 +1,11 @@
+alerts-duo-emote-offering-name = Предложение
+alerts-duo-emote-offering-desc = Вы ждёте ответа.
+alerts-duo-emote-offer-desc = Вам кто-то делает предложение.
+alerts-duo-emote-high-five-name = Предложена пятюня
+alerts-duo-emote-handshake-name = Предложено рукопожатие
+alerts-duo-emote-fist-bump-name = Предложен кулачок
+alerts-duo-emote-hug-name = Предложены объятия
+alerts-duo-emote-rps-name = Камень, ножницы, бумага
+alerts-duo-emote-rps-desc = Вам бросили вызов.
+alerts-duo-emote-offer-item-name = Предложен предмет
+alerts-duo-emote-offer-item-desc = Кто-то протягивает вам предмет.
