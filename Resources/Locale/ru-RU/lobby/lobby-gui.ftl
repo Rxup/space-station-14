@@ -9,4 +9,6 @@ ui-lobby-server-info-block = Серверная информация
 ui-lobby-open-vote-menu = Меню голосований
 ui-lobby-changelog-button = Список изменений
 ui-lobby-changelog = Список изменений:
+ui-lobby-changelog-hide = Скрыть список изменений
+ui-lobby-changelog-show = Показать список изменений
 ui-lobby-changelog-not-found = Не удалось загрузить список изменений
