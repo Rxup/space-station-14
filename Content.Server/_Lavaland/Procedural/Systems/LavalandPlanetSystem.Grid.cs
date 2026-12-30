@@ -10,6 +10,7 @@ using Content.Shared.Parallax.Biomes;
 using Robust.Server.Physics;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Maths;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
@@ -128,19 +129,13 @@ public sealed partial class LavalandPlanetSystem
             {
                 try
                 {
-                    // Get the position of source grid (lavaland) in local coordinates of target grid (spawned)
-                    var sourceWorldPos = _transform.GetWorldPosition(sourceGridUid);
-                    var localPos = _map.WorldToLocal(spawned.Value, spawnedGrid, sourceWorldPos);
-                    var offset = (Vector2i)localPos;
-
-                    // Get the rotation of the target grid
-                    var rotation = Transform(spawned.Value).LocalRotation;
-
                     var tilesToRoof = new HashSet<Vector2i>();
                     Entity<MapGridComponent, RoofComponent> spawnedRoof = (spawned.Value, spawnedGrid, EnsureComp<RoofComponent>(spawned.Value));
                     Entity<MapGridComponent?, RoofComponent?> roofMap = (sourceGridUid, sourceGrid, EnsureComp<RoofComponent>(sourceGridUid));
 
-                    var matrix = Matrix3Helpers.CreateTransform(offset, rotation);
+                    // start-backmen: ruin-merge-offset
+                    var matrix = GetRuinMergeMatrix(sourceGridUid, sourceGrid, spawned.Value);
+                    // end-backmen: ruin-merge-offset
 
                     // GridFixtureSystem.Merge copies tiles but not TileHistory, so stack planet
                     // under isSpace tiles (Lattice) afterwards via ReplaceTile.
@@ -214,6 +209,20 @@ public sealed partial class LavalandPlanetSystem
         coords.Remove(coord);
         return true;
     }
+
+    // start-backmen: ruin-merge-offset
+    internal Matrix3x2 GetRuinMergeMatrix(
+        EntityUid sourceGridUid,
+        MapGridComponent sourceGrid,
+        EntityUid ruinGridUid)
+    {
+        // Merge() expects a matrix from the ruin grid's local space to the planet grid's local space.
+        var ruinWorldPos = _transform.GetWorldPosition(ruinGridUid);
+        var localPos = _map.WorldToLocal(sourceGridUid, sourceGrid, ruinWorldPos);
+        var rotation = Transform(ruinGridUid).LocalRotation;
+        return Matrix3Helpers.CreateTransform(localPos.Rounded(), rotation);
+    }
+    // end-backmen: ruin-merge-offset
 
     // start-backmen: uriil-arena-grid
     private void ClearPlanetTilesUnderGrid(
