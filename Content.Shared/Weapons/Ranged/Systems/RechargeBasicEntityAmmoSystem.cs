@@ -1,4 +1,5 @@
 using Content.Shared.Examine;
+using Content.Shared.Backmen.Weapons.Ranged.Events;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Network;
@@ -50,7 +51,9 @@ public sealed partial class RechargeBasicEntityAmmoSystem : EntitySystem
                 continue;
             }
 
-            recharge.NextCharge = recharge.NextCharge.Value + TimeSpan.FromSeconds(recharge.RechargeCooldown);
+            // start-backmen: pka-recharge
+            recharge.NextCharge = recharge.NextCharge.Value + GetRechargeCooldown(uid, recharge);
+            // end-backmen: pka-recharge
             Dirty(uid, recharge);
         }
     }
@@ -85,8 +88,20 @@ public sealed partial class RechargeBasicEntityAmmoSystem : EntitySystem
 
         if (ent.Comp.NextCharge == null || ent.Comp.NextCharge < _timing.CurTime)
         {
-            ent.Comp.NextCharge = _timing.CurTime + TimeSpan.FromSeconds(ent.Comp.RechargeCooldown);
+            // start-backmen: pka-recharge
+            ent.Comp.NextCharge = _timing.CurTime + GetRechargeCooldown(ent.Owner, ent.Comp);
+            // end-backmen: pka-recharge
             Dirty(ent);
         }
     }
+
+    // start-backmen: pka-recharge
+    private TimeSpan GetRechargeCooldown(EntityUid uid, RechargeBasicEntityAmmoComponent recharge)
+    {
+        var multiplier = 1f;
+        var ev = new RechargeBasicEntityAmmoGetCooldownModifiersEvent(multiplier);
+        RaiseLocalEvent(uid, ref ev);
+        return TimeSpan.FromSeconds(recharge.RechargeCooldown * ev.Multiplier);
+    }
+    // end-backmen: pka-recharge
 }
