@@ -67,7 +67,8 @@ public sealed class EmoteInteractionsTest : GameTest
             Assert.That(interactions.Select(i => i.Id), Does.Contain("slap"));
             Assert.That(interactions.Select(i => i.Id), Does.Contain("duo:HighFive"));
             Assert.That(interactions.Select(i => i.Id), Does.Contain("duo:FistBump"));
-            Assert.That(interactions.Select(i => i.Id), Does.Contain("duo:OfferItem"));
+            Assert.That(interactions.Select(i => i.Id), Does.Not.Contain("duo:OfferItem"),
+                "Handing an item over must not be offered in the interaction wheel.");
             Assert.That(interactions.Select(i => i.Id), Does.Contain("duo:RockPaperScissors:Rock"));
         });
     }
