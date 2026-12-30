@@ -6,6 +6,7 @@ using Content.Shared.Standing;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Stunnable;
+using Robust.Shared.Containers;
 
 namespace Content.Shared._Ataraxia.TelescopicBaton;
 
@@ -16,6 +17,7 @@ public sealed partial class TelescopicBatonSystem : EntitySystem
     [Dependency] private ItemToggleSystem _itemToggle = default!;
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private SharedLayingDownSystem _layingDown = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
 
     public override void Initialize()
     {
@@ -25,7 +27,30 @@ public sealed partial class TelescopicBatonSystem : EntitySystem
         SubscribeLocalEvent<TelescopicBatonComponent, StaminaDamageOnHitAttemptEvent>(OnStaminaHitAttempt);
         SubscribeLocalEvent<TelescopicBatonComponent, ItemToggledEvent>(ToggleDone);
         SubscribeLocalEvent<TelescopicBatonComponent, StaminaMeleeHitEvent>(OnHit);
+        SubscribeLocalEvent<TelescopicBatonComponent, ItemToggleActivateAttemptEvent>(OnToggleAttempt);
+        SubscribeLocalEvent<TelescopicBatonComponent, ItemToggleDeactivateAttemptEvent>(OnToggleAttempt);
     }
+
+    // start-backmen: telescopic-baton-container
+    private void OnToggleAttempt(Entity<TelescopicBatonComponent> entity, ref ItemToggleActivateAttemptEvent args)
+    {
+        CancelIfStored(entity, ref args.Cancelled, ref args.Silent);
+    }
+
+    private void OnToggleAttempt(Entity<TelescopicBatonComponent> entity, ref ItemToggleDeactivateAttemptEvent args)
+    {
+        CancelIfStored(entity, ref args.Cancelled, ref args.Silent);
+    }
+
+    private void CancelIfStored(Entity<TelescopicBatonComponent> entity, ref bool cancelled, ref bool silent)
+    {
+        if (!_container.IsEntityInContainer(entity.Owner))
+            return;
+
+        cancelled = true;
+        silent = true;
+    }
+    // end-backmen: telescopic-baton-container
 
     private void OnHit(Entity<TelescopicBatonComponent> ent, ref StaminaMeleeHitEvent args)
     {

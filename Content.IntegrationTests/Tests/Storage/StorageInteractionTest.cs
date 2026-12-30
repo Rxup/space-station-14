@@ -2,6 +2,7 @@ using Content.Client.UserInterface.Systems.Hotbar.Widgets;
 using Content.Client.UserInterface.Systems.Storage.Controls;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared.Input;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.PDA;
 using Content.Shared.Storage;
 using Content.Shared.Timing;
@@ -72,6 +73,37 @@ public sealed class StorageInteractionTest : InteractionTest
         // UIs should still be open
         Assert.That(IsUiOpen(StorageComponent.StorageUiKey.Key), Is.True);
         Assert.That(IsUiOpen(PdaUiKey.Key), Is.True);
+    }
+
+    [Test]
+    public async Task StoredTelescopicBatonDoesNotUnfold()
+    {
+        var sys = Server.System<SharedContainerSystem>();
+
+        await SpawnTarget("ClothingBackpack");
+        var backpack = ToServer(Target);
+
+        await Server.WaitPost(() => SEntMan.RemoveComponent<UseDelayComponent>(STarget!.Value));
+        await RunTicks(5);
+        await Activate();
+        Assert.That(IsUiOpen(StorageComponent.StorageUiKey.Key), Is.True);
+
+        var baton = await PlaceInHands("TelescopicBaton", enableToggleable: false);
+        var sBaton = ToServer(baton);
+        await RunSeconds(1);
+
+        await Interact();
+        Assert.That(sys.TryGetContainingContainer((sBaton, null), out var container));
+        Assert.That(container!.Owner, Is.EqualTo(backpack));
+        Assert.That(SEntMan.GetComponent<ItemToggleComponent>(sBaton).Activated, Is.False);
+
+        // Use "e" / ActivateInWorld on the folded baton while it is still in the backpack.
+        var ctrl = GetStorageControl(baton);
+        await ClickControl(ctrl, ContentKeyFunctions.ActivateItemInWorld);
+        await RunTicks(10);
+
+        Assert.That(SEntMan.GetComponent<ItemToggleComponent>(sBaton).Activated, Is.False,
+            "Pressing E on a telescopic baton inside a storage container must not unfold it.");
     }
 
     /// <summary>
