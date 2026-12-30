@@ -28,6 +28,7 @@ namespace Content.Client.Lobby.UI
             // BACKMEN Edit Start
             VotemenuButton.OnPressed += _ => _consoleHost.ExecuteCommand("votemenu");
             ChangelogButton.OnPressed += _ => UserInterfaceManager.GetUIController<ChangelogUIController>().ToggleWindow();
+            ChangelogToggleButton.OnPressed += _ => ToggleChangelog();
             QuitButton.OnPressed += _ => _consoleHost.ExecuteCommand("disconnect");
             // BACKMEN Edit End
 
@@ -45,7 +46,7 @@ namespace Content.Client.Lobby.UI
                     CharacterSetupState.Visible = false;
                     Center.Visible = true;
                     LabelName.Visible = true;
-                    Changelog.Visible = true; // backmen: lobby-changelog
+                    ChangelogRoot.Visible = true; // backmen: lobby-changelog-toggle
                     // BACKMEN EDIT END
                     break;
                 case LobbyGuiState.CharacterSetup:
@@ -54,7 +55,7 @@ namespace Content.Client.Lobby.UI
                     Center.Visible = false;
                     RightSide.Visible = true;
                     LabelName.Visible = false;
-                    Changelog.Visible = false;
+                    ChangelogRoot.Visible = false; // backmen: lobby-changelog-toggle
                     // BACKMEN EDIT END
 
                     var actualWidth = (float) _userInterfaceManager.RootControl.PixelWidth;
@@ -75,6 +76,19 @@ namespace Content.Client.Lobby.UI
             RightSide.Visible = value;
             ExpandPanel.Visible = !value;
         }
+
+        // start-backmen: lobby-changelog-toggle
+        public void ToggleChangelog()
+        {
+            Changelog.Visible = !Changelog.Visible;
+            ChangelogToggleButton.TexturePath = Changelog.Visible
+                ? "filled_right_arrow.svg.192dpi"
+                : "filled_left_arrow.svg.192dpi";
+            ChangelogToggleButton.ToolTip = Loc.GetString(Changelog.Visible
+                ? "ui-lobby-changelog-hide"
+                : "ui-lobby-changelog-show");
+        }
+        // end-backmen: lobby-changelog-toggle
 
         public enum LobbyGuiState : byte
         {

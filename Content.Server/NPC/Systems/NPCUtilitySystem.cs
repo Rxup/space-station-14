@@ -36,6 +36,7 @@ using Content.Server.Backmen.NPC.Queries.Considerations;
 using Content.Server.Backmen.NPC.Queries.Queries;
 using Content.Server.Backmen.Vampiric;
 using Content.Shared.Backmen.Flesh;
+using Content.Shared.Backmen.FootPrint;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Humanoid;
@@ -710,12 +711,17 @@ public sealed partial class NPCUtilitySystem : EntitySystem
 
                 break;
             }
-            case PuddleFilter:
+            case PuddleFilter puddleFilter:
             {
                 _entityList.Clear();
 
                 foreach (var ent in entities)
                 {
+                    // start-backmen: cleanbot-footprints
+                    if (puddleFilter.IncludeFootprints && HasComp<FootPrintComponent>(ent))
+                        continue;
+                    // end-backmen: cleanbot-footprints
+
                     if (!_puddleQuery.TryGetComponent(ent, out var puddleComp) ||
                         !_solutions.TryGetSolution(ent, puddleComp.SolutionName, out _, out var sol) ||
                         _puddle.CanFullyEvaporate(sol))

@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Backmen.Hygiene;
 using Content.Server.Backmen.Laundry;
 using Content.Server.CombatMode;
 using Content.Server.Forensics;
 using Content.Server.Storage.EntitySystems;
 using Content.Server.Weapons.Melee;
+using Content.Shared.Atmos;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Backmen.Laundry;
 using Content.Shared.Backmen.Showers;
@@ -24,6 +26,7 @@ using Content.Shared.Stunnable;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 using Robust.Shared.Random;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -174,6 +177,69 @@ public sealed class HygieneTest : GameTest
                 "A running washing machine should reject stack merges.");
             Assert.That(stack.Count, Is.EqualTo(count),
                 "A rejected stack merge should leave the incoming stack untouched.");
+        });
+    }
+
+    [Test]
+    public async Task WaterVaporCleansMobLikeShower()
+    {
+        var testMap = await Pair.CreateTestMap(initialized: false);
+        EntityUid mob = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var mapSys = entMan.System<SharedMapSystem>();
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = -1; y <= 1; y++)
+                    mapSys.SetTile(testMap.Grid.Owner, testMap.Grid.Comp, new Vector2i(x, y), testMap.Tile.Tile);
+            }
+
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = -1; y <= 1; y++)
+                {
+                    if (x == 0 && y == 0)
+                        continue;
+
+                    entMan.SpawnAttachedTo("WallSolid",
+                        testMap.GridCoords.Offset(new Vector2(x + 0.5f, y + 0.5f)));
+                }
+            }
+
+            mapSys.InitializeMap(testMap.MapId);
+        });
+
+        await Server.WaitRunTicks(5);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var stains = entMan.System<StainSystem>();
+            var atmosphere = entMan.System<AtmosphereSystem>();
+
+            mob = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
+            stains.StainMob(mob, new Solution(Blood, 10f), 0.05f, StainRegion.Body);
+            Assert.That(stains.HasBlood(mob), Is.True);
+
+            var air = atmosphere.GetTileMixture(mob, excite: true);
+            Assert.That(air, Is.Not.Null);
+            air!.AdjustMoles(Gas.WaterVapor, 10f);
+        });
+
+        await Server.WaitRunTicks(120);
+
+        await Server.WaitAssertion(() =>
+        {
+            var stains = Server.EntMan.System<StainSystem>();
+            var atmosphere = Server.EntMan.System<AtmosphereSystem>();
+            var air = atmosphere.GetTileMixture(mob);
+            Assert.That(air, Is.Not.Null);
+            Assert.That(air!.GetMoles(Gas.WaterVapor), Is.GreaterThan(1f),
+                "The sealed test room should retain its water vapor.");
+            Assert.That(stains.HasBlood(mob), Is.False,
+                "Water vapor should wash a stained mob like a running shower.");
         });
     }
 

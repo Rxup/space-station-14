@@ -1,6 +1,8 @@
+using Content.Shared.Backmen.Disease;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared.Backmen.Hygiene;
@@ -35,6 +37,13 @@ public sealed partial class StainableComponent : Component
 
     [ViewVariables]
     public Solution Reagents = new();
+
+    /// <summary>
+    /// Diseases carried by this contamination until it is washed away.
+    /// Server-only: clients only receive the visual stain fields.
+    /// </summary>
+    [ViewVariables]
+    public HashSet<ProtoId<DiseasePrototype>> Pathogens = new();
 }
 
 [Serializable, NetSerializable]

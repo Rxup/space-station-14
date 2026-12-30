@@ -7,3 +7,5 @@ ui-lobby-ready-up-button = Ready Up
 ui-lobby-online-players-block = Online Players
 ui-lobby-server-info-block = Server Info
 ui-lobby-open-vote-menu = Vote menu
+ui-lobby-changelog-hide = Hide changelog
+ui-lobby-changelog-show = Show changelog

@@ -294,6 +294,10 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (gun.Comp.NextFire < curTime - fireRate || gun.Comp.ShotCounter == 0 && gun.Comp.NextFire < curTime)
             gun.Comp.NextFire = curTime;
 
+        // start-backmen: pka-recharge
+        var isRechargingGun = HasComp<RechargeBasicEntityAmmoComponent>(gun.Owner);
+        // end-backmen: pka-recharge
+
         var shots = 0;
         var lastFire = gun.Comp.NextFire;
 
@@ -366,6 +370,14 @@ public abstract partial class SharedGunSystem : EntitySystem
             // triggers effects on the gun if it's empty
             var emptyGunShotEvent = new OnEmptyGunShotEvent(user);
             RaiseLocalEvent(gun, ref emptyGunShotEvent);
+
+            // start-backmen: pka-recharge
+            if (isRechargingGun)
+            {
+                gun.Comp.NextFire = lastFire;
+                return false;
+            }
+            // end-backmen: pka-recharge
 
             gun.Comp.BurstActivated = false;
             gun.Comp.BurstShotsCount = 0;

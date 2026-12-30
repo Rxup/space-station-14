@@ -83,11 +83,21 @@
       - state: red
       - state: gutterman
         sprite: Backmen/Mobs/Npc/gutterman.rsi
-  - type: RandomSpawner
-    prototypes:
-      - DropPodMarkerGutterman
-      - DropPodMarkerGuttertank
-    chance: 1
+  - type: EntityTableSpawner
+    table: !type:NestedSelector
+      tableId: LavalandGutterSpawns
+
+- type: entityTable
+  id: LavalandGutterSpawns
+  table: !type:GroupSelector
+    children:
+    # backmen: NoneSelector reduces how often gutter mobs spawn; the two mobs stay equally likely.
+    - id: DropPodMarkerGutterman
+      weight: 1
+    - id: DropPodMarkerGuttertank
+      weight: 1
+    - !type:NoneSelector
+      weight: 2
 
 - type: entity
   id: DropPodLauncherRocket

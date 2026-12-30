@@ -48,6 +48,19 @@ public sealed class LoadoutTests : GameTest
         Dirty = true,
     };
 
+    [Test]
+    public async Task RoleLoadoutGroupsAreUnique()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            foreach (var role in Server.ProtoMan.EnumeratePrototypes<RoleLoadoutPrototype>())
+            {
+                Assert.That(role.Groups, Is.Unique,
+                    $"Role loadout '{role.ID}' contains duplicate loadout groups.");
+            }
+        });
+    }
+
     /// <summary>
     /// Checks that an empty loadout still spawns with default gear and not naked.
     /// </summary>
