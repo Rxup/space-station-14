@@ -105,7 +105,7 @@ public abstract partial class SharedLayingDownSystem : EntitySystem
         args.Autostand = false;
     }
 
-    private void OnBoundUserInterface(BoundUserInterfaceMessageAttempt args)
+    private void OnBoundUserInterface(ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.Cancelled ||
            !TryComp<ActivatableUIComponent>(args.Target, out var uiComp) ||

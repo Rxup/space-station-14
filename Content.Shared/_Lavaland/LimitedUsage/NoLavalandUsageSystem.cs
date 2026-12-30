@@ -1,4 +1,4 @@
-﻿using Content.Shared._Lavaland.Procedural.Components;
+using Content.Shared._Lavaland.Procedural.Components;
 using Content.Shared._Lavaland.Shuttles.Components;
 using Content.Shared.Backmen.Arrivals;
 using Content.Shared.Construction.Components;
@@ -88,7 +88,7 @@ public abstract partial class SharedNoLavalandUsageSystem : EntitySystem
         args.Cancel();
     }
 
-    private void OnBoundUserInterface(BoundUserInterfaceMessageAttempt args)
+    private void OnBoundUserInterface(ref BoundUserInterfaceMessageAttempt args)
     {
         if (args.Cancelled)
             return;
