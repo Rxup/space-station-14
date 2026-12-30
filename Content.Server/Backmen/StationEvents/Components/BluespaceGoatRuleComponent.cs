@@ -1,6 +1,5 @@
 using Content.Server.StationEvents.Events;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.StationEvents.Components;
 
@@ -11,11 +10,11 @@ namespace Content.Server.StationEvents.Components;
 [RegisterComponent, Access(typeof(BluespaceGoatRule))]
 public sealed partial class BluespaceGoatRuleComponent : Component
 {
-    [DataField("bsgoatSpawnerPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string BsgoatSpawnerPrototype = "SpawnMobBluespaceGoat";
+    [DataField("bsgoatSpawnerPrototype")]
+    public EntProtoId BsgoatSpawnerPrototype = "SpawnMobBluespaceGoat";
 
-    [DataField("artifactFlashPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ArtifactFlashPrototype = "EffectFlashBluespace";
+    [DataField("artifactFlashPrototype")]
+    public EntProtoId ArtifactFlashPrototype = "EffectFlashBluespace";
 
     [DataField("possibleSightings")]
     public List<string> PossibleSighting = new()

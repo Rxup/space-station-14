@@ -87,10 +87,10 @@ public sealed partial class ATMSystem : SharedATMSystem
     }
 
     [Obsolete]
-    public Dictionary<string, FixedPoint2> GetCurrencyValueOld(EntityUid uid, PhysicalCompositionComponent component)
+    public Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> GetCurrencyValueOld(EntityUid uid, PhysicalCompositionComponent component)
     {
         var amount = EntityManager.GetComponentOrNull<StackComponent>(uid)?.Count ?? 1;
-        var rt = new Dictionary<string, FixedPoint2>();
+        var rt = new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2>();
         if (component.MaterialComposition.TryGetValue(Credit, out var value))
         {
             rt.Add(SpaceCash, value * (FixedPoint2)amount);

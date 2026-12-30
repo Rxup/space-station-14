@@ -2,7 +2,6 @@ using Content.Shared.Damage;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Backmen.Flesh;
 
@@ -13,8 +12,8 @@ public sealed partial class FleshWormComponent : Component
     /// <summary>
     /// WorldTargetAction
     /// </summary>
-    [DataField("actionWormJump", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ActionWormJump = "ActionWormJump";
+    [DataField("actionWormJump", required: true)]
+    public EntProtoId ActionWormJump = "ActionWormJump";
 
     public EntityUid? WormJumpAction;
 

@@ -3,7 +3,6 @@ using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.Backmen.Flesh;
 
@@ -47,13 +46,13 @@ public sealed partial class FleshHeartComponent : Component
     [DataField("spawnObjectsRadius"), ViewVariables(VVAccess.ReadWrite)]
     public float SpawnObjectsRadius = 5;
 
-    [DataField("fleshTileId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>)),
+    [DataField("fleshTileId"),
      ViewVariables(VVAccess.ReadWrite)]
-    public string FleshTileId = "Flesh";
+    public EntProtoId FleshTileId = "Flesh";
 
-    [DataField("fleshBlockerId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>)),
+    [DataField("fleshBlockerId"),
      ViewVariables(VVAccess.ReadWrite)]
-    public string FleshBlockerId = "FleshBlocker";
+    public EntProtoId FleshBlockerId = "FleshBlocker";
 
     [DataField("spawns"), ViewVariables(VVAccess.ReadWrite)]
     public Dictionary<string, float> Spawns = new();
