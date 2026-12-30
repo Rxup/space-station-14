@@ -27,6 +27,9 @@ using Content.Shared.Trigger.Components;
 using Content.Shared.Weapons.Melee;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -46,6 +49,7 @@ public sealed partial class RevenantAnimatedSystem : EntitySystem
     [Dependency] private MovementSpeedModifierSystem _moveSpeed = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private IGameTiming _gameTiming = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
 
     public override void Initialize()
     {
@@ -55,6 +59,7 @@ public sealed partial class RevenantAnimatedSystem : EntitySystem
         SubscribeLocalEvent<RevenantAnimatedComponent, ComponentShutdown>(OnComponentShutdown);
         SubscribeLocalEvent<RevenantAnimatedComponent, MobStateChangedEvent>(OnMobStateChange);
         SubscribeLocalEvent<RevenantAnimatedComponent, GetUsedEntityEvent>(OnGetUsedEntity);
+        SubscribeLocalEvent<InputMoverComponent, ComponentRemove>(OnInputMoverRemove);
     }
 
     private void OnGetUsedEntity(Entity<RevenantAnimatedComponent> ent, ref GetUsedEntityEvent args)
@@ -153,10 +158,32 @@ public sealed partial class RevenantAnimatedSystem : EntitySystem
 
         EnsureHelper<CanEscapeInventoryComponent>(uid, comp);
 
+        // Movement requires a KinematicController body. Restore the original body type
+        // once the temporary InputMover component is removed again.
+        if (TryComp<PhysicsComponent>(uid, out var physics) && physics.BodyType != BodyType.KinematicController)
+        {
+            EnsureComp<RevenantAnimatedBodyTypeComponent>(uid).OriginalBodyType = physics.BodyType;
+            _physics.SetBodyType(uid, BodyType.KinematicController, body: physics);
+        }
+
         EnsureHelper<InputMoverComponent>(uid, comp);
         EnsureHelper<MobMoverComponent>(uid, comp);
         if (EnsureHelper<MobThresholdsComponent>(uid, comp, out var thresholds))
             _thresholds.SetMobStateThreshold(uid, 30, MobState.Dead, thresholds);
+    }
+
+    private void OnInputMoverRemove(EntityUid uid, InputMoverComponent component, ComponentRemove args)
+    {
+        if (!TryComp<RevenantAnimatedBodyTypeComponent>(uid, out var bodyType))
+            return;
+
+        RemComp<RevenantAnimatedBodyTypeComponent>(uid);
+
+        if (TerminatingOrDeleted(uid))
+            return;
+
+        if (TryComp<PhysicsComponent>(uid, out var physics) && physics.BodyType == BodyType.KinematicController)
+            _physics.SetBodyType(uid, bodyType.OriginalBodyType, body: physics);
     }
 
     private void OnComponentShutdown(EntityUid uid, RevenantAnimatedComponent comp, ComponentShutdown args)
