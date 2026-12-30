@@ -228,7 +228,7 @@
     - type: StationEvent
       duration: null
     - type: GlimmerEvent
-      minimumGlimmer: 400
+      minimumGlimmer: 800
       glimmerBurnLower: 150
       glimmerBurnUpper: 300
     - type: MeteorSwarm

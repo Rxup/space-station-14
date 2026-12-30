@@ -53,7 +53,7 @@ public sealed class GlimmerMeteorSwarmTest : GameTest
 
             Assert.That(entMan.TryGetComponent<GlimmerEventComponent>(rule, out var glimmer), Is.True,
                 "GlimmerMeteorSwarm must be gated by glimmer.");
-            Assert.That(glimmer!.MinimumGlimmer, Is.EqualTo(400));
+            Assert.That(glimmer!.MinimumGlimmer, Is.EqualTo(800));
             Assert.That(glimmer.MaximumGlimmer, Is.EqualTo(1000));
             Assert.That(glimmer.GlimmerBurnLower, Is.EqualTo(150));
             Assert.That(glimmer.GlimmerBurnUpper, Is.EqualTo(300));
