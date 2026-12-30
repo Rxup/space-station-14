@@ -1,7 +1,7 @@
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Surgery.Traumas.Components;
 
@@ -48,8 +48,8 @@ public sealed partial class BleedInflicterComponent : Component
     [DataField, ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
     public FixedPoint2 ScalingLimit = FixedPoint2.New(1.4);
 
-    [DataField(customTypeSerializer: typeof(PrototypeIdListSerializer<DamageTypePrototype>))]
-    public List<string> CauterizedBy = [];
+    [DataField]
+    public List<ProtoId<DamageTypePrototype>> CauterizedBy = [];
 
     [ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
     public Dictionary<string, (int Priority, bool CanBleed)> BleedingModifiers = new();

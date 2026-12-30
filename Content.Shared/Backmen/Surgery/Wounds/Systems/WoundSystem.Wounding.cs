@@ -1231,7 +1231,7 @@ public partial class WoundSystem
             return FixedPoint2.Zero;
 
         return GetWoundableWounds(woundable, component)
-            .Where(wound => wound.Comp.DamageType is "Heat" or "Cold" or "Shock" or "Caustic")
+            .Where(wound => wound.Comp.DamageType.Id is "Heat" or "Cold" or "Shock" or "Caustic")
             .Aggregate(FixedPoint2.Zero, (current, wound) => current + wound.Comp.WoundIntegrityDamage);
     }
 

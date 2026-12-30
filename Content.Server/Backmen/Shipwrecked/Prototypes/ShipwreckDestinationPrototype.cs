@@ -3,9 +3,6 @@ using Content.Shared.Parallax.Biomes;
 using Content.Shared.Parallax.Biomes.Markers;
 using Content.Shared.Procedural;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Dictionary;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
 
 namespace Content.Server.Backmen.Shipwrecked.Prototypes;
 
@@ -17,8 +14,8 @@ public sealed partial class ShipwreckDestinationPrototype : IPrototype
     public string ID { get; private set; } = default!;
 
     [ViewVariables]
-    [DataField("biome", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<BiomeTemplatePrototype>))]
-    public string BiomePrototype { get; private set; } = default!;
+    [DataField("biome", required: true)]
+    public ProtoId<BiomeTemplatePrototype> BiomePrototype { get; private set; } = default!;
 
     [ViewVariables]
     [DataField("lightColor")]
@@ -29,12 +26,12 @@ public sealed partial class ShipwreckDestinationPrototype : IPrototype
     public int StructureDistance { get; private set; } = 80;
 
     [ViewVariables]
-    [DataField("structures", customTypeSerializer: typeof(PrototypeIdDictionarySerializer<int, DungeonConfigPrototype>))]
-    public Dictionary<string, int> Structures { get; private set; } = new();
+    [DataField("structures")]
+    public Dictionary<ProtoId<DungeonConfigPrototype>, int> Structures { get; private set; } = new();
 
     [ViewVariables]
-    [DataField("factions", customTypeSerializer: typeof(PrototypeIdListSerializer<ShipwreckFactionPrototype>))]
-    public List<string> Factions { get; private set; } = new();
+    [DataField("factions")]
+    public List<ProtoId<ShipwreckFactionPrototype>> Factions { get; private set; } = new();
 
     [ViewVariables]
     [DataField("gravity")]

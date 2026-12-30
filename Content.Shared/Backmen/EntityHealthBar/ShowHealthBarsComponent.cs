@@ -1,6 +1,6 @@
 using Content.Shared.Damage.Prototypes;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.EntityHealthBar;
 
@@ -16,8 +16,8 @@ public sealed partial class BkmShowHealthBarsComponent : Component
     /// </summary>
 
     [AutoNetworkedField]
-    [DataField("damageContainers", customTypeSerializer: typeof(PrototypeIdListSerializer<DamageContainerPrototype>))]
-    public List<string> DamageContainers = new();
+    [DataField("damageContainers")]
+    public List<ProtoId<DamageContainerPrototype>> DamageContainers = new();
 
     public override bool SendOnlyToOwner => true;
 }

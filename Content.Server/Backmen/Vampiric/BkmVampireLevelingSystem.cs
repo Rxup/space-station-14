@@ -336,7 +336,7 @@ public sealed partial class BkmVampireLevelingSystem : EntitySystem
 
         EnsureVampireStore(ent);
 
-        _store.TryAddCurrency(new Dictionary<string, FixedPoint2>
+        _store.TryAddCurrency(new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2>
                 { { ent.Comp.CurrencyPrototype, va } },
             ent);
 

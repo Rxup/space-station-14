@@ -2,6 +2,7 @@ using Content.Shared.Changeling.Systems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
+using Content.Shared.Store;
 using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
@@ -130,7 +131,7 @@ public sealed partial class ChangelingDevourComponent : Component
     /// DNA awarded for successfully devouring a new identity.
     /// </summary>
     [DataField, AutoNetworkedField]
-    public Dictionary<string, FixedPoint2> DevourDnaReward = new()
+    public Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> DevourDnaReward = new()
     {
         { "ChangelingDNA", 10 }
     };

@@ -4,7 +4,7 @@ using Content.Shared.Store;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Serialization;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Set;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Economy.ATM;
 
@@ -21,8 +21,8 @@ public sealed partial class AtmComponent : Component
     [DataField("normalState")]
     public string? NormalState;
 
-    [ViewVariables(VVAccess.ReadOnly), DataField("currencyWhitelist", customTypeSerializer: typeof(PrototypeIdHashSetSerializer<CurrencyPrototype>))]
-    public HashSet<string> CurrencyWhitelist = new();
+    [ViewVariables(VVAccess.ReadOnly), DataField("currencyWhitelist")]
+    public HashSet<ProtoId<CurrencyPrototype>> CurrencyWhitelist = new();
 
     [DataField("soundInsertCurrency")]
     // Taken from: https://github.com/Baystation12/Baystation12 at commit 662c08272acd7be79531550919f56f846726eabb

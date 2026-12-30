@@ -5,7 +5,6 @@ using Content.Shared.Store;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Backmen.Vampiric;
 
@@ -13,8 +12,8 @@ namespace Content.Shared.Backmen.Vampiric;
 [NetworkedComponent]
 public sealed partial class BkmVampireComponent : Component
 {
-    [DataField("currencyPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<CurrencyPrototype>))]
-    public string CurrencyPrototype = "BloodEssence";
+    [DataField("currencyPrototype")]
+    public ProtoId<CurrencyPrototype> CurrencyPrototype = "BloodEssence";
 
 
     [ViewVariables(VVAccess.ReadWrite)]

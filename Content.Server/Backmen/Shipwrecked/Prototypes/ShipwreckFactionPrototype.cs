@@ -1,6 +1,5 @@
 using Content.Shared.Storage;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.Backmen.Shipwrecked.Prototypes;
 
@@ -15,8 +14,8 @@ public sealed partial class ShipwreckFactionPrototype : IPrototype
     /// This entity is always spawned near an objective.
     /// </summary>
     [ViewVariables]
-    [DataField("objectiveDefender", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string? ObjectiveDefender { get; private set; }
+    [DataField("objectiveDefender")]
+    public EntProtoId? ObjectiveDefender { get; private set; }
 
     /// <summary>
     /// These entities are placed more carefully.

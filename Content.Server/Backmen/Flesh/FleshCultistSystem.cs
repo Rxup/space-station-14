@@ -16,6 +16,7 @@ using Content.Shared.Cuffs.Components;
 using Content.Shared.Damage;
 using Content.Shared.DoAfter;
 using Content.Shared.Electrocution;
+using Content.Shared.Store;
 using Content.Shared.FixedPoint;
 using Content.Shared.Backmen.Flesh;
 using Content.Shared.Backmen.Language;
@@ -214,7 +215,7 @@ public sealed partial class FleshCultistSystem : EntitySystem
 
 
 
-        _store.TryAddCurrency(new Dictionary<string, FixedPoint2> { {component.StolenCurrencyPrototype, component.StartingEvolutionPoint} }, uid);
+        _store.TryAddCurrency(new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2> { {component.StolenCurrencyPrototype, component.StartingEvolutionPoint} }, uid);
 
 
         _action.AddAction(uid, ref component.FleshCultistShop, FleshCultistShop);
@@ -497,7 +498,7 @@ public sealed partial class FleshCultistSystem : EntitySystem
 
         component.Hunger += saturation;
         EnsureComp<StoreComponent>(uid);
-        _store.TryAddCurrency(new Dictionary<string, FixedPoint2>
+        _store.TryAddCurrency(new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2>
             { { component.StolenCurrencyPrototype, evolutionPoint } }, uid);
     }
 

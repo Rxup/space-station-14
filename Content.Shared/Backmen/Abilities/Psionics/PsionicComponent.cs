@@ -1,6 +1,6 @@
 using Content.Shared.Radio;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Abilities.Psionics;
 
@@ -15,8 +15,8 @@ public sealed partial class PsionicComponent : Component
     [DataField("removable")]
     public bool Removable = true;
 
-    [DataField("channel", customTypeSerializer: typeof(PrototypeIdSerializer<RadioChannelPrototype>))]
-    public string? Channel;
+    [DataField("channel")]
+    public ProtoId<RadioChannelPrototype>? Channel;
 
     [DataField("channelColor")]
     public Color ChannelColor = Color.PaleVioletRed;

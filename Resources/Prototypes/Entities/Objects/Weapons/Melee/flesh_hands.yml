@@ -30,13 +30,13 @@
     - type: MultipleTool
       statusShowBehavior: true
       entries:
-        - behavior: Prying
+        - behavior: [ Prying ]
           sprite:
             sprite: Objects/Tools/flesh_claw.rsi
             state: icon
           useSound: /Audio/Items/jaws_pry.ogg
           changeSound: /Audio/Items/change_jaws.ogg
-        - behavior: Cutting
+        - behavior: [ Cutting ]
           sprite:
             sprite: Objects/Tools/flesh_claw.rsi
             state: icon
