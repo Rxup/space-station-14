@@ -1,5 +1,6 @@
 using Content.Shared.Damage.Events;
 using Content.Shared.Examine;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Item;
 using Content.Shared.Backmen.Standing;
 using Content.Shared.Standing;
@@ -18,6 +19,7 @@ public sealed partial class TelescopicBatonSystem : EntitySystem
     [Dependency] private StandingStateSystem _standing = default!;
     [Dependency] private SharedLayingDownSystem _layingDown = default!;
     [Dependency] private SharedContainerSystem _container = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
 
     public override void Initialize()
     {
@@ -34,17 +36,21 @@ public sealed partial class TelescopicBatonSystem : EntitySystem
     // start-backmen: telescopic-baton-container
     private void OnToggleAttempt(Entity<TelescopicBatonComponent> entity, ref ItemToggleActivateAttemptEvent args)
     {
-        CancelIfStored(entity, ref args.Cancelled, ref args.Silent);
+        CancelIfStored(entity, args.User, ref args.Cancelled, ref args.Silent);
     }
 
     private void OnToggleAttempt(Entity<TelescopicBatonComponent> entity, ref ItemToggleDeactivateAttemptEvent args)
     {
-        CancelIfStored(entity, ref args.Cancelled, ref args.Silent);
+        CancelIfStored(entity, args.User, ref args.Cancelled, ref args.Silent);
     }
 
-    private void CancelIfStored(Entity<TelescopicBatonComponent> entity, ref bool cancelled, ref bool silent)
+    private void CancelIfStored(Entity<TelescopicBatonComponent> entity, EntityUid? user, ref bool cancelled, ref bool silent)
     {
         if (!_container.IsEntityInContainer(entity.Owner))
+            return;
+
+        // Hands use container slots too; item toggles must still work while held.
+        if (user != null && _hands.IsHolding(user.Value, entity.Owner))
             return;
 
         cancelled = true;

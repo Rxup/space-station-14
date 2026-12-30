@@ -104,6 +104,23 @@ public sealed class StorageInteractionTest : InteractionTest
 
         Assert.That(SEntMan.GetComponent<ItemToggleComponent>(sBaton).Activated, Is.False,
             "Pressing E on a telescopic baton inside a storage container must not unfold it.");
+
+        await ClickControl(ctrl, ContentKeyFunctions.MoveStoredItem);
+        await RunTicks(10);
+        Assert.That(sys.TryGetContainingContainer((sBaton, null), out container));
+        Assert.That(container!.Owner, Is.EqualTo(SPlayer));
+
+        await Server.WaitAssertion(() =>
+        {
+            var toggle = SEntMan.GetComponent<ItemToggleComponent>(sBaton);
+            Assert.That(ItemToggleSys.TryActivate((sBaton, toggle), user: SPlayer), Is.True,
+                "A telescopic baton held in a hand must still unfold.");
+            Assert.That(toggle.Activated, Is.True);
+
+            Assert.That(ItemToggleSys.TryDeactivate((sBaton, toggle), user: SPlayer), Is.True,
+                "A telescopic baton held in a hand must still fold.");
+            Assert.That(toggle.Activated, Is.False);
+        });
     }
 
     /// <summary>
