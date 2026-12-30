@@ -720,7 +720,6 @@
 - type: roleLoadout
   id: JobPsychologist
   groups:
-  - PsychologistJumpsuit #backmen
   - GroupTankHarness
   - PsychologistJumpsuit
   - MedicalBackpack
