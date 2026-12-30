@@ -1,7 +1,6 @@
 using Content.Shared.Chemistry.Reagent;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.Backmen.Flesh;
 
@@ -11,35 +10,35 @@ public sealed partial class FleshPudgeComponent : Component
     /// <summary>
     /// WorldTargetAction
     /// </summary>
-    [DataField("actionThrowWorm", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ActionThrowWorm = "ActionThrowWorm";
+    [DataField("actionThrowWorm", required: true)]
+    public EntProtoId ActionThrowWorm = "ActionThrowWorm";
 
     public EntityUid? ThrowWormAction;
 
     /// <summary>
     /// WorldTargetAction
     /// </summary>
-    [DataField("actionAcidSpit", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ActionAcidSpit = "ActionAcidSpit";
+    [DataField("actionAcidSpit", required: true)]
+    public EntProtoId ActionAcidSpit = "ActionAcidSpit";
     public EntityUid? AcidSpitAction;
 
     /// <summary>
     /// InstantAction
     /// </summary>
-    [DataField("actionAbsorbBloodPool", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ActionAbsorbBloodPool = "ActionAbsorbBloodPool";
+    [DataField("actionAbsorbBloodPool", required: true)]
+    public EntProtoId ActionAbsorbBloodPool = "ActionAbsorbBloodPool";
     public EntityUid? AbsorbBloodPoolAction;
 
     [ViewVariables(VVAccess.ReadWrite), DataField("soundThrowWorm")]
     public SoundSpecifier? SoundThrowWorm = new SoundPathSpecifier("/Audio/Animals/Flesh/throw_worm.ogg");
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("wormMobSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string WormMobSpawnId = "MobFleshWorm";
+     DataField("wormMobSpawnId")]
+    public EntProtoId WormMobSpawnId = "MobFleshWorm";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("bulletAcidSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string BulletAcidSpawnId = "BulletSplashAcid";
+     DataField("bulletAcidSpawnId")]
+    public EntProtoId BulletAcidSpawnId = "BulletSplashAcid";
 
     [DataField("healBloodAbsorbReagents")] public List<ReagentQuantity> HealBloodAbsorbReagents = new()
     {

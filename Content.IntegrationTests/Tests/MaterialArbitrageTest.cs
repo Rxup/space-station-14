@@ -79,7 +79,7 @@ public sealed class MaterialArbitrageTest : GameTest
         }
 
         // create construction dictionary
-        Dictionary<string, ConstructionComponent> constructionRecipes = new();
+        Dictionary<EntProtoId, ConstructionComponent> constructionRecipes = new();
         foreach (var proto in protoManager.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.HideSpawnMenu || proto.Abstract || pair.IsTestPrototype(proto))
@@ -93,10 +93,10 @@ public sealed class MaterialArbitrageTest : GameTest
         }
 
         // Get ingredients required to construct an entity
-        Dictionary<string, Dictionary<string, int>> constructionMaterials = new();
+        Dictionary<EntProtoId, Dictionary<ProtoId<MaterialPrototype>, int>> constructionMaterials = new();
         foreach (var (id, comp) in constructionRecipes)
         {
-            var materials = new Dictionary<string, int>();
+            var materials = new Dictionary<ProtoId<MaterialPrototype>, int>();
             var graph = protoManager.Index<ConstructionGraphPrototype>(comp.Graph);
             if (graph.Start == null)
                 continue;
@@ -135,16 +135,16 @@ public sealed class MaterialArbitrageTest : GameTest
             constructionMaterials.Add(id, materials);
         }
 
-        Dictionary<string, double> priceCache = new();
+        Dictionary<EntProtoId, double> priceCache = new();
 
-        Dictionary<string, (Dictionary<string, float> Ents, Dictionary<string, float> Mats)> spawnedOnDestroy = new();
+        Dictionary<EntProtoId, (Dictionary<EntProtoId, float> Ents, Dictionary<ProtoId<MaterialPrototype>, float> Mats)> spawnedOnDestroy = new();
 
         // cache the compositions of entities
         // If the entity is refineable (i.e. glass shared can be turned into glass, we take the greater of the two compositions.
-        Dictionary<EntProtoId, Dictionary<string, int>> compositions = new();
+        Dictionary<EntProtoId, Dictionary<ProtoId<MaterialPrototype>, int>> compositions = new();
         foreach (var proto in protoManager.EnumeratePrototypes<EntityPrototype>())
         {
-            Dictionary<string, int>? baseComposition = null;
+            Dictionary<ProtoId<MaterialPrototype>, int>? baseComposition = null;
 
             if (proto.Components.ContainsKey(materialName)
                 && proto.Components.TryGetValue(compositionName, out var compositionReg))
@@ -161,7 +161,7 @@ public sealed class MaterialArbitrageTest : GameTest
                 continue;
             }
 
-            var composition = new Dictionary<string, int>();
+            var composition = new Dictionary<ProtoId<MaterialPrototype>, int>();
             compositions.Add(proto.ID, composition);
 
             var refinable = (ToolRefinableComponent)refinableReg.Component;
@@ -209,8 +209,8 @@ public sealed class MaterialArbitrageTest : GameTest
 
             var comp = (DestructibleComponent) destructible.Component;
 
-            var spawnedEnts = new Dictionary<string, float>();
-            var spawnedMats = new Dictionary<string, float>();
+            var spawnedEnts = new Dictionary<EntProtoId, float>();
+            var spawnedMats = new Dictionary<ProtoId<MaterialPrototype>, float>();
 
             // This test just blindly assumes that ALL spawn entity behaviors get triggered. In reality, some entities
             // might only trigger a subset. If that starts being a problem, this test either needs fixing or needs to
@@ -291,13 +291,13 @@ public sealed class MaterialArbitrageTest : GameTest
 
         // Finally, lets also check for deconstruction arbitrage.
         // Get ingredients returned when deconstructing an entity
-        Dictionary<string, Dictionary<string, int>> deconstructionMaterials = new();
+        Dictionary<EntProtoId, Dictionary<ProtoId<MaterialPrototype>, int>> deconstructionMaterials = new();
         foreach (var (id, comp) in constructionRecipes)
         {
             if (comp.DeconstructionNode == null)
                 continue;
 
-            var materials = new Dictionary<string, int>();
+            var materials = new Dictionary<ProtoId<MaterialPrototype>, int>();
             var graph = protoManager.Index<ConstructionGraphPrototype>(comp.Graph);
 
             if (!graph.TryPath(comp.Node, comp.DeconstructionNode, out var path) || path.Length == 0)
@@ -379,7 +379,7 @@ public sealed class MaterialArbitrageTest : GameTest
 
         // create physical composition dictionary
         // this doesn't account for the chemicals in the composition
-        Dictionary<string, PhysicalCompositionComponent> physicalCompositions = new();
+        Dictionary<EntProtoId, PhysicalCompositionComponent> physicalCompositions = new();
         foreach (var proto in protoManager.EnumeratePrototypes<EntityPrototype>())
         {
             if (proto.HideSpawnMenu || proto.Abstract || pair.IsTestPrototype(proto))
@@ -442,7 +442,7 @@ public sealed class MaterialArbitrageTest : GameTest
 
         await server.WaitPost(() => mapSystem.DeleteMap(testMap.MapId));
 
-        async Task<double> GetSpawnedPrice(Dictionary<string, float> ents)
+        async Task<double> GetSpawnedPrice(Dictionary<EntProtoId, float> ents)
         {
             double price = 0;
             foreach (var (id, num) in ents)
@@ -453,7 +453,7 @@ public sealed class MaterialArbitrageTest : GameTest
             return price;
         }
 
-        async Task<double> GetPrice(string id)
+        async Task<double> GetPrice(EntProtoId id)
         {
             if (!priceCache.TryGetValue(id, out var price))
             {
@@ -470,7 +470,7 @@ public sealed class MaterialArbitrageTest : GameTest
         }
 
 #pragma warning disable CS1998
-        async Task<double> GetDeconstructedPrice(Dictionary<string, int> mats)
+        async Task<double> GetDeconstructedPrice(Dictionary<ProtoId<MaterialPrototype>, int> mats)
         {
             double price = 0;
             foreach (var (id, num) in mats)
@@ -483,7 +483,7 @@ public sealed class MaterialArbitrageTest : GameTest
 #pragma warning restore CS1998
 
 #pragma warning disable CS1998
-        async Task<double> GetChemicalCompositionPrice(Dictionary<string, FixedPoint2> mats)
+        async Task<double> GetChemicalCompositionPrice(Dictionary<ProtoId<ReagentPrototype>, FixedPoint2> mats)
         {
             double price = 0;
             foreach (var (id, num) in mats)

@@ -2,7 +2,6 @@
 using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Backmen.Surgery.Wounds.Components;
 
@@ -64,8 +63,8 @@ public sealed partial class WoundComponent : Component
     /// <summary>
     /// Damage group of this wound.
     /// </summary>
-    [AutoNetworkedField, ViewVariables(VVAccess.ReadOnly), DataField(required: true, customTypeSerializer: typeof(PrototypeIdSerializer<DamageTypePrototype>))]
-    public string DamageType = default!;
+    [AutoNetworkedField, ViewVariables(VVAccess.ReadOnly), DataField(required: true)]
+    public ProtoId<DamageTypePrototype> DamageType = default!;
 
     /// <summary>
     /// Scar wound prototype, what will be spawned upon healing this wound.

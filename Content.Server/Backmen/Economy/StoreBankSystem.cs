@@ -11,6 +11,7 @@ using Content.Shared.VendingMachines;
 using Content.Shared.Wires;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.Backmen.Economy;
 
@@ -47,7 +48,7 @@ public sealed partial class StoreBankSystem : EntitySystem
         _audio.PlayPvs(ent.Comp.SparkSound, ent);
     }
 
-    private void TryRestockInventory(EntityUid uid, IEnumerable<string>? category = null,
+    private void TryRestockInventory(EntityUid uid, IEnumerable<ProtoId<VendingMachineInventoryPrototype>>? category = null,
         BuyStoreBankComponent? vendComponent = null, StoreComponent? storeComponent = null)
     {
         if (!Resolve(uid, ref vendComponent) || !Resolve(uid, ref storeComponent))
@@ -126,7 +127,7 @@ public sealed partial class StoreBankSystem : EntitySystem
         EntityUid user,
         EntityUid target)
     {
-        if (!component.CanRestock.Any(x=>machineComponent.Categories.Contains(x)))
+        if (!component.CanRestock.Any(x => machineComponent.Categories.Any(category => category.Id == x.Id)))
         {
             _popup.PopupCursor(Loc.GetString("vending-machine-restock-invalid-inventory", ("this", uid), ("user", user),
                 ("target", target)), user);

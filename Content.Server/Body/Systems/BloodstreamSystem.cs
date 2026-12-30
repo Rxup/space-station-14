@@ -11,11 +11,13 @@ using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Damage.Prototypes;
 using Content.Shared.Forensics;
 using Content.Shared.Popups;
 using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Configuration;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.Body.Systems;
@@ -89,7 +91,7 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         if (!args.DamageIncreased)
             return;
 
-        var cauterizers = new HashSet<string>();
+        var cauterizers = new HashSet<ProtoId<DamageTypePrototype>>();
 
         foreach (var wound in args.AddedWounds)
         {
@@ -171,7 +173,7 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         Dirty(uid, component);
     }
 
-    private void TryCauterizeBleedingWounds(Entity<WoundableComponent> woundable, HashSet<string> cauterizers)
+    private void TryCauterizeBleedingWounds(Entity<WoundableComponent> woundable, HashSet<ProtoId<DamageTypePrototype>> cauterizers)
     {
         // start-backmen: cauterize-nubody
         EntityUid? bodyUid = null;

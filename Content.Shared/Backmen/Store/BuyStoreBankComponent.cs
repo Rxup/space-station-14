@@ -2,7 +2,7 @@
 using Content.Shared.VendingMachines;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Set;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Backmen.Store;
 
@@ -21,8 +21,8 @@ public sealed partial class BuyStoreBankComponent : Component
     /// This is checked against the VendingMachineComponent's pack value.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("canRestock", customTypeSerializer: typeof(PrototypeIdHashSetSerializer<VendingMachineInventoryPrototype>))]
-    public HashSet<string> CanRestock = new();
+    [DataField("canRestock")]
+    public HashSet<ProtoId<VendingMachineInventoryPrototype>> CanRestock = new();
 
     /// <summary>
     ///     Sound that plays when starting to restock a machine.
@@ -45,8 +45,8 @@ public sealed partial class BuyStoreBankComponent : Component
     [DataField("soundRestockDone")]
     public SoundSpecifier SoundRestockDone = new SoundPathSpecifier("/Audio/Machines/vending_restock_done.ogg");
 
-    [DataField("emagCategories", customTypeSerializer: typeof(PrototypeIdHashSetSerializer<StoreCategoryPrototype>))]
-    public HashSet<string> EmagCategories = new();
+    [DataField("emagCategories")]
+    public HashSet<ProtoId<StoreCategoryPrototype>> EmagCategories = new();
 
     /// <summary>
     /// Emag sound effects.

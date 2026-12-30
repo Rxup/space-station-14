@@ -1,7 +1,6 @@
 // Мёртвый Космос, Licensed under custom terms with restrictions on public hosting and commercial use, full text: https://raw.githubusercontent.com/dead-space-server/space-station-14-fobos/master/LICENSE.TXT
 
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 using Robust.Shared.Utility;
 
 namespace Content.Shared.DeadSpace.Photocopier;
@@ -17,6 +16,6 @@ public sealed partial class PaperworkFormPrototype : IPrototype
 
     [DataField("text", required: true)] public ResPath Text = default!;
 
-    [DataField("paperPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string PaperPrototype = default!;
+    [DataField("paperPrototype")]
+    public EntProtoId PaperPrototype = default!;
 }

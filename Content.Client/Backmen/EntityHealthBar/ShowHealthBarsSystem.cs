@@ -39,7 +39,7 @@ public sealed partial class ShowHealthBarsSystem : EntitySystem
     private void OnUpdate(Entity<BkmShowHealthBarsComponent> ent, ref AfterAutoHandleStateEvent args)
     {
         _overlay.DamageContainers.Clear();
-        _overlay.DamageContainers.AddRange(ent.Comp.DamageContainers);
+        _overlay.DamageContainers.AddRange(ent.Comp.DamageContainers.ConvertAll(x => x.Id));
     }
 
     private void OnInit(EntityUid uid, BkmShowHealthBarsComponent component, ComponentInit args)
@@ -70,7 +70,7 @@ public sealed partial class ShowHealthBarsSystem : EntitySystem
     {
         _overlayMan.AddOverlay(_overlay);
         _overlay.DamageContainers.Clear();
-        _overlay.DamageContainers.AddRange(component.DamageContainers);
+        _overlay.DamageContainers.AddRange(component.DamageContainers.ConvertAll(x => x.Id));
     }
 
     private void OnPlayerDetached(EntityUid uid)

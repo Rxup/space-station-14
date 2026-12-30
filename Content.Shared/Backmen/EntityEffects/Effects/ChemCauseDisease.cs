@@ -4,7 +4,6 @@ using Content.Shared.EntityEffects;
 using Content.Shared.Mobs.Components;
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Backmen.EntityEffects.Effects;
 
@@ -35,6 +34,6 @@ public sealed partial class ChemCauseDisease : EntityEffectBase<ChemCauseDisease
     /// <summary>
     /// The disease to add.
     /// </summary>
-    [DataField(customTypeSerializer: typeof(PrototypeIdSerializer<DiseasePrototype>), required: true)]
-    public string Disease = default!;
+    [DataField(required: true)]
+    public ProtoId<DiseasePrototype> Disease = default!;
 }

@@ -4,7 +4,6 @@ using Content.Shared.Store;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Backmen.Flesh;
 
@@ -26,8 +25,8 @@ public sealed partial class FleshCultistComponent : Component
     public FixedPoint2 StartingEvolutionPoint = 30;
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("bulletAcidSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string BulletAcidSpawnId = "BulletSplashAcid";
+     DataField("bulletAcidSpawnId")]
+    public EntProtoId BulletAcidSpawnId = "BulletSplashAcid";
 
     [ViewVariables(VVAccess.ReadWrite), DataField("speciesWhitelist")]
     public List<string> SpeciesWhitelist = new()
@@ -69,50 +68,50 @@ public sealed partial class FleshCultistComponent : Component
     [DataField("devourSound")]
     public SoundSpecifier DevourSound = new SoundPathSpecifier("/Audio/Animals/Flesh/devour_flesh_cultist.ogg");
 
-    [DataField("stolenCurrencyPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<CurrencyPrototype>))]
-    public string StolenCurrencyPrototype = "StolenMutationPoint";
+    [DataField("stolenCurrencyPrototype")]
+    public ProtoId<CurrencyPrototype> StolenCurrencyPrototype = "StolenMutationPoint";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("fleshBladeSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string BladeSpawnId = "FleshBlade";
+     DataField("fleshBladeSpawnId")]
+    public EntProtoId BladeSpawnId = "FleshBlade";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("fleshFistSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string FistSpawnId = "FleshFist";
+     DataField("fleshFistSpawnId")]
+    public EntProtoId FistSpawnId = "FleshFist";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("clawSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ClawSpawnId = "FleshClaw";
+     DataField("clawSpawnId")]
+    public EntProtoId ClawSpawnId = "FleshClaw";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("spikeHandGunSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string SpikeHandGunSpawnId = "FleshSpikeHandGun";
+     DataField("spikeHandGunSpawnId")]
+    public EntProtoId SpikeHandGunSpawnId = "FleshSpikeHandGun";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("armorSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ArmorSpawnId = "ClothingOuterArmorFlesh";
+     DataField("armorSpawnId")]
+    public EntProtoId ArmorSpawnId = "ClothingOuterArmorFlesh";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("spiderLegsSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string SpiderLegsSpawnId = "ClothingFleshSpiderLegs";
+     DataField("spiderLegsSpawnId")]
+    public EntProtoId SpiderLegsSpawnId = "ClothingFleshSpiderLegs";
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("fleshMutationMobId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string FleshMutationMobId = "MobFleshAbom";
+     DataField("fleshMutationMobId")]
+    public EntProtoId FleshMutationMobId = "MobFleshAbom";
 
     [ViewVariables(VVAccess.ReadWrite), DataField("soundMutation")]
     public SoundSpecifier SoundMutation = new SoundPathSpecifier("/Audio/Animals/Flesh/flesh_cultist_mutation.ogg");
 
-    [DataField("fleshHeartId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>)),
+    [DataField("fleshHeartId"),
      ViewVariables(VVAccess.ReadWrite)]
-    public string FleshHeartId = "FleshHeart";
+    public EntProtoId FleshHeartId = "FleshHeart";
 
     [ViewVariables(VVAccess.ReadWrite), DataField("soundThrowWorm")]
     public SoundSpecifier? SoundThrowWorm = new SoundPathSpecifier("/Audio/Animals/Flesh/throw_worm.ogg");
 
     [ViewVariables(VVAccess.ReadWrite),
-     DataField("wormMobSpawnId", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string WormMobSpawnId = "MobFleshWorm";
+     DataField("wormMobSpawnId")]
+    public EntProtoId WormMobSpawnId = "MobFleshWorm";
 
     [ViewVariables] public float Accumulator = 0;
 

@@ -6,7 +6,6 @@ using Content.Shared.Whitelist;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Revenant.Components;
 
@@ -22,14 +21,14 @@ public sealed partial class RevenantComponent : Component
     [AutoNetworkedField]
     public FixedPoint2 Essence = 75;
 
-    [DataField("stolenEssenceCurrencyPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<CurrencyPrototype>))]
-    public string StolenEssenceCurrencyPrototype = "StolenEssence";
+    [DataField("stolenEssenceCurrencyPrototype")]
+    public ProtoId<CurrencyPrototype> StolenEssenceCurrencyPrototype = "StolenEssence";
 
     /// <summary>
     /// Prototype to spawn when the entity dies.
     /// </summary>
-    [DataField("spawnOnDeathPrototype", customTypeSerializer:typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string SpawnOnDeathPrototype = "Ectoplasm";
+    [DataField("spawnOnDeathPrototype")]
+    public EntProtoId SpawnOnDeathPrototype = "Ectoplasm";
 
     [DataField]
     public TimeSpan StasisTime = TimeSpan.FromSeconds(120);
@@ -178,8 +177,8 @@ public sealed partial class RevenantComponent : Component
     /// <summary>
     /// The disease that is given to the victims of the ability.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("blightDiseasePrototypeId", customTypeSerializer: typeof(PrototypeIdSerializer<Shared.Backmen.Disease.DiseasePrototype>))]
-    public string BlightDiseasePrototypeId = "SpectralTiredness";
+    [ViewVariables(VVAccess.ReadWrite), DataField("blightDiseasePrototypeId")]
+    public ProtoId<Shared.Backmen.Disease.DiseasePrototype> BlightDiseasePrototypeId = "SpectralTiredness";
     #endregion
 
     #region Malfunction Ability

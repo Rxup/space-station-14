@@ -121,7 +121,7 @@ public sealed partial class BlobCoreSystem : EntitySystem
 
         var store = EnsureComp<StoreComponent>(uid);
         store.CurrencyWhitelist.Add(BlobMoney);
-        _storeSystem.TryAddCurrency(new Dictionary<string, FixedPoint2>
+        _storeSystem.TryAddCurrency(new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2>
         {
             { BlobMoney, FixedPoint2.Zero }
         },
@@ -578,7 +578,7 @@ public sealed partial class BlobCoreSystem : EntitySystem
         if (core.Comp.MaxStorageAmount < store.Balance[BlobMoney] + amount)
             amount = core.Comp.MaxStorageAmount - store.Balance[BlobMoney];
 
-        if (_storeSystem.TryAddCurrency(new Dictionary<string, FixedPoint2>
+        if (_storeSystem.TryAddCurrency(new Dictionary<ProtoId<CurrencyPrototype>, FixedPoint2>
                 {
                     { BlobMoney, amount }
                 },
