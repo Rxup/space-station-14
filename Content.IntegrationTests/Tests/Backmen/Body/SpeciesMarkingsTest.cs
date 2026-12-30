@@ -28,11 +28,22 @@ public sealed class SpeciesMarkingsTest : GameTest
             Assert.That(data.TryGetValue("Chest", out var chest), Is.True);
             Assert.That(chest.Group, Is.EqualTo(new ProtoId<MarkingsGroupPrototype>("Oni")));
             Assert.That(chest.Layers, Does.Contain(HumanoidVisualLayers.Chest));
+            Assert.That(chest.Layers, Does.Contain(HumanoidVisualLayers.Tail));
             Assert.That(data.TryGetValue("Head", out var head), Is.True);
             Assert.That(head.Group, Is.EqualTo(new ProtoId<MarkingsGroupPrototype>("Oni")));
             Assert.That(head.Layers, Does.Contain(HumanoidVisualLayers.HeadTop));
 
             var group = Server.ProtoMan.Index<MarkingsGroupPrototype>("Oni");
+            var tailLimit = group.Limits[HumanoidVisualLayers.Tail];
+            Assert.That(tailLimit.Limit, Is.EqualTo(1));
+            Assert.That(tailLimit.Required, Is.False);
+
+            var tails = markingManager.MarkingsByLayerAndGroupAndSex(
+                HumanoidVisualLayers.Tail,
+                chest.Group,
+                Sex.Male);
+            Assert.That(tails.Keys, Does.Contain("TailTentacle"));
+
             foreach (var rawLayer in group.Limits.Keys)
             {
                 var layer = (HumanoidVisualLayers) rawLayer;

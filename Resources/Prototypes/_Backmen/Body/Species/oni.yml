@@ -15,6 +15,9 @@
     enum.HumanoidVisualLayers.Chest:
       limit: 1
       required: false
+    enum.HumanoidVisualLayers.Tail:
+      limit: 1
+      required: false
     enum.HumanoidVisualLayers.LArm:
       limit: 1
       required: false
@@ -157,6 +160,7 @@
       group: Oni
       layers:
       - Chest
+      - Tail
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganOniExternal ]

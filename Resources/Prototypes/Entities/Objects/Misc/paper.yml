@@ -93,6 +93,10 @@
       visible: false
   - type: Paper
   - type: PaperLabelType
+  - type: EmitSoundOnUse
+    handle: false
+    sound:
+      path: /Audio/Backmen/Items/handling/paper_use.ogg
   - type: ActivatableUI
     key: enum.PaperUiKey.Key
     requiresComplex: false

@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Doors.Systems;
 using Content.Shared.Doors.Components;
+using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -104,6 +105,47 @@ namespace Content.IntegrationTests.Tests.Doors
                 {
                     entityManager.DeleteEntity(airlock);
                 });
+            });
+        }
+
+        [Test]
+        public async Task OpenAirlockUsesOpenUnlitSpriteState()
+        {
+            var map = await Pair.CreateTestMap();
+            NetEntity netAirlock = default;
+            DoorComponent? door = null;
+
+            await Server.WaitAssertion(() =>
+            {
+                var entMan = Server.EntMan;
+                var airlock = entMan.SpawnEntity("Airlock", map.MapCoords);
+                netAirlock = entMan.GetNetEntity(airlock);
+                door = entMan.GetComponent<DoorComponent>(airlock);
+            });
+
+            await Pair.RunTicksSync(20);
+
+            await Server.WaitAssertion(() =>
+            {
+                Server.EntMan.System<DoorSystem>().StartOpening(Server.EntMan.GetEntity(netAirlock));
+            });
+
+            await PoolManager.WaitUntil(Server, () => door!.State == DoorState.Open);
+            await Pair.RunTicksSync(60);
+
+            await Client.WaitAssertion(() =>
+            {
+                var entMan = Client.EntMan;
+                var airlock = entMan.GetEntity(netAirlock);
+
+                Assert.That(entMan.TryGetComponent(airlock, out SpriteComponent? sprite), Is.True,
+                    "Airlock should have a sprite.");
+
+                var spriteSystem = entMan.System<SpriteSystem>();
+                Assert.That(spriteSystem.LayerMapTryGet((airlock, sprite), DoorVisualLayers.BaseUnlit,
+                    out var layer, false), Is.True, "Airlock should have an unlit lights layer.");
+                Assert.That(sprite![layer].RsiState.Name, Is.EqualTo("open_unlit"),
+                    "An open airlock should display the static open unlit lights state.");
             });
         }
 
