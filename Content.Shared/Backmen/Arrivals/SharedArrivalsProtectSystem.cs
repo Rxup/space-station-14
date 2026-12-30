@@ -1,4 +1,6 @@
 ﻿using System.Numerics;
+using Content.Shared._Lavaland.Procedural.Components;
+using Content.Shared._Lavaland.Shuttles.Components;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Tag;
 using Content.Shared.Tiles;
@@ -80,6 +82,11 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
     public bool IsLocationProtected(EntityCoordinates coords)
     {
         var grid = _transform.GetGrid(coords);
+        // start-backmen: lavaland-build
+        if (IsLavalandBuildAllowed(grid))
+            return false;
+        // end-backmen: lavaland-build
+
         if (IsGridProtected(grid))
             return true;
 
@@ -102,6 +109,26 @@ public abstract partial class SharedArrivalsProtectSystem : EntitySystem
 
         return false;
     }
+
+    // start-backmen: lavaland-build
+    /// <summary>
+    /// The Lavaland outpost and its mining shuttle are player-buildable even when their grids
+    /// carry protection components.
+    /// </summary>
+    public bool IsLavalandBuildAllowed(EntityUid? grid)
+    {
+        if (grid == null)
+            return false;
+
+        if (HasComp<MiningShuttleComponent>(grid.Value))
+            return true;
+
+        var mapUid = Transform(grid.Value).MapUid;
+        return mapUid != null &&
+               TryComp<LavalandMapComponent>(mapUid.Value, out var lavaland) &&
+               lavaland.Outpost == grid.Value;
+    }
+    // end-backmen: lavaland-build
 
     public bool IsGridProtected(EntityUid? grid)
     {
