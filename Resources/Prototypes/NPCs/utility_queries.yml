@@ -211,6 +211,7 @@
       components:
         - type: Puddle
     - !type:PuddleFilter
+      includeFootprints: true # backmen: cleanbot-footprints
   considerations:
     - !type:TargetDistanceCon
       curve: !type:PresetCurve
