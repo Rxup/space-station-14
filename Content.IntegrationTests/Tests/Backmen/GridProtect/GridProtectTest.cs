@@ -1,8 +1,6 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Construction;
-using Content.Shared._Lavaland.Procedural.Components;
-using Content.Shared._Lavaland.Shuttles.Components;
 using Content.Shared.Backmen.Arrivals;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Damage;
@@ -155,43 +153,6 @@ public sealed class GridProtectTest : GameTest
     }
 
     [Test]
-    public async Task LavalandOutpostAndMiningShuttleAllowConstruction()
-    {
-        var map = await Pair.CreateTestMap();
-        var entMan = Server.EntMan;
-
-        await Server.WaitAssertion(() =>
-        {
-            entMan.EnsureComponent<ProtectedGridComponent>(map.Grid);
-            var lavaland = entMan.EnsureComponent<LavalandMapComponent>(map.MapUid);
-            lavaland.Outpost = map.Grid.Owner;
-
-            var target = map.GridCoords.Offset(new Vector2(1.5f, 0.5f));
-            var protect = entMan.System<SharedArrivalsProtectSystem>();
-            Assert.That(protect.IsLocationProtected(target), Is.False,
-                "The Lavaland outpost must stay buildable.");
-
-            var build = new BuildAttemptEvent(default, null, target);
-            entMan.EventBus.RaiseEvent(EventSource.Local, build);
-            Assert.That(build.Cancelled, Is.False, "Construction on the Lavaland outpost must be allowed.");
-
-            lavaland.Outpost = EntityUid.Invalid;
-            entMan.EnsureComponent<MiningShuttleComponent>(map.Grid);
-            Assert.That(protect.IsLocationProtected(target), Is.False,
-                "The mining shuttle must stay buildable.");
-
-            build = new BuildAttemptEvent(default, null, target);
-            entMan.EventBus.RaiseEvent(EventSource.Local, build);
-            Assert.That(build.Cancelled, Is.False, "Construction on the mining shuttle must be allowed.");
-
-            entMan.RemoveComponent<MiningShuttleComponent>(map.Grid);
-            build = new BuildAttemptEvent(default, null, target);
-            entMan.EventBus.RaiseEvent(EventSource.Local, build);
-            Assert.That(build.Cancelled, Is.True, "Other protected grids must still block construction.");
-        });
-    }
-
-    [Test]
     public async Task ProtectedGridBlocksRcdConstruction()
     {
         var map = await Pair.CreateTestMap(initialized: false);
@@ -240,58 +201,6 @@ public sealed class GridProtectTest : GameTest
             }
 
             Assert.That(walls, Is.EqualTo(0), "RCD must not place walls on a protected arena grid.");
-        });
-    }
-
-    [Test]
-    public async Task LavalandOutpostAllowsRcdConstruction()
-    {
-        var map = await Pair.CreateTestMap(initialized: false);
-        var entMan = Server.EntMan;
-        EntityUid user = default;
-        EntityUid rcd = default;
-        var target = map.GridCoords.Offset(new Vector2(1.5f, 0.5f));
-
-        await Server.WaitPost(() =>
-        {
-            entMan.EnsureComponent<ProtectedGridComponent>(map.Grid);
-            entMan.EnsureComponent<LavalandMapComponent>(map.MapUid).Outpost = map.Grid.Owner;
-
-            var mapSys = entMan.System<SharedMapSystem>();
-            mapSys.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(1, 0), map.Tile.Tile);
-            mapSys.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(2, 0), map.Tile.Tile);
-
-            user = entMan.SpawnAttachedTo("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0.5f)));
-            rcd = entMan.SpawnAttachedTo("RCD", map.GridCoords);
-            mapSys.InitializeMap(map.MapId);
-        });
-        await Pair.RunTicksSync(5);
-
-        await Server.WaitAssertion(() =>
-        {
-            Assert.That(entMan.System<SharedHandsSystem>().TryPickupAnyHand(user, rcd, checkActionBlocker: false, animate: false), Is.True);
-            var charges = entMan.System<SharedChargesSystem>();
-            charges.SetMaxCharges(rcd, 100);
-            charges.SetCharges(rcd, 100);
-        });
-
-        await Server.WaitPost(() =>
-        {
-            entMan.System<SharedInteractionSystem>().InteractUsing(user, rcd, map.Grid.Owner, target, checkCanInteract: false, checkCanUse: false);
-        });
-        await Pair.RunSeconds(3);
-
-        await Server.WaitAssertion(() =>
-        {
-            var walls = 0;
-            var query = entMan.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
-            while (query.MoveNext(out _, out var meta, out var xform))
-            {
-                if (meta.EntityPrototype?.ID == "WallSolid" && xform.GridUid == map.Grid.Owner)
-                    walls++;
-            }
-
-            Assert.That(walls, Is.EqualTo(1), "RCD must be able to build on the Lavaland outpost.");
         });
     }
 

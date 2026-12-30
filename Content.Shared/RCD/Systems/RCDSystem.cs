@@ -153,11 +153,9 @@ public sealed partial class RCDSystem : EntitySystem
         var position = _mapSystem.TileIndicesFor(gridUid.Value, mapGrid, location);
 
         // start-backmen: protect system
-        var arrivalProtect = EntityManager.System<Content.Shared.Backmen.Arrivals.SharedArrivalsProtectSystem>();
-        if (!arrivalProtect.IsLavalandBuildAllowed(gridUid) &&
-            (HasComp<ProtectedGridComponent>(gridUid) ||
-             HasComp<Content.Shared.Backmen.Arrivals.ArrivalsProtectGridComponent>(gridUid) ||
-             arrivalProtect.IsLocationProtected(location)))
+        if (HasComp<ProtectedGridComponent>(gridUid) ||
+            HasComp<Content.Shared.Backmen.Arrivals.ArrivalsProtectGridComponent>(gridUid) ||
+            EntityManager.System<Content.Shared.Backmen.Arrivals.SharedArrivalsProtectSystem>().IsLocationProtected(location))
         {
             _popup.PopupClient(Loc.GetString("rcd-component-no-valid-grid"), uid, user);
             return;
