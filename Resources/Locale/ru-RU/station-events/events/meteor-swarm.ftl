@@ -1,4 +1,5 @@
 station-event-meteor-swarm-start-announcement = Обнаружен рой метеоритов прямо по курсу станции.
+station-event-glimmer-meteor-swarm-announcement = Высокий уровень сияния привлёк к станции рой метеоритов.
 station-event-meteor-swarm-end-announcement = Метеорный рой миновал. Пожалуйста, вернитесь на свои рабочие места.
 
 station-event-space-dust-start-announcement = Станция проходит через облако обломков, ожидается незначительный ущерб элементам конструкции и внешнему оборудованию.

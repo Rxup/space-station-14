@@ -96,7 +96,7 @@
     - id: NoosphericZap
     - id: NoosphericFry
     - id: PsionicCatGotYourTongue
-    - id: MassMindSwap
+    - id: GlimmerMeteorSwarm
     - id: GlimmerWispSpawn
     - id: GlimmerRandomSentience
     - id: GlimmerRevenantSpawn
@@ -219,6 +219,30 @@
       glimmerBurnLower: 150
       glimmerBurnUpper: 300
     - type: MassMindSwapRule
+
+- type: entity
+  id: GlimmerMeteorSwarm
+  parent: BaseGlimmerEvent
+  categories: [ HideSpawnMenu ]
+  components:
+    - type: StationEvent
+      duration: null
+    - type: GlimmerEvent
+      minimumGlimmer: 400
+      glimmerBurnLower: 150
+      glimmerBurnUpper: 300
+    - type: MeteorSwarm
+      announcement: station-event-glimmer-meteor-swarm-announcement
+      announcementSound: /Audio/Announcements/meteors_start.ogg
+      meteors:
+        MeteorSmall: 7
+        MeteorMedium: 3
+      waves:
+        min: 3
+        max: 3
+      meteorsPerWave:
+        min: 3
+        max: 4
 
 - type: entity
   id: GlimmerWispSpawn

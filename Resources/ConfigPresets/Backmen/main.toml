@@ -1,5 +1,5 @@
-[game]
-hostname = "[RU][TTS] Groose: BACKMEN🌆 [MRP]"
+﻿[game]
+hostname = "[RU][MRP] Alliance: BACKMEN🌆[TTS] "
 maxplayers = 70
 soft_max_players = 60
 desc="""Русскоязычный сервер Groose: BACKMEN. Классический геймплей с кучей новых и уникальных механик от авторов хирургии, проект с 4-ех летней историей
@@ -142,9 +142,9 @@ tags = "lang:ru,rp:med,region:eu_e,tts"
 starving_pain_max = 95
 
 [glimmer]
-# Отключение ноосферы/псионического фона на сервере.
-enabled = false
+# Включение ноосферы/псионического фона на сервере.
+enabled = true
 
 [research]
-# 60% урезание положительных начислений очков RnD.
-points_multiplier = 0.4
+# Множитель положительных начислений очков RnD (1.0 — без урезания).
+points_multiplier = 1.0

@@ -4136,5 +4136,17 @@ Entries:
   time: '2026-12-30T12:39:05.0000000+00:00'
   url: https://github.com/Rxup/space-station-14/pull/1525
 
+- author: trest100
+  changes:
+  - message: "Сияние (ноосфера) снова включено на сервере."
+    type: Tweak
+  - message: "Отключено 60% урезание положительных начислений очков исследований."
+    type: Tweak
+  - message: "Событие массового обмена разумом в пуле сияния заменено роем метеоритов, который привлекает высокий уровень сияния."
+    type: Tweak
+  id: 282
+  time: '2026-12-30T13:07:33.0000000+00:00'
+  url: https://github.com/Rxup/space-station-14/pull/1525
+
 Name: ChangelogBkm
 Order: 0

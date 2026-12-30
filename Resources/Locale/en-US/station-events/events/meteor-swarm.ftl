@@ -1,4 +1,5 @@
 ﻿station-event-meteor-swarm-start-announcement = Meteors have been detected on collision course with the station.
+station-event-glimmer-meteor-swarm-announcement = The high glimmer level has attracted a meteor swarm to the station.
 station-event-meteor-swarm-end-announcement = The meteor swarm has passed. Please return to your stations.
 
 station-event-space-dust-start-announcement = The station is passing through a debris cloud, expect minor damage to external fittings and fixtures.
