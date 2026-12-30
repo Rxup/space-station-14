@@ -22,6 +22,9 @@ public sealed partial class DiseaseOutbreakRule : StationEventSystem<DiseaseOutb
     {
         base.Started(uid, component, gameRule, args);
 
+        if (!_diseaseSystem.Enabled)
+            return;
+
         HashSet<EntityUid> stationsToNotify = new();
         List<Entity<DiseaseCarrierComponent>> aliveList = new();
 

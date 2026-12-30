@@ -164,6 +164,8 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     private bool _enabled = true;
 
+    public bool Enabled => _enabled;
+
     private readonly HashSet<EntityUid> _addQueue = new();
 
     private readonly HashSet<(Entity<DiseaseCarrierComponent> carrier, ProtoId<DiseasePrototype> disease)> _cureQueue =
@@ -578,6 +580,9 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         ProtoId<DiseasePrototype> addedDisease,
         DiseaseCarrierComponent? target = null)
     {
+        if (!_enabled)
+            return;
+
         if (!Resolve(host, ref target, false))
             return;
 
@@ -613,6 +618,9 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         float chance = 0.7f,
         bool forced = false)
     {
+        if (!_enabled)
+            return;
+
         if (disease == null || !forced && !disease.Infectious)
             return;
         var infectionChance = chance - carrier.Comp.DiseaseResist;

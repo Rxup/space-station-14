@@ -31,7 +31,7 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
             return;
 
         var amount = FixedPoint2.Min(args.Solution.Volume * 0.3f, FixedPoint2.New(4f));
-        _stains.StainMob(args.Uid, args.Solution, amount, StainRegion.Body);
+        _stains.StainMob(args.Uid, args.Solution, amount, StainRegion.Body, args.Uid);
     }
 
     private void OnMeleeDamageDealt(ref MeleeDamageDealtEvent args)
@@ -47,7 +47,7 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
             return;
 
         var amount = FixedPoint2.New(Math.Clamp(damage.Float() * 0.25f, 0.5f, 3f));
-        _stains.StainMob(args.User, solution, amount, StainRegion.Hands);
+        _stains.StainMob(args.User, solution, amount, StainRegion.Hands, target);
     }
 
     private void OnBleedTick(ref BloodstreamBleedTickEvent args)
@@ -61,6 +61,6 @@ public sealed partial class HygieneTriggerSystem : EntitySystem
             return;
 
         var amount = FixedPoint2.New(Math.Clamp(args.BleedAmount * 0.2f, 0.2f, 2f));
-        _stains.StainMob(args.Uid, solution, amount, StainRegion.Body);
+        _stains.StainMob(args.Uid, solution, amount, StainRegion.Body, args.Uid);
     }
 }

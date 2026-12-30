@@ -1,5 +1,7 @@
+using Content.Server.Backmen.Disease;
 using Content.Server.Chemistry.TileReactions;
 using Content.Server.Forensics;
+using Content.Shared.Backmen.Disease;
 using Content.Shared.Backmen.FootPrint;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Chemistry;
@@ -9,11 +11,14 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Forensics;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Mobs.Components;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.Server.Backmen.Hygiene;
 
@@ -33,11 +38,14 @@ public sealed partial class StainSystem : SharedStainSystem
     [Dependency] private EntityQuery<ForensicsComponent> _forensicsQuery = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
+    [Dependency] private DiseaseSystem _diseases = default!;
+    [Dependency] private IRobustRandom _random = default!;
 
     private const float MinIntensity = 0.01f;
     private const float TouchStainFraction = 0.5f;
     private const float ResidueShare = 0.85f;
     private const float TouchWashPerUnit = 0.1f;
+    public const float ContactPathogenInfectionChance = 0.25f;
 
     private static readonly FixedPoint2 TouchStainMax = FixedPoint2.New(10f);
     private static readonly FixedPoint2 BodyCapacity = FixedPoint2.New(35f);
@@ -85,6 +93,7 @@ public sealed partial class StainSystem : SharedStainSystem
 
         SubscribeLocalEvent<ReagentTouchedEvent>(OnReagentTouched);
         SubscribeLocalEvent<ForensicsCleanedEvent>(OnForensicsCleaned);
+        SubscribeLocalEvent<StainableComponent, ContactInteractionEvent>(OnStainContact);
     }
 
     public bool Stains(ReagentPrototype reagent)
@@ -108,7 +117,7 @@ public sealed partial class StainSystem : SharedStainSystem
         return _itemQuery.HasComp(uid) || _mobQuery.HasComp(uid);
     }
 
-    public bool Stain(EntityUid target, Solution source, FixedPoint2 amount)
+    public bool Stain(EntityUid target, Solution source, FixedPoint2 amount, EntityUid? pathogenSource = null)
     {
         if (amount <= FixedPoint2.Zero || source.Volume <= FixedPoint2.Zero || !CanHoldStain(target))
             return false;
@@ -142,6 +151,7 @@ public sealed partial class StainSystem : SharedStainSystem
         if (comp.Reagents.Volume > comp.MaxVolume)
             comp.Reagents.ScaleTo(comp.MaxVolume);
 
+        AddPathogens((target, comp), pathogenSource);
         UpdateAppearance((target, comp));
         return true;
     }
@@ -162,7 +172,12 @@ public sealed partial class StainSystem : SharedStainSystem
         };
     }
 
-    public void StainMob(EntityUid mob, Solution source, FixedPoint2 amount, StainRegion region)
+    public void StainMob(
+        EntityUid mob,
+        Solution source,
+        FixedPoint2 amount,
+        StainRegion region,
+        EntityUid? pathogenSource = null)
     {
         if (amount <= FixedPoint2.Zero || source.Volume <= FixedPoint2.Zero)
             return;
@@ -171,17 +186,23 @@ public sealed partial class StainSystem : SharedStainSystem
         foreach (var (slot, weight) in layers)
         {
             if (_inventory.TryGetSlotEntity(mob, slot, out var worn))
-                Stain(worn.Value, source, amount * weight);
+                Stain(worn.Value, source, amount * weight, pathogenSource);
         }
 
         var covered = false;
         foreach (var slot in cover)
             covered |= _inventory.TryGetSlotEntity(mob, slot, out _);
 
-        Stain(mob, source, covered ? amount * CoveredSkinWeight : amount);
+        Stain(mob, source, covered ? amount * CoveredSkinWeight : amount, pathogenSource);
     }
 
-    public void StainAt(EntityCoordinates coordinates, float radius, Solution source, FixedPoint2 amount, EntityUid? exclude)
+    public void StainAt(
+        EntityCoordinates coordinates,
+        float radius,
+        Solution source,
+        FixedPoint2 amount,
+        EntityUid? exclude,
+        EntityUid? pathogenSource = null)
     {
         _nearby.Clear();
         _lookup.GetEntitiesInRange(coordinates, radius, _nearby, LookupFlags.Dynamic | LookupFlags.Sundries);
@@ -191,9 +212,9 @@ public sealed partial class StainSystem : SharedStainSystem
                 continue;
 
             if (_inventoryQuery.HasComp(uid))
-                StainMob(uid, source, amount, StainRegion.Body);
+                StainMob(uid, source, amount, StainRegion.Body, pathogenSource);
             else
-                Stain(uid, source, amount);
+                Stain(uid, source, amount, pathogenSource);
         }
     }
 
@@ -201,7 +222,13 @@ public sealed partial class StainSystem : SharedStainSystem
     {
         WashFootPrints(target, fraction);
 
-        if (!_stainQuery.TryComp(target, out var comp) || comp.Reagents.Volume <= FixedPoint2.Zero)
+        if (!_stainQuery.TryComp(target, out var comp))
+            return FixedPoint2.Zero;
+
+        if (fraction >= 1f)
+            comp.Pathogens.Clear();
+
+        if (comp.Reagents.Volume <= FixedPoint2.Zero)
             return FixedPoint2.Zero;
 
         var before = comp.Reagents.Volume;
@@ -212,7 +239,10 @@ public sealed partial class StainSystem : SharedStainSystem
             comp.Reagents.ScaleSolution(1f - Math.Clamp(fraction, 0f, 1f));
 
         if (comp.Reagents.Volume < FixedPoint2.New(0.05f))
+        {
             comp.Reagents.RemoveAllSolution();
+            comp.Pathogens.Clear();
+        }
 
         var bloodRemoved = bloodBefore - BloodVolume(comp.Reagents);
         if (bloodRemoved > FixedPoint2.Zero)
@@ -399,6 +429,43 @@ public sealed partial class StainSystem : SharedStainSystem
         }
 
         return false;
+    }
+
+    public bool HasPathogens(EntityUid uid)
+    {
+        return _stainQuery.TryComp(uid, out var comp) && comp.Pathogens.Count > 0;
+    }
+
+    public bool HasPathogen(EntityUid uid, ProtoId<DiseasePrototype> disease)
+    {
+        return _stainQuery.TryComp(uid, out var comp) && comp.Pathogens.Contains(disease);
+    }
+
+    private void AddPathogens(Entity<StainableComponent> target, EntityUid? source)
+    {
+        if (source is not { } sourceUid
+            || !_diseases.Enabled
+            || TerminatingOrDeleted(sourceUid)
+            || !TryComp<DiseaseCarrierComponent>(sourceUid, out var carrier))
+            return;
+
+        foreach (var disease in carrier.Diseases)
+        {
+            if (disease.Infectious)
+                target.Comp.Pathogens.Add(disease.ID);
+        }
+    }
+
+    private void OnStainContact(Entity<StainableComponent> ent, ref ContactInteractionEvent args)
+    {
+        if (!_diseases.Enabled
+            || ent.Comp.Pathogens.Count == 0
+            || TerminatingOrDeleted(args.Other)
+            || !TryComp<DiseaseCarrierComponent>(args.Other, out var carrier))
+            return;
+
+        var disease = _random.Pick(ent.Comp.Pathogens);
+        _diseases.TryInfect((args.Other, carrier), disease, ContactPathogenInfectionChance);
     }
 
     public bool WashEntity(EntityUid uid, float skinFraction, float wornFraction, float heldFraction)
