@@ -5,6 +5,7 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Surgery.Consciousness.Systems;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Pain.Components;
+using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body.Part;
 using Content.Shared.Damage;
@@ -152,6 +153,21 @@ public sealed class LimbSeverancePainTest : GameTest
                 FixedPoint2.New(2),
                 PainType.WoundPain,
                 nerve), Is.True);
+
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Arm, BodyPartSymmetry.Left, out var leftArm), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Hand, BodyPartSymmetry.Left, out var leftHand), Is.True);
+
+            // Piercing wounds have a random chance of bone/organ trauma whose pain would be
+            // carried into the phantom modifier. Disable passive trauma so the test measures
+            // only the raw wound pain instead of depending on the random roll.
+            foreach (var part in new[] { leftArm, leftHand })
+            {
+                var woundable = entMan.GetComponent<WoundableComponent>(part);
+                foreach (var trauma in woundable.PassiveTraumaChances.Keys.ToArray())
+                    woundable.PassiveTraumaChances[trauma] = FixedPoint2.New(-1);
+            }
 
             var damage = new DamageSpecifier { DamageDict = { ["Piercing"] = FixedPoint2.New(50) } };
             entMan.System<DamageableSystem>().ChangeDamage(patient, damage, targetPart: TargetBodyPart.LeftArm);
