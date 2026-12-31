@@ -281,6 +281,7 @@ namespace Content.Client.Lobby.UI
 
             #endregion Markings
 
+            InitializeHairGradient();
             RefreshFlavorText();
 
             InitializeTts();

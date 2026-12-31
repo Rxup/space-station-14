@@ -133,4 +133,38 @@ public sealed class MarkingsViewModelTests
 
         Assert.That(Model.SelectedMarkings(Head, HumanoidVisualLayers.HeadTop)![0].MarkingColors[0], Is.EqualTo(Color.AliceBlue));
     }
+
+    [MarkingTest]
+    public void HairGradientIsPreservedWhenSwitchingHairStyle()
+    {
+        Model.OrganData = Manager.GetMarkingData("Human");
+        Model.OrganProfileData = Manager.GetProfileData("Human", Sex.Male, Color.White, Color.White);
+        Model.Markings = new();
+
+        var changes = 0;
+        Model.MarkingsChanged += (_, _) => changes++;
+
+        Assert.That(Model.TrySelectMarking(Head, HumanoidVisualLayers.Hair, "HumanHairAfro"), Is.True);
+        var gradient = new HairGradientData
+        {
+            Enabled = true,
+            Roots = Color.Red,
+            Tips = Color.Blue,
+            Style = HairGradientStyle.Streaks,
+            Offset = 0.25f,
+        };
+
+        Assert.That(Model.SetHairGradient(gradient), Is.True);
+        Assert.That(Model.GetHairMarking()?.HairGradient, Is.EqualTo(gradient));
+
+        // Hair is a limit-1 layer, so switching styles replaces the marking but keeps its gradient.
+        Assert.That(Model.TrySelectMarking(Head, HumanoidVisualLayers.Hair, "HumanHairBaby"), Is.True);
+        var hair = Model.GetHairMarking();
+        Assert.That(hair, Is.Not.Null);
+        Assert.That(hair!.Value.HairGradient, Is.EqualTo(gradient));
+        Assert.That(changes, Is.GreaterThanOrEqualTo(3));
+
+        Assert.That(Model.SetHairGradient(null), Is.True);
+        Assert.That(Model.GetHairMarking()?.HairGradient, Is.Null);
+    }
 }

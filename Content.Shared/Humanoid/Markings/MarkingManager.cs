@@ -151,17 +151,24 @@ public sealed partial class MarkingManager
 
                 if (marking.Sprites.Count != markings[i].MarkingColors.Count)
                 {
+                    var oldMarking = markings[i];
                     // start-backmen: demon-tail-colors
                     if (marking.ID is "DemomTail1" or "DemomTailLong" or "DemomTailUp"
-                        && markings[i].MarkingColors.Count == 1)
+                        && oldMarking.MarkingColors.Count == 1)
                     {
                         markings[i] = new Marking(
                             marking.ID,
-                            new[] { skinColor ?? Color.White, markings[i].MarkingColors[0] });
+                            new[] { skinColor ?? Color.White, oldMarking.MarkingColors[0] })
+                        {
+                            HairGradient = oldMarking.HairGradient?.Clone(),
+                        };
                     }
                     else
                     {
-                        markings[i] = new Marking(marking.ID, marking.Sprites.Count);
+                        markings[i] = new Marking(marking.ID, marking.Sprites.Count)
+                        {
+                            HairGradient = oldMarking.HairGradient?.Clone(),
+                        };
                     }
                     // end-backmen: demon-tail-colors
                 }

@@ -1,0 +1,4 @@
+- type: shader
+  id: ArcaneHairGradient
+  kind: source
+  path: "/Textures/_Arcane/Shaders/hair_gradient.swsl"

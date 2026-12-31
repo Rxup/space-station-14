@@ -62,6 +62,7 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
             var markingWithColor = new Marking(marking.MarkingId, colors)
             {
                 Forced = marking.Forced,
+                HairGradient = marking.HairGradient?.Clone(),
             };
             if (appearances.GetValueOrDefault(prototype.BodyPart) is { MatchSkin: true } appearance && skinColor is { } color)
             {

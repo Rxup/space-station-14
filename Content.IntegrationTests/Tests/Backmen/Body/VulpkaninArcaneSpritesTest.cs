@@ -3,10 +3,12 @@ using System.Linq;
 using System.Text.Json;
 using Content.Client.Inventory;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Body;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
+using Robust.Client.Graphics;
 using Robust.Client.GameObjects;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -14,6 +16,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using Color = Robust.Shared.Maths.Color;
 
 namespace Content.IntegrationTests.Tests.Backmen.Body;
 
@@ -282,5 +285,97 @@ public sealed class VulpkaninArcaneSpritesTest : GameTest
                 }
             }
         });
+    }
+
+    [Test]
+    public async Task VulpkaninHairGradientAppliesShaderAndSyncs()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity netMob = default;
+        string layerId = default!;
+
+        await Server.WaitAssertion(() =>
+        {
+            var hairProto = Server.ProtoMan.EnumeratePrototypes<MarkingPrototype>()
+                .First(proto => proto.ID.StartsWith("Vulp") &&
+                                proto.BodyPart == HumanoidVisualLayers.Hair &&
+                                proto.Sprites.Count > 0);
+            var rsi = (SpriteSpecifier.Rsi) hairProto.Sprites[0];
+            layerId = $"{hairProto.ID}-{rsi.RsiState}";
+
+            var marking = new Marking(hairProto.ID, Enumerable.Repeat(Color.White, hairProto.Sprites.Count))
+            {
+                HairGradient = new HairGradientData
+                {
+                    Enabled = true,
+                    Roots = Color.Red,
+                    Tips = Color.Blue,
+                    Style = HairGradientStyle.Split,
+                    Offset = 0.75f,
+                },
+            };
+
+            var mob = Server.EntMan.SpawnEntity("MobVulpkanin", map.MapCoords);
+            netMob = Server.EntMan.GetNetEntity(mob);
+            ApplyHair(mob, marking);
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Client.WaitAssertion(() =>
+        {
+            var mob = Client.EntMan.GetEntity(netMob);
+            var sprite = Client.EntMan.GetComponent<SpriteComponent>(mob);
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+
+            Assert.That(spriteSystem.LayerMapTryGet((mob, sprite), layerId, out var index, false), Is.True,
+                "The Vulpkanin hair layer should exist.");
+            var layer = (SpriteComponent.Layer) sprite[index];
+            Assert.That(layer.Shader, Is.Not.Null, "An enabled hair gradient should attach a shader.");
+            Assert.That(layer.ShaderPrototype, Is.EqualTo(new ProtoId<ShaderPrototype>("ArcaneHairGradient")));
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var mob = Server.EntMan.GetEntity(netMob);
+            var hairProto = Server.ProtoMan.EnumeratePrototypes<MarkingPrototype>()
+                .First(proto => $"{proto.ID}-{((SpriteSpecifier.Rsi) proto.Sprites[0]).RsiState}" == layerId);
+            var marking = new Marking(hairProto.ID, Enumerable.Repeat(Color.White, hairProto.Sprites.Count))
+            {
+                HairGradient = new HairGradientData
+                {
+                    Enabled = false,
+                    Roots = Color.Red,
+                    Tips = Color.Blue,
+                    Style = HairGradientStyle.Split,
+                    Offset = 0.75f,
+                },
+            };
+            ApplyHair(mob, marking);
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Client.WaitAssertion(() =>
+        {
+            var mob = Client.EntMan.GetEntity(netMob);
+            var sprite = Client.EntMan.GetComponent<SpriteComponent>(mob);
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+
+            Assert.That(spriteSystem.LayerMapTryGet((mob, sprite), layerId, out var index, false), Is.True);
+            Assert.That(((SpriteComponent.Layer) sprite[index]).Shader, Is.Null,
+                "Disabling the hair gradient should remove the shader again.");
+        });
+
+        void ApplyHair(EntityUid mob, Marking marking)
+        {
+            Server.System<SharedVisualBodySystem>().ApplyMarkings(mob, new()
+            {
+                ["Head"] = new()
+                {
+                    [HumanoidVisualLayers.Hair] = new() { marking },
+                },
+            });
+        }
     }
 }
