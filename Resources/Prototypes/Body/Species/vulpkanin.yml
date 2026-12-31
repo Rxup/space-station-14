@@ -13,7 +13,7 @@
       limit: 3
       required: false
     enum.HumanoidVisualLayers.HeadTop:
-      limit: 1
+      limit: 3
       required: true
       default: [ VulpEar ]
     enum.HumanoidVisualLayers.Snout:
@@ -26,7 +26,7 @@
     enum.HumanoidVisualLayers.Tail:
       limit: 1
       required: true
-      default: [ VulpTailVulp ]
+      default: [ VulpTail ]
     enum.HumanoidVisualLayers.LArm:
       limit: 2
       required: false
@@ -34,10 +34,10 @@
       limit: 2
       required: false
     enum.HumanoidVisualLayers.LHand:
-      limit: 2
+      limit: 3
       required: false
     enum.HumanoidVisualLayers.RHand:
-      limit: 2
+      limit: 3
       required: false
     enum.HumanoidVisualLayers.LLeg:
       limit: 2
@@ -273,7 +273,7 @@
   # end-backmen: chest-organ
 
 - type: entity
-  parent: [ OrganBaseHead, OrganVulpkaninExternal ]
+  parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganVulpkaninExternal ]
   id: OrganVulpkaninHead
   components:
   - type: VisualOrganMarkings
