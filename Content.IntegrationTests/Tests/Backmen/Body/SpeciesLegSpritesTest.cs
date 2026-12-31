@@ -1,5 +1,6 @@
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -7,7 +8,7 @@ using Robust.Shared.Map;
 namespace Content.IntegrationTests.Tests.Backmen.Body;
 
 [TestFixture]
-public sealed class SpeciesDigitigradeLegTest : GameTest
+public sealed class SpeciesLegSpritesTest : GameTest
 {
     public override PoolSettings PoolSettings => new()
     {
@@ -17,8 +18,8 @@ public sealed class SpeciesDigitigradeLegTest : GameTest
 
     [TestCase("MobReptilian", "Corvax/Mobs/Species/Reptilian/parts.rsi")]
     [TestCase("MobVulpkanin", "Mobs/Species/Vulpkanin/parts.rsi")]
-    [TestCase("MobPlaf", "Corvax/Mobs/Species/Reptilian/parts.rsi")]
-    public async Task LegLayersUseDigitigradeSprites(string mobPrototype, string expectedRsi)
+    [TestCase("MobPlaf", "_ADT/Mobs/Shark/parts.rsi")]
+    public async Task LegLayersUseExpectedSprites(string mobPrototype, string expectedRsi)
     {
         var map = await Pair.CreateTestMap();
         NetEntity netMob = default;
@@ -30,6 +31,16 @@ public sealed class SpeciesDigitigradeLegTest : GameTest
         });
 
         await Pair.RunTicksSync(15);
+
+        if (mobPrototype == "MobPlaf")
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var mob = Server.EntMan.GetEntity(netMob);
+                Assert.That(Server.EntMan.GetComponent<InventoryComponent>(mob).SpeciesId, Is.EqualTo("reptilian"),
+                    "Shark should keep speciesId reptilian so helmets and hardsuits keep their existing reptilian visuals.");
+            });
+        }
 
         await Client.WaitAssertion(() =>
         {
