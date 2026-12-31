@@ -279,8 +279,12 @@ public sealed partial class MarkingsViewModel
 
         var colors = _previousColors.GetValueOrDefault(markingId) ??
                      MarkingColoring.GetMarkingLayerColors(markingProto, profileData.SkinColor, profileData.EyeColor, layerMarkings);
-        // Keep the gradient when switching to another hair style.
-        var previousHairGradient = layer == HumanoidVisualLayers.Hair && layerMarkings.Count > 0
+        // Keep the gradient when switching to another hair style that supports it.
+        var supportsHairGradient = layer == HumanoidVisualLayers.Hair &&
+                                   !markingProto.ForcedColoring &&
+                                   !(groupPrototype.Appearances.TryGetValue(layer, out var appearance) &&
+                                     appearance.MatchSkin);
+        var previousHairGradient = supportsHairGradient && layerMarkings.Count > 0
             ? layerMarkings[0].HairGradient
             : null;
         var newMarking = new Marking(markingId, colors)
