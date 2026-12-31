@@ -283,18 +283,42 @@
 - type: entity
   parent: [ OrganBaseLegLeft, OrganSharkExternal ]
   id: OrganSharkLegLeft
+  components:
+  - type: Sprite
+    sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
+  - type: VisualOrgan
+    data:
+      sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
 
 - type: entity
   parent: [ OrganBaseLegRight, OrganSharkExternal ]
   id: OrganSharkLegRight
+  components:
+  - type: Sprite
+    sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
+  - type: VisualOrgan
+    data:
+      sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
 
 - type: entity
   parent: [ OrganBaseFootLeft, OrganSharkExternal ]
   id: OrganSharkFootLeft
+  components:
+  - type: Sprite
+    sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
+  - type: VisualOrgan
+    data:
+      sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
 
 - type: entity
   parent: [ OrganBaseFootRight, OrganSharkExternal ]
   id: OrganSharkFootRight
+  components:
+  - type: Sprite
+    sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
+  - type: VisualOrgan
+    data:
+      sprite: Corvax/Mobs/Species/Reptilian/parts.rsi # Corvax-Digitigrade
 
 - type: entity
   parent: [ OrganSharkVisual, OrganBaseEyes, OrganHumanInternal ]
