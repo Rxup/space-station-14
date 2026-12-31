@@ -1,8 +1,12 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Content.Client.Inventory;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Inventory;
 using Robust.Client.GameObjects;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
@@ -99,6 +103,139 @@ public sealed class VulpkaninArcaneSpritesTest : GameTest
                 $"Vulpkanin {layerKey} should use one of {string.Join(", ", allowedStates)}.");
             Assert.That(layer.ActualRsi, Is.Not.Null, $"Vulpkanin {layerKey} has no RSI.");
             Assert.That(layer.ActualRsi!.Path.ToString(), Does.EndWith("Mobs/Species/Vulpkanin/parts.rsi"));
+        }
+    }
+
+    [Test]
+    public async Task VulpkaninUsesDigitigradeClothingDisplacements()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var prototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceVulpkanin");
+            var componentFactory = Server.ResolveDependency<IComponentFactory>();
+
+            Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
+            Assert.That(inventory!.SpeciesId, Is.EqualTo("vulpkanin"));
+
+            AssertDisplacement(inventory.Displacements, "jumpsuit", "Corvax/Mobs/Species/displacement.rsi", "jumpsuit");
+            AssertDisplacement(inventory.Displacements, "shoes", "Corvax/Mobs/Species/displacement.rsi", "shoes");
+            AssertDisplacement(inventory.Displacements, "outerClothing", "Corvax/Mobs/Species/displacement.rsi", "outerclothing");
+
+            AssertDisplacement(inventory.FemaleDisplacements, "jumpsuit", "Corvax/Mobs/Species/displacement.rsi", "jumpsuit-female");
+            AssertDisplacement(inventory.FemaleDisplacements, "shoes", "Corvax/Mobs/Species/displacement.rsi", "shoes");
+            AssertDisplacement(inventory.FemaleDisplacements, "outerClothing", "Corvax/Mobs/Species/displacement.rsi", "outerclothing");
+
+            // Female displacement maps replace the default dictionary for every slot,
+            // so the non-digitigrade Vulpkanin maps have to stay available for both sexes.
+            foreach (var (slot, state) in new (string, string)[]
+                     {
+                         ("back", "back"),
+                         ("gloves", "hand"),
+                         ("head", "head"),
+                         ("neck", "neck"),
+                         ("eyes", "eyes"),
+                         ("belt", "belt"),
+                     })
+            {
+                AssertDisplacement(inventory.FemaleDisplacements, slot, "Mobs/Species/Vulpkanin/displacement.rsi", state);
+            }
+
+            AssertDisplacement(inventory.FemaleDisplacements, "socks", "Backmen/Mobs/Species/displacement.rsi", "socks-vulpkanin");
+        });
+
+        static void AssertDisplacement(
+            Dictionary<string, DisplacementData> displacements,
+            string slot,
+            string expectedRsi,
+            string expectedState)
+        {
+            Assert.That(displacements.TryGetValue(slot, out var displacement), Is.True,
+                $"Vulpkanin should have a displacement map for the {slot} slot.");
+            Assert.That(displacement!.SizeMaps.TryGetValue(32, out var layer), Is.True,
+                $"Vulpkanin {slot} displacement should have a 32px map.");
+            Assert.That(layer!.RsiPath, Is.EqualTo(expectedRsi));
+            Assert.That(layer.State, Is.EqualTo(expectedState));
+        }
+    }
+
+    [Test]
+    public async Task VulpkaninClothingGetsDigitigradeDisplacement()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity netMale = default;
+        NetEntity netFemale = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var male = Server.EntMan.SpawnEntity("MobVulpkanin", map.MapCoords);
+            var female = Server.EntMan.SpawnEntity("MobVulpkanin", map.MapCoords);
+            Server.System<HumanoidProfileSystem>().SetSex(female, Sex.Female);
+            netMale = Server.EntMan.GetNetEntity(male);
+            netFemale = Server.EntMan.GetNetEntity(female);
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Server.WaitAssertion(() =>
+        {
+            var inventory = Server.System<InventorySystem>();
+            foreach (var netMob in new[] { netMale, netFemale })
+            {
+                var mob = Server.EntMan.GetEntity(netMob);
+                foreach (var (itemPrototype, slot) in new[]
+                         {
+                             ("ClothingUniformJumpsuitCaptain", "jumpsuit"),
+                             ("ClothingShoesBootsLaceup", "shoes"),
+                             ("ClothingOuterHardsuitBasic", "outerClothing"),
+                         })
+                {
+                    var item = Server.EntMan.SpawnEntity(itemPrototype, map.MapCoords);
+                    Assert.That(inventory.TryEquip(mob, item, slot), Is.True,
+                        $"Failed to equip {itemPrototype} on Vulpkanin.");
+                }
+            }
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Client.WaitAssertion(() =>
+        {
+            AssertDisplacements(netMale, female: false);
+            AssertDisplacements(netFemale, female: true);
+        });
+
+        void AssertDisplacements(NetEntity netMob, bool female)
+        {
+            var mob = Client.EntMan.GetEntity(netMob);
+            if (female)
+            {
+                Assert.That(Client.EntMan.GetComponent<HumanoidProfileComponent>(mob).Sex,
+                    Is.EqualTo(Sex.Female));
+            }
+
+            var slots = Client.EntMan.GetComponent<InventorySlotsComponent>(mob);
+            var sprite = Client.EntMan.GetComponent<SpriteComponent>(mob);
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+
+            foreach (var (slot, state) in new[]
+                     {
+                         ("jumpsuit", female ? "jumpsuit-female" : "jumpsuit"),
+                         ("shoes", "shoes"),
+                         ("outerClothing", "outerclothing"),
+                     })
+            {
+                var key = $"{slot}-0-displacement";
+                Assert.That(slots.VisualLayerKeys[slot], Does.Contain(key),
+                    $"Vulpkanin {slot} should receive the digitigrade displacement layer.");
+                Assert.That(spriteSystem.LayerMapTryGet((mob, sprite), key, out var index, false), Is.True,
+                    $"Vulpkanin {slot} displacement layer should be mapped on the sprite.");
+                var layer = sprite[index];
+                Assert.That(layer.RsiState.Name, Is.EqualTo(state),
+                    $"Vulpkanin {slot} should use displacement state {state}.");
+                Assert.That(layer.ActualRsi, Is.Not.Null);
+                Assert.That(layer.ActualRsi!.Path.ToString(),
+                    Does.EndWith("Corvax/Mobs/Species/displacement.rsi"));
+            }
         }
     }
 
