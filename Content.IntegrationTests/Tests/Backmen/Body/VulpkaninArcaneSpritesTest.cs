@@ -378,4 +378,61 @@ public sealed class VulpkaninArcaneSpritesTest : GameTest
             });
         }
     }
+
+    [Test]
+    public async Task VulpkaninDisplaceableHairKeepsGradientAndDisplacement()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity netMob = default;
+        string layerId = default!;
+
+        await Server.WaitAssertion(() =>
+        {
+            var hairProto = Server.ProtoMan.Index<MarkingPrototype>("HumanHairAfro");
+            Assert.That(hairProto.CanBeDisplaced, Is.True,
+                "HumanHairAfro should be displaced on Vulpkanin.");
+            var rsi = (SpriteSpecifier.Rsi) hairProto.Sprites[0];
+            layerId = $"{hairProto.ID}-{rsi.RsiState}";
+
+            var marking = new Marking(hairProto.ID, Enumerable.Repeat(Color.White, hairProto.Sprites.Count))
+            {
+                HairGradient = new HairGradientData
+                {
+                    Enabled = true,
+                    Roots = Color.Red,
+                    Tips = Color.Blue,
+                    Style = HairGradientStyle.Ombre,
+                    Offset = 0.5f,
+                },
+            };
+
+            var mob = Server.EntMan.SpawnEntity("MobVulpkanin", map.MapCoords);
+            netMob = Server.EntMan.GetNetEntity(mob);
+            Server.System<SharedVisualBodySystem>().ApplyMarkings(mob, new()
+            {
+                ["Head"] = new()
+                {
+                    [HumanoidVisualLayers.Hair] = new() { marking },
+                },
+            });
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Client.WaitAssertion(() =>
+        {
+            var mob = Client.EntMan.GetEntity(netMob);
+            var sprite = Client.EntMan.GetComponent<SpriteComponent>(mob);
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+
+            Assert.That(spriteSystem.LayerMapTryGet((mob, sprite), layerId, out var index, false), Is.True,
+                "The displaced hair layer should exist.");
+            var layer = (SpriteComponent.Layer) sprite[index];
+            Assert.That(layer.ShaderPrototype, Is.EqualTo(new ProtoId<ShaderPrototype>("ArcaneHairGradientDisplaced")),
+                "Displaceable hair with an enabled gradient should use the combined shader.");
+            Assert.That(layer.Shader, Is.Not.Null);
+            Assert.That(spriteSystem.LayerMapTryGet((mob, sprite), $"{layerId}-displacement", out _, false), Is.True,
+                "The hair displacement layer should remain alongside the gradient.");
+        });
+    }
 }

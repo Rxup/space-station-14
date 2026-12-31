@@ -2,3 +2,10 @@
   id: ArcaneHairGradient
   kind: source
   path: "/Textures/_Arcane/Shaders/hair_gradient.swsl"
+
+- type: shader
+  id: ArcaneHairGradientDisplaced
+  kind: source
+  path: "/Textures/_Arcane/Shaders/hair_gradient_displaced.swsl"
+  params:
+    displacementSize: 127

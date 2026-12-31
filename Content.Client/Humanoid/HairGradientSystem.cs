@@ -15,13 +15,20 @@ namespace Content.Client.Humanoid;
 public sealed partial class HairGradientSystem : EntitySystem
 {
     public static readonly ProtoId<ShaderPrototype> ShaderPrototype = "ArcaneHairGradient";
+    public static readonly ProtoId<ShaderPrototype> DisplacedShaderPrototype = "ArcaneHairGradientDisplaced";
 
     private static readonly Vector4 NoFrame = new(-1f);
 
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private SpriteSystem _sprite = default!;
 
-    private readonly Dictionary<EntityUid, Dictionary<string, ShaderInstance>> _shaders = new();
+    private readonly Dictionary<EntityUid, Dictionary<string, GradientShader>> _shaders = new();
+
+    private sealed class GradientShader(ProtoId<ShaderPrototype> prototype, ShaderInstance instance)
+    {
+        public ProtoId<ShaderPrototype> Prototype { get; } = prototype;
+        public ShaderInstance Instance { get; } = instance;
+    }
 
     public override void Initialize()
     {
@@ -37,7 +44,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         foreach (var layers in _shaders.Values)
         {
             foreach (var shader in layers.Values)
-                shader.Dispose();
+                shader.Instance.Dispose();
         }
 
         _shaders.Clear();
@@ -49,7 +56,7 @@ public sealed partial class HairGradientSystem : EntitySystem
             return;
 
         foreach (var shader in layers.Values)
-            shader.Dispose();
+            shader.Instance.Dispose();
     }
 
     /// <summary>
@@ -59,23 +66,30 @@ public sealed partial class HairGradientSystem : EntitySystem
         Entity<SpriteComponent?> sprite,
         string layerId,
         SpriteSpecifier.Rsi rsi,
-        HairGradientData gradient)
+        HairGradientData gradient,
+        bool displaced = false)
     {
         if (!Resolve(sprite, ref sprite.Comp))
             return;
 
+        var shaderPrototype = displaced ? DisplacedShaderPrototype : ShaderPrototype;
+
         if (!_shaders.TryGetValue(sprite.Owner, out var layers))
         {
-            layers = new Dictionary<string, ShaderInstance>();
+            layers = new Dictionary<string, GradientShader>();
             _shaders[sprite.Owner] = layers;
         }
 
-        if (!layers.TryGetValue(layerId, out var shader))
+        if (!layers.TryGetValue(layerId, out var entry) || entry.Prototype != shaderPrototype)
         {
-            shader = _prototype.Index(ShaderPrototype).InstanceUnique();
-            layers[layerId] = shader;
+            if (entry != null)
+                entry.Instance.Dispose();
+
+            entry = new GradientShader(shaderPrototype, _prototype.Index(shaderPrototype).InstanceUnique());
+            layers[layerId] = entry;
         }
 
+        var shader = entry.Instance;
         shader.SetParameter("rootsLab", ToOklab(gradient.Roots));
         shader.SetParameter("tipsLab", ToOklab(gradient.Tips));
         shader.SetParameter("gradientStyle", (int) gradient.Style);
@@ -88,7 +102,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         shader.SetParameter("frameEast", GetFrameUv(state, RsiDirection.East));
         shader.SetParameter("frameWest", GetFrameUv(state, RsiDirection.West));
 
-        sprite.Comp.LayerSetShader(layerId, shader, ShaderPrototype.Id);
+        sprite.Comp.LayerSetShader(layerId, shader, shaderPrototype.Id);
     }
 
     /// <summary>
@@ -99,7 +113,7 @@ public sealed partial class HairGradientSystem : EntitySystem
         if (!_shaders.TryGetValue(uid, out var layers) || !layers.Remove(layerId, out var shader))
             return;
 
-        DetachAndDispose(uid, layerId, shader);
+        DetachAndDispose(uid, layerId, shader.Instance);
 
         if (layers.Count == 0)
             _shaders.Remove(uid);

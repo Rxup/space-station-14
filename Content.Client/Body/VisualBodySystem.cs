@@ -235,20 +235,22 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     : Color.White;
                 _sprite.LayerSetColor(target, layerId, layerColor);
 
+                // Displacement replaces the layer shader, so add it first and let the gradient pick
+                // a combined shader afterwards when both effects are active.
+                var displaced = displacement != null && proto.CanBeDisplaced &&
+                                _displacement.TryAddDisplacement(displacement, (target, target.Comp), index + i + 1, layerId, out _);
+
                 if (proto.BodyPart == HumanoidVisualLayers.Hair &&
                     marking.HairGradient is { Enabled: true } hairGradient)
                 {
                     // The shader supplies the hair color, so keep the layer tint neutral but preserve its alpha.
                     _sprite.LayerSetColor(target, layerId, Color.White.WithAlpha(layerColor.A));
-                    _hairGradient.ApplyGradient(target, layerId, rsi, hairGradient);
+                    _hairGradient.ApplyGradient(target, layerId, rsi, hairGradient, displaced);
                 }
                 else
                 {
                     _hairGradient.RemoveGradient(target.Owner, layerId);
                 }
-
-                if (displacement != null && proto.CanBeDisplaced)
-                    _displacement.TryAddDisplacement(displacement, (target, target.Comp), index + i + 1, layerId, out _);
             }
 
             applied.Add(marking);
