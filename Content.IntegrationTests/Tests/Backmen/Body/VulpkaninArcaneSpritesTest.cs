@@ -1,11 +1,15 @@
 using System.Linq;
+using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Robust.Client.GameObjects;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace Content.IntegrationTests.Tests.Backmen.Body;
 
@@ -96,5 +100,50 @@ public sealed class VulpkaninArcaneSpritesTest : GameTest
             Assert.That(layer.ActualRsi, Is.Not.Null, $"Vulpkanin {layerKey} has no RSI.");
             Assert.That(layer.ActualRsi!.Path.ToString(), Does.EndWith("Mobs/Species/Vulpkanin/parts.rsi"));
         }
+    }
+
+    [Test]
+    public async Task ArcaneTailSpritesDoNotDrawFromTheFront()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var resources = Server.ResolveDependency<IResourceManager>();
+            var root = new ResPath("/Textures/_Arcane/Mobs/Customization/Vulpkanin/tail_markings.rsi");
+            using var metaStream = resources.ContentFileRead(root / "meta.json");
+            using var meta = JsonDocument.Parse(metaStream);
+            var size = meta.RootElement.GetProperty("size");
+            var frameWidth = size.GetProperty("x").GetInt32();
+            var frameHeight = size.GetProperty("y").GetInt32();
+
+            foreach (var state in meta.RootElement.GetProperty("states").EnumerateArray())
+            {
+                var name = state.GetProperty("name").GetString()!;
+                var directions = state.TryGetProperty("directions", out var dirElement) ? dirElement.GetInt32() : 1;
+                if (directions != 4)
+                    continue;
+
+                var frames = 1;
+                if (state.TryGetProperty("delays", out var delays))
+                    frames = delays.EnumerateArray().First().GetArrayLength();
+
+                using var png = resources.ContentFileRead(root / (name + ".png"));
+                using var image = Image.Load<Rgba32>(png);
+                var columns = image.Width / frameWidth;
+
+                for (var frame = 0; frame < frames; frame++)
+                {
+                    var cellX = (frame % columns) * frameWidth;
+                    var cellY = (frame / columns) * frameHeight;
+                    for (var y = 0; y < frameHeight; y++)
+                    {
+                        for (var x = 0; x < frameWidth; x++)
+                        {
+                            Assert.That(image[cellX + x, cellY + y].A, Is.EqualTo(0),
+                                $"{name} frame {frame} draws pixels in the south-facing view.");
+                        }
+                    }
+                }
+            }
+        });
     }
 }
