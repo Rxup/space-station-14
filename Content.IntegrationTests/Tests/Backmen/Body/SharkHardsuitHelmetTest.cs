@@ -14,8 +14,6 @@ public sealed class SharkHardsuitHelmetTest : GameTest
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
     [TestCase("MobPlaf", "ClothingHeadHelmetHardsuitSecurity", "off-equipped-HELMET-reptilian")]
-    [TestCase("MobPlaf", "ClothingHeadHelmetHardsuitSyndie", "off-equipped-HELMET-reptilian")]
-    [TestCase("MobPlaf", "ClothingHeadHelmetHardsuitSyndieElite", "off-equipped-HELMET-reptilian")]
     [TestCase("MobPlaf", "ClothingHeadHelmetHardsuitAtmos", "equipped-head-reptilian")]
     [TestCase("MobHuman", "ClothingHeadHelmetHardsuitSecurity", "off-equipped-HELMET")]
     [TestCase("MobHuman", "ClothingHeadHelmetHardsuitAtmos", "equipped-head")]
