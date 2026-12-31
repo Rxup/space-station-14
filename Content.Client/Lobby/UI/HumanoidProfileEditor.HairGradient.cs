@@ -65,9 +65,9 @@ public sealed partial class HumanoidProfileEditor
 
             HairGradientColorContainer.Visible = args.Pressed;
 
-            // Identical colors mean the gradient was never configured; seed it from the current hair color.
+            // Seed only when the marking has no saved gradient yet so re-enabling keeps prior colors.
             if (args.Pressed && _markingsModel.GetHairMarking() is { } hairMarking &&
-                HairGradientRootsSelector.Color == HairGradientTipsSelector.Color)
+                hairMarking.HairGradient == null)
             {
                 var hairColor = hairMarking.MarkingColors.Count > 0
                     ? hairMarking.MarkingColors[0]
@@ -96,6 +96,9 @@ public sealed partial class HumanoidProfileEditor
             return;
 
         if (_markingsModel.GetHairMarking() == null)
+            return;
+
+        if (!_markingsModel.IsHairGradientCustomizable())
             return;
 
         var style = (HairGradientStyle) HairGradientStyleButton.SelectedId;
@@ -174,7 +177,8 @@ public sealed partial class HumanoidProfileEditor
             _hairGradientHarmony = null;
             HairGradientColorContainer.Visible = false;
 
-            if (Profile == null || _markingsModel.GetHairMarking() is not { } hairMarking)
+            if (Profile == null || _markingsModel.GetHairMarking() is not { } hairMarking ||
+                !_markingsModel.IsHairGradientCustomizable())
             {
                 HairGradientContainer.Visible = false;
                 HairGradientEnabled.Pressed = false;

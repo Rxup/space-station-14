@@ -344,6 +344,23 @@ public sealed partial class MarkingsViewModel
     }
 
     /// <summary>
+    /// Returns whether the currently selected hair marking can carry a custom gradient.
+    /// Forced coloring and skin-matched layers overwrite the regular marking colors.
+    /// </summary>
+    public bool IsHairGradientCustomizable()
+    {
+        foreach (var (organ, markingSet) in _markings)
+        {
+            if (!markingSet.TryGetValue(HumanoidVisualLayers.Hair, out var markings) || markings.Count == 0)
+                continue;
+
+            return IsMarkingColorCustomizable(organ, HumanoidVisualLayers.Hair, markings[0].MarkingId);
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Updates the gradient settings of all selected hair markings.
     /// </summary>
     public bool SetHairGradient(HairGradientData? gradient)
