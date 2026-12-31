@@ -1,0 +1,12 @@
+marking-CatEarsStubby = Stubby Ears
+marking-CatEarsStubby-ears_stubby_outer = Outer ear
+marking-CatEarsStubby-ears_stubby_inner = Inner ear
+marking-CatEarsCurled = Curled Ears
+marking-CatEarsCurled-ears_curled_outer = Outer ear
+marking-CatEarsCurled-ears_curled_inner = Inner ear
+marking-CatEarsTorn = Torn Ears
+marking-CatEarsTorn-ears_torn_outer = Outer ear
+marking-CatEarsTorn-ears_torn_inner = Inner ear
+marking-CatTailStripes = Cat Tail (Striped)
+marking-CatTailStripes-tail_cat_wag_stripes_prime = Primary stripes
+marking-CatTailStripes-tail_cat_wag_stripes_second = Secondary stripes

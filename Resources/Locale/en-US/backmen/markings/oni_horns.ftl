@@ -1,0 +1,14 @@
+marking-OniHornSingleCurved = Single Horn (Curved)
+marking-OniHornSingleCurved-single_curved = Base
+marking-OniHornSingleLeftCurved = Single Horn (Left, Curved)
+marking-OniHornSingleLeftCurved-single_left_curved = Base
+marking-OniHornSingleRightCurved = Single Horn (Right, Curved)
+marking-OniHornSingleRightCurved-single_right_curved = Base
+marking-OniHornDoubleCurvedOutwards = Double Horns (Curved Outwards)
+marking-OniHornDoubleCurvedOutwards-double_curved_outwards = Base
+marking-OniHornDoubleCurved = Double Horns (Curved)
+marking-OniHornDoubleCurved-double_curved = Base
+marking-OniHornDoubleLeftBrokeCurved = Double Horns (Left Broken, Curved)
+marking-OniHornDoubleLeftBrokeCurved-double_left_broke_curved = Base
+marking-OniHornDoubleRightBrokeCurved = Double Horns (Right Broken, Curved)
+marking-OniHornDoubleRightBrokeCurved-double_right_broke_curved = Base

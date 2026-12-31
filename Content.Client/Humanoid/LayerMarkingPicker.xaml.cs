@@ -75,12 +75,19 @@ public sealed partial class LayerMarkingPicker : BoxContainer
 
     private void UpdateMarkings()
     {
-        foreach (var marking in _allMarkings.Values.OrderBy(marking => Loc.GetString($"marking-{marking.ID}")))
+        foreach (var marking in _allMarkings.Values.OrderBy(GetMarkingName))
         {
             var item = new LayerMarkingItem(_markingsModel, _organ, _layer, marking, CanSelectMarking(marking));
             Items.AddChild(item);
         }
         _searchable = Items.GetSearchableControls();
+    }
+
+    private static string GetMarkingName(MarkingPrototype marking)
+    {
+        return Loc.TryGetString($"marking-{marking.ID}", out var name)
+            ? name
+            : marking.ID;
     }
 
     // start-backmen: sponsor-markings

@@ -89,7 +89,29 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
     private void UpdateData()
     {
         MarkingTexture.Textures = _markingPrototype.Sprites.Select(layer => _sprite.Frame0(layer)).ToList();
-        SelectButton.Text = Loc.GetString($"marking-{_markingPrototype.ID}");
+        SelectButton.Text = GetMarkingName();
+    }
+
+    private string GetMarkingName()
+    {
+        return Loc.TryGetString($"marking-{_markingPrototype.ID}", out var name)
+            ? name
+            : _markingPrototype.ID;
+    }
+
+    private string GetLayerName(SpriteSpecifier sprite)
+    {
+        var key = sprite switch
+        {
+            SpriteSpecifier.Rsi rsi => $"marking-{_markingPrototype.ID}-{rsi.RsiState}",
+            SpriteSpecifier.Texture texture => $"marking-{_markingPrototype.ID}-{texture.TexturePath.Filename}",
+            _ => throw new InvalidOperationException("SpriteSpecifier not of known type"),
+        };
+
+        // Many markings only expose a single color layer and never need a dedicated state label.
+        return Loc.TryGetString(key, out var label)
+            ? label
+            : Loc.GetString("markings-color-layer-default");
     }
 
     private void UpdateSelection()
@@ -163,12 +185,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
             var selector = new ColorSelectorSliders();
             selector.SelectorType = ColorSelectorSliders.ColorSelectorType.Hsv;
 
-            var label = _markingPrototype.Sprites[i] switch
-            {
-                SpriteSpecifier.Rsi rsi => Loc.GetString($"marking-{_markingPrototype.ID}-{rsi.RsiState}"),
-                SpriteSpecifier.Texture texture => Loc.GetString($"marking-{_markingPrototype.ID}-{texture.TexturePath.Filename}"),
-                _ => throw new InvalidOperationException("SpriteSpecifier not of known type"),
-            };
+            var label = GetLayerName(_markingPrototype.Sprites[i]);
 
             container.AddChild(new Label { Text = label });
             container.AddChild(selector);
@@ -187,7 +204,7 @@ public sealed partial class LayerMarkingItem : BoxContainer, ISearchableControl
 
     public bool CheckMatchesSearch(string query)
     {
-        return Loc.GetString($"marking-{_markingPrototype.ID}").Contains(query, StringComparison.OrdinalIgnoreCase);
+        return GetMarkingName().Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     public void SetHiddenState(bool state, string query)

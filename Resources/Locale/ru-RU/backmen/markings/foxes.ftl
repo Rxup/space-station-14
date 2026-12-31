@@ -49,3 +49,22 @@ marking-FoxesPointsSharpLegs = Лисьи ноги (Затемнение)
 marking-FoxesPointsFeet = Лисьи ноги
 marking-FoxesPointsHands = Лисьи лапы
 
+
+marking-FoxesEarFade-vulp = Основной
+marking-FoxesEarFade-vulp-fade = Градиент
+marking-FoxesEarSharp-vulp = Основной
+marking-FoxesEarSharp-vulp-sharp = Острые
+marking-FoxesEarJackal-jackal = Основной
+marking-FoxesEarJackal-jackal-inner = Внутри
+marking-FoxesEarJackalAlt-jackal_alt = Основной
+marking-FoxesEarJackalAlt-jackal_alt-inner = Внутри
+marking-FoxesEarTerrier-terrier = Основной
+marking-FoxesEarTerrier-terrier-inner = Внутри
+marking-FoxesEarWolf-wolf = Основной
+marking-FoxesEarWolf-wolf-inner = Внутри
+marking-FoxesEarFennec-fennec = Основной
+marking-FoxesEarFennec-fennec-inner = Внутри
+marking-FoxesEarOtie-otie = Основной
+marking-FoxesEarOtie-otie-inner = Внутри
+marking-FoxesEarTajaran-msai = Основной
+marking-FoxesEarTajaran-msai-inner = Внутри

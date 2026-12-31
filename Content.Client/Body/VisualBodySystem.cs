@@ -22,6 +22,7 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
     [Dependency] private MarkingManager _marking = default!;
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private HideableHumanoidLayersSystem _hideable = default!; // backmen: hideable-markings
+    [Dependency] private HairGradientSystem _hairGradient = default!;
 
     public override void Initialize()
     {
@@ -229,13 +230,27 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                     _sprite.LayerSetSprite(target, layerId, rsi);
                 }
 
-                if (marking.MarkingColors is not null && i < marking.MarkingColors.Count)
-                    _sprite.LayerSetColor(target, layerId, marking.MarkingColors[i]);
-                else
-                    _sprite.LayerSetColor(target, layerId, Color.White);
+                var layerColor = marking.MarkingColors is not null && i < marking.MarkingColors.Count
+                    ? marking.MarkingColors[i]
+                    : Color.White;
+                _sprite.LayerSetColor(target, layerId, layerColor);
 
-                if (displacement != null && proto.CanBeDisplaced)
-                    _displacement.TryAddDisplacement(displacement, (target, target.Comp), index + i + 1, layerId, out _);
+                // Displacement replaces the layer shader, so add it first and let the gradient pick
+                // a combined shader afterwards when both effects are active.
+                var displaced = displacement != null && proto.CanBeDisplaced &&
+                                _displacement.TryAddDisplacement(displacement, (target, target.Comp), index + i + 1, layerId, out _);
+
+                if (proto.BodyPart == HumanoidVisualLayers.Hair &&
+                    marking.HairGradient is { Enabled: true } hairGradient)
+                {
+                    // The shader supplies the hair color, so keep the layer tint neutral but preserve its alpha.
+                    _sprite.LayerSetColor(target, layerId, Color.White.WithAlpha(layerColor.A));
+                    _hairGradient.ApplyGradient(target, layerId, rsi, hairGradient, displaced);
+                }
+                else
+                {
+                    _hairGradient.RemoveGradient(target.Owner, layerId);
+                }
             }
 
             applied.Add(marking);
@@ -270,6 +285,8 @@ public sealed partial class VisualBodySystem : SharedVisualBodySystem
                 // (https://github.com/space-wizards/space-station-14/issues/40135).
                 if (proto.CanBeDisplaced)
                     _displacement.EnsureDisplacementIsNotOnSprite((target, target.Comp), layerId);
+
+                _hairGradient.RemoveGradient(target.Owner, layerId);
 
                 if (!_sprite.LayerMapTryGet(target, layerId, out var index, false))
                     continue;

@@ -16,3 +16,10 @@ marking-DemonChestQueenLines = королевские линии, грудь
 marking-DemonChestTreeLines = древесные линии, грудь
 marking-DemonChestTrinitySpots = метки суккуба, грудь
 marking-DemonGoatee = Козья бородка
+
+marking-DemomTail1-tail = Хвост
+marking-DemomTail1-demon_tail = Узор
+marking-DemomTailLong-tail = Хвост
+marking-DemomTailLong-long = Удлинение
+marking-DemomTailUp-tail = Хвост
+marking-DemomTailUp-up = Подъём

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "by Litogin",
+  "copyright": "by Litogin, outerclothing made by evgen99",
   "size": {
     "x": 32,
     "y": 32
@@ -19,8 +19,12 @@
         "directions": 4
       },
     {
-      "name": "shoes",
-      "directions" : 4
+        "name": "shoes",
+        "directions" : 4
+    },
+    {
+        "name": "outerclothing",
+        "directions": 4
     }
   ]
 }

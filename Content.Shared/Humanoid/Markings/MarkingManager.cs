@@ -151,23 +151,82 @@ public sealed partial class MarkingManager
 
                 if (marking.Sprites.Count != markings[i].MarkingColors.Count)
                 {
+                    var oldMarking = markings[i];
                     // start-backmen: demon-tail-colors
                     if (marking.ID is "DemomTail1" or "DemomTailLong" or "DemomTailUp"
-                        && markings[i].MarkingColors.Count == 1)
+                        && oldMarking.MarkingColors.Count == 1)
                     {
                         markings[i] = new Marking(
                             marking.ID,
-                            new[] { skinColor ?? Color.White, markings[i].MarkingColors[0] });
+                            new[] { skinColor ?? Color.White, oldMarking.MarkingColors[0] })
+                        {
+                            HairGradient = oldMarking.HairGradient?.Clone(),
+                        };
+                    }
+                    else if (TryMigrateVulpkaninColors(marking, oldMarking, out var migrated))
+                    {
+                        markings[i] = migrated;
                     }
                     else
                     {
-                        markings[i] = new Marking(marking.ID, marking.Sprites.Count);
+                        markings[i] = new Marking(marking.ID, marking.Sprites.Count)
+                        {
+                            HairGradient = oldMarking.HairGradient?.Clone(),
+                        };
                     }
                     // end-backmen: demon-tail-colors
                 }
             }
         }
     }
+
+    // start-backmen: vulpkanin-arcane-colors
+    /// <summary>
+    /// Maps each new Vulpkanin marking layer to the old saved color it should inherit.
+    /// Indexes refer to the old layer order; new layers without a dedicated source
+    /// copy the base color so existing profiles keep a coherent palette.
+    /// </summary>
+    private static readonly Dictionary<string, int[]> VulpkaninColorMigration = new()
+    {
+        ["VulpEarCoyote"] = [0],
+        ["VulpEarFade"] = [0, 1],
+        ["VulpEarFox"] = [0, 0, 1],
+        ["VulpEarSharp"] = [0, 1],
+        ["VulpEarShock"] = [0],
+        ["VulpSnout"] = [0, 0],
+        ["VulpSnoutMask"] = [0, 0],
+        ["VulpSnoutNose"] = [0],
+        ["VulpSnoutVulpine"] = [0, 0],
+        ["VulpTailFennec"] = [0],
+        ["VulpTailFluffy"] = [0],
+        ["VulpTailHusky"] = [1, 2],
+    };
+
+    private static bool TryMigrateVulpkaninColors(
+        MarkingPrototype prototype,
+        Marking oldMarking,
+        out Marking migrated)
+    {
+        migrated = default;
+        if (!VulpkaninColorMigration.TryGetValue(prototype.ID, out var sourceIndexes))
+            return false;
+
+        var colors = new Color[prototype.Sprites.Count];
+        for (var i = 0; i < colors.Length; i++)
+        {
+            var source = i < sourceIndexes.Length ? sourceIndexes[i] : -1;
+            colors[i] = source >= 0 && source < oldMarking.MarkingColors.Count
+                ? oldMarking.MarkingColors[source]
+                : Color.White;
+        }
+
+        migrated = new Marking(prototype.ID, colors)
+        {
+            HairGradient = oldMarking.HairGradient?.Clone(),
+        };
+        return true;
+    }
+    // end-backmen: vulpkanin-arcane-colors
 
     /// <summary>
     /// Ensures that the <see cref="markingSets"/> are valid per the constraints on <see cref="group"/> and <see cref="sex"/>

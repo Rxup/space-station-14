@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Body;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -109,6 +110,114 @@ public sealed class SpeciesMarkingsTest : GameTest
             Assert.That(markings[HumanoidVisualLayers.Tail][0].MarkingColors.ToArray(),
                 Is.EqualTo(new[] { Color.Blue, Color.Red }),
                 "Old single-color demon tails should keep their saved color as the overlay and use the skin color for the new base layer.");
+        });
+    }
+
+    [Test]
+    public async Task LegacyVulpkaninColorsAreMigrated()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var markingManager = Server.ResolveDependency<MarkingManager>();
+            var red = Color.Red;
+            var green = Color.Green;
+            var blue = Color.Blue;
+            var yellow = Color.Yellow;
+
+            var cases = new (string Id, Color[] Old, Color[] Expected)[]
+            {
+                ("VulpEarCoyote", [red, green], [red]),
+                ("VulpEarFade", [red, green, blue], [red, green]),
+                ("VulpEarFox", [red, green], [red, red, green]),
+                ("VulpEarSharp", [red, green, blue], [red, green]),
+                ("VulpEarShock", [red, green], [red]),
+                ("VulpSnout", [red], [red, red]),
+                ("VulpSnoutMask", [red], [red, red]),
+                ("VulpSnoutVulpine", [red], [red, red]),
+                ("VulpTailFennec", [red, green], [red]),
+                ("VulpTailFluffy", [red, green], [red]),
+                ("VulpTailHusky", [red, green, blue], [green, blue]),
+            };
+
+            foreach (var (id, old, expected) in cases)
+            {
+                var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>
+                {
+                    [HumanoidVisualLayers.HeadTop] = [new Marking(id, old)],
+                };
+
+                markingManager.EnsureValidColors(markings, Color.Yellow);
+
+                Assert.That(markings[HumanoidVisualLayers.HeadTop][0].MarkingColors.ToArray(),
+                    Is.EqualTo(expected),
+                    $"{id} should keep its saved colors when its layer count changes.");
+            }
+
+            foreach (var id in new[] { "VulpSnoutNose", "VulpPointsFeet" })
+            {
+                var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>
+                {
+                    [HumanoidVisualLayers.Snout] = [new Marking(id, new[] { red })],
+                };
+
+                markingManager.EnsureValidColors(markings, Color.Yellow);
+
+                Assert.That(markings[HumanoidVisualLayers.Snout][0].MarkingColors.ToArray(),
+                    Is.EqualTo(new[] { red }),
+                    $"{id} should not be changed when its color count still matches its layers.");
+            }
+        });
+    }
+
+    [Test]
+    public async Task SkinMatchedHairDropsGradient()
+    {
+        var map = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var visualBody = Server.System<SharedVisualBodySystem>();
+            var mob = Server.EntMan.SpawnEntity("MobSlimePerson", map.MapCoords);
+
+            var hair = new Marking("HumanHairAfro", new[] { Color.White })
+            {
+                HairGradient = new HairGradientData
+                {
+                    Enabled = true,
+                    Roots = Color.Red,
+                    Tips = Color.Blue,
+                },
+            };
+
+            visualBody.ApplyMarkings(mob, new()
+            {
+                ["Head"] = new()
+                {
+                    [HumanoidVisualLayers.Hair] = new() { hair },
+                },
+            });
+
+            Assert.That(visualBody.TryGatherMarkingsData(mob, null, out _, out _, out var applied), Is.True);
+
+            var found = false;
+            foreach (var organMarkings in applied!.Values)
+            {
+                if (!organMarkings.TryGetValue(HumanoidVisualLayers.Hair, out var markings))
+                    continue;
+
+                foreach (var appliedMarking in markings)
+                {
+                    if (appliedMarking.MarkingId != "HumanHairAfro")
+                        continue;
+
+                    found = true;
+                    Assert.That(appliedMarking.HairGradient, Is.Null,
+                        "Skin-matched hair should ignore the gradient and keep the forced skin color.");
+                }
+            }
+
+            Assert.That(found, Is.True, "The hair marking should have been applied to the slime person.");
+            Server.EntMan.DeleteEntity(mob);
         });
     }
 

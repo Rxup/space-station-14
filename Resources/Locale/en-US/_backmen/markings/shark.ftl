@@ -11,3 +11,8 @@ marking-LizardHornsRam1 = рожки (Бараньи)
 marking-LizardHornsSimple1 = рожки
 marking-LizardHornsDouble1 = рожки (Двойные)
 marking-LizardHornsShort1 = рожки (Короткие)
+
+marking-SharkTailDefault = Shark Tail (Base)
+marking-SharkTailDefault-tail_m = Base
+marking-LizardFrillsHood1-frills_hood_primary = Outer Hood
+marking-LizardFrillsHood1-frills_hood_secondary = Inner Hood

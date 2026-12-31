@@ -11,3 +11,8 @@ marking-LizardHornsRam1 = рожки (Бараньи)
 marking-LizardHornsSimple1 = рожки
 marking-LizardHornsDouble1 = рожки (Двойные)
 marking-LizardHornsShort1 = рожки (Короткие)
+
+marking-SharkTailDefault = Акулий хвост (Базовый)
+marking-SharkTailDefault-tail_m = Основной
+marking-LizardFrillsHood1-frills_hood_primary = Внешний капюшон
+marking-LizardFrillsHood1-frills_hood_secondary = Внутренний капюшон

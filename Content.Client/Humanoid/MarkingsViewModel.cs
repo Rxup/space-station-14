@@ -279,7 +279,19 @@ public sealed partial class MarkingsViewModel
 
         var colors = _previousColors.GetValueOrDefault(markingId) ??
                      MarkingColoring.GetMarkingLayerColors(markingProto, profileData.SkinColor, profileData.EyeColor, layerMarkings);
-        var newMarking = new Marking(markingId, colors) { Forced = AnyEnforcementsLifted };
+        // Keep the gradient when switching to another hair style that supports it.
+        var supportsHairGradient = layer == HumanoidVisualLayers.Hair &&
+                                   !markingProto.ForcedColoring &&
+                                   !(groupPrototype.Appearances.TryGetValue(layer, out var appearance) &&
+                                     appearance.MatchSkin);
+        var previousHairGradient = supportsHairGradient && layerMarkings.Count > 0
+            ? layerMarkings[0].HairGradient
+            : null;
+        var newMarking = new Marking(markingId, colors)
+        {
+            Forced = AnyEnforcementsLifted,
+            HairGradient = previousHairGradient?.Clone(),
+        };
 
         var limits = groupPrototype.Limits.GetValueOrDefault(layer);
         if (limits is null || !EnforceLimits)
@@ -319,6 +331,58 @@ public sealed partial class MarkingsViewModel
         return !_markings.TryGetValue(organ, out var organMarkings)
             ? null
             : organMarkings.GetValueOrDefault(layer);
+    }
+
+    /// <summary>
+    /// Returns the currently selected hair marking, if any.
+    /// </summary>
+    public Marking? GetHairMarking()
+    {
+        foreach (var markingSet in _markings.Values)
+        {
+            if (markingSet.TryGetValue(HumanoidVisualLayers.Hair, out var markings) && markings.Count > 0)
+                return markings[0];
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Returns whether the currently selected hair marking can carry a custom gradient.
+    /// Forced coloring and skin-matched layers overwrite the regular marking colors.
+    /// </summary>
+    public bool IsHairGradientCustomizable()
+    {
+        foreach (var (organ, markingSet) in _markings)
+        {
+            if (!markingSet.TryGetValue(HumanoidVisualLayers.Hair, out var markings) || markings.Count == 0)
+                continue;
+
+            return IsMarkingColorCustomizable(organ, HumanoidVisualLayers.Hair, markings[0].MarkingId);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Updates the gradient settings of all selected hair markings.
+    /// </summary>
+    public bool SetHairGradient(HairGradientData? gradient)
+    {
+        var changed = false;
+        foreach (var (organ, markingSet) in _markings)
+        {
+            if (!markingSet.TryGetValue(HumanoidVisualLayers.Hair, out var markings) || markings.Count == 0)
+                continue;
+
+            for (var i = 0; i < markings.Count; i++)
+                markings[i] = markings[i].WithHairGradient(gradient);
+
+            MarkingsChanged?.Invoke(organ, HumanoidVisualLayers.Hair);
+            changed = true;
+        }
+
+        return changed;
     }
 
     /// <summary>

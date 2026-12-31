@@ -30,6 +30,12 @@ public partial record struct Marking
     /// </summary>
     public bool Forced;
 
+    /// <summary>
+    /// Optional gradient settings for hair markings. Null keeps the plain marking color.
+    /// </summary>
+    [DataField("hairGradient")]
+    public HairGradientData? HairGradient;
+
     public Marking()
     {
         _markingColors = new();
@@ -50,13 +56,25 @@ public partial record struct Marking
     {
         return MarkingId.Equals(other.MarkingId)
             && MarkingColors.SequenceEqual(other.MarkingColors)
-            && Forced.Equals(other.Forced);
+            && Forced.Equals(other.Forced)
+            && Equals(HairGradient, other.HairGradient);
     }
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(MarkingId, MarkingColors, Forced);
+        var hash = new HashCode();
+        hash.Add(MarkingId);
+        foreach (var color in MarkingColors)
+        {
+            hash.Add(color);
+        }
+        hash.Add(Forced);
+        hash.Add(HairGradient);
+        return hash.ToHashCode();
     }
+
+    public Marking WithHairGradient(HairGradientData? gradient) =>
+        this with { HairGradient = gradient?.Clone() };
 
     public Marking WithColor(Color color) =>
         this with { _markingColors = Enumerable.Repeat(color, MarkingColors.Count).ToList() };
