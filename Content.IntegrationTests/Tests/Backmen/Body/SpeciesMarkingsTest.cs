@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.Body;
 using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
@@ -165,6 +166,58 @@ public sealed class SpeciesMarkingsTest : GameTest
                     Is.EqualTo(new[] { red }),
                     $"{id} should not be changed when its color count still matches its layers.");
             }
+        });
+    }
+
+    [Test]
+    public async Task SkinMatchedHairDropsGradient()
+    {
+        var map = await Pair.CreateTestMap();
+
+        await Server.WaitAssertion(() =>
+        {
+            var visualBody = Server.System<SharedVisualBodySystem>();
+            var mob = Server.EntMan.SpawnEntity("MobSlimePerson", map.MapCoords);
+
+            var hair = new Marking("HumanHairAfro", new[] { Color.White })
+            {
+                HairGradient = new HairGradientData
+                {
+                    Enabled = true,
+                    Roots = Color.Red,
+                    Tips = Color.Blue,
+                },
+            };
+
+            visualBody.ApplyMarkings(mob, new()
+            {
+                ["Head"] = new()
+                {
+                    [HumanoidVisualLayers.Hair] = new() { hair },
+                },
+            });
+
+            Assert.That(visualBody.TryGatherMarkingsData(mob, null, out _, out _, out var applied), Is.True);
+
+            var found = false;
+            foreach (var organMarkings in applied!.Values)
+            {
+                if (!organMarkings.TryGetValue(HumanoidVisualLayers.Hair, out var markings))
+                    continue;
+
+                foreach (var appliedMarking in markings)
+                {
+                    if (appliedMarking.MarkingId != "HumanHairAfro")
+                        continue;
+
+                    found = true;
+                    Assert.That(appliedMarking.HairGradient, Is.Null,
+                        "Skin-matched hair should ignore the gradient and keep the forced skin color.");
+                }
+            }
+
+            Assert.That(found, Is.True, "The hair marking should have been applied to the slime person.");
+            Server.EntMan.DeleteEntity(mob);
         });
     }
 
