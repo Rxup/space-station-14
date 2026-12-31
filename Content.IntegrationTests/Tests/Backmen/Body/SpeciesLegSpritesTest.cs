@@ -1,3 +1,4 @@
+using Content.Client.Inventory;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
@@ -72,6 +73,53 @@ public sealed class SpeciesLegSpritesTest : GameTest
                 Assert.That(layer.ActualRsi!.Path.ToString(), Does.EndWith(expectedRsi),
                     $"{mobPrototype} {layerKey} should use the digitigrade RSI.");
             }
+        });
+    }
+
+    [Test]
+    public async Task ReptilianClothingGetsDigitigradeDisplacement()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity netReptilian = default;
+        NetEntity netHuman = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            var inventory = Server.System<InventorySystem>();
+            var reptilian = Server.EntMan.SpawnEntity("MobReptilian", map.MapCoords);
+            netReptilian = Server.EntMan.GetNetEntity(reptilian);
+            var human = Server.EntMan.SpawnEntity("MobHuman", map.MapCoords);
+            netHuman = Server.EntMan.GetNetEntity(human);
+
+            foreach (var mob in new[] { reptilian, human })
+            {
+                var jumpsuit = Server.EntMan.SpawnEntity("ClothingUniformJumpsuitCaptain", map.MapCoords);
+                Assert.That(inventory.TryEquip(mob, jumpsuit, "jumpsuit"), Is.True,
+                    "Failed to equip the captain's jumpsuit.");
+
+                var shoes = Server.EntMan.SpawnEntity("ClothingShoesBootsLaceup", map.MapCoords);
+                Assert.That(inventory.TryEquip(mob, shoes, "shoes"), Is.True,
+                    "Failed to equip the laceup shoes.");
+            }
+        });
+
+        await Pair.RunTicksSync(15);
+
+        await Client.WaitAssertion(() =>
+        {
+            var reptilianSlots = Client.EntMan.GetComponent<InventorySlotsComponent>(
+                Client.EntMan.GetEntity(netReptilian));
+            Assert.That(reptilianSlots.VisualLayerKeys["jumpsuit"], Does.Contain("jumpsuit-0-displacement"),
+                "The reptilian jumpsuit layer should get the digitigrade displacement map.");
+            Assert.That(reptilianSlots.VisualLayerKeys["shoes"], Does.Contain("shoes-0-displacement"),
+                "The reptilian shoes layer should get the digitigrade displacement map.");
+
+            var humanSlots = Client.EntMan.GetComponent<InventorySlotsComponent>(
+                Client.EntMan.GetEntity(netHuman));
+            Assert.That(humanSlots.VisualLayerKeys["jumpsuit"], Does.Not.Contain("jumpsuit-0-displacement"),
+                "Humans should render the jumpsuit without a digitigrade displacement map.");
+            Assert.That(humanSlots.VisualLayerKeys["shoes"], Does.Not.Contain("shoes-0-displacement"),
+                "Humans should render the shoes without a digitigrade displacement map.");
         });
     }
 }

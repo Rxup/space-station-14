@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.DisplacementMap;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Inventory;
@@ -112,6 +113,37 @@ public sealed class SpeciesMarkingsTest : GameTest
     }
 
     [Test]
+    public async Task ReptilianUsesDigitigradeClothingDisplacements()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var prototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceReptilian");
+            var componentFactory = Server.ResolveDependency<IComponentFactory>();
+
+            Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
+            Assert.That(inventory!.SpeciesId, Is.EqualTo("reptilian"));
+
+            AssertDisplacement(inventory.Displacements, "jumpsuit", "jumpsuit");
+            AssertDisplacement(inventory.Displacements, "shoes", "shoes");
+            AssertDisplacement(inventory.FemaleDisplacements, "jumpsuit", "jumpsuit-female");
+            AssertDisplacement(inventory.FemaleDisplacements, "shoes", "shoes");
+        });
+
+        static void AssertDisplacement(
+            Dictionary<string, DisplacementData> displacements,
+            string slot,
+            string expectedState)
+        {
+            Assert.That(displacements.TryGetValue(slot, out var displacement), Is.True,
+                $"Reptilian should warp the {slot} clothing layer to fit digitigrade legs.");
+            Assert.That(displacement!.SizeMaps.TryGetValue(32, out var layer), Is.True,
+                $"Reptilian {slot} displacement should have a 32px map.");
+            Assert.That(layer!.RsiPath, Is.EqualTo("Corvax/Mobs/Species/displacement.rsi"));
+            Assert.That(layer.State, Is.EqualTo(expectedState));
+        }
+    }
+
+    [Test]
     public async Task SharkKeepsHumanInventorySpeciesForBaseClothing()
     {
         var map = await Pair.CreateTestMap();
@@ -125,10 +157,14 @@ public sealed class SpeciesMarkingsTest : GameTest
             Assert.That(inventory!.SpeciesId, Is.EqualTo("human"),
                 "Shark base clothing must keep human visuals; only the head slot resolves reptilian helmet sprites.");
 
-            var reptilianPrototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceReptilian");
-            Assert.That(reptilianPrototype.TryGetComponent<InventoryComponent>(out var reptilianInventory, componentFactory), Is.True);
-            Assert.That(inventory.Displacements.Keys, Is.EquivalentTo(reptilianInventory!.Displacements.Keys));
-            Assert.That(inventory.FemaleDisplacements.Keys, Is.EquivalentTo(reptilianInventory.FemaleDisplacements.Keys));
+            Assert.That(inventory.Displacements.Keys, Does.Not.Contain("jumpsuit"),
+                "Sharks must not use the reptilian digitigrade jumpsuit displacement.");
+            Assert.That(inventory.Displacements.Keys, Does.Not.Contain("shoes"),
+                "Sharks must not use the reptilian digitigrade shoe displacement.");
+            Assert.That(inventory.FemaleDisplacements.Keys, Does.Not.Contain("shoes"));
+            Assert.That(inventory.FemaleDisplacements["jumpsuit"].SizeMaps[32].RsiPath,
+                Is.EqualTo("Mobs/Species/Human/displacement.rsi"),
+                "Shark female jumpsuits should keep the human body-shape displacement.");
 
             var shark = Server.EntMan.SpawnAtPosition("MobPlaf", map.GridCoords);
             var runtimeInventory = Server.EntMan.GetComponent<InventoryComponent>(shark);
