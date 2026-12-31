@@ -490,7 +490,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_feet
+      state: points_feet-r
+
+- type: marking
+  id: VulpPointsFeetLeft
+  bodyPart: LFoot
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_feet-l
 
 - type: marking
   id: VulpPointsCrestLegs
@@ -498,7 +506,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_crest-legs
+      state: points_crest-legs-l
+
+- type: marking
+  id: VulpPointsCrestLegsRight
+  bodyPart: RLeg
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_crest-legs-r
 
 - type: marking
   id: VulpPointsFadeLegs
@@ -506,7 +522,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_fade-legs
+      state: points_fade-legs-l
+
+- type: marking
+  id: VulpPointsFadeLegsRight
+  bodyPart: RLeg
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_fade-legs-r
 
 - type: marking
   id: VulpPointsSharpLegs
@@ -514,7 +538,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_sharp-legs
+      state: points_sharp-legs-l
+
+- type: marking
+  id: VulpPointsSharpLegsRight
+  bodyPart: RLeg
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_sharp-legs-r
 
 - type: marking
   id: VulpPointsHands
@@ -522,7 +554,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_hands
+      state: points_hands-r
+
+- type: marking
+  id: VulpPointsHandsLeft
+  bodyPart: LHand
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_hands-l
 
 - type: marking
   id: VulpPointsCrestArms
@@ -530,7 +570,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_crest-arms
+      state: points_crest-arms-l
+
+- type: marking
+  id: VulpPointsCrestArmsRight
+  bodyPart: RArm
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_crest-arms-r
 
 - type: marking
   id: VulpPointsFadeArms
@@ -538,7 +586,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_fade-arms
+      state: points_fade-arms-l
+
+- type: marking
+  id: VulpPointsFadeArmsRight
+  bodyPart: RArm
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_fade-arms-r
 
 - type: marking
   id: VulpPointsSharpArms
@@ -546,7 +602,15 @@
   groupWhitelist: [ Vulpkanin ]
   sprites:
     - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
-      state: points_sharp-arms
+      state: points_sharp-arms-l
+
+- type: marking
+  id: VulpPointsSharpArmsRight
+  bodyPart: RArm
+  groupWhitelist: [ Vulpkanin ]
+  sprites:
+    - sprite: _DV/Mobs/Customization/Vulpkanin/body_markings.rsi
+      state: points_sharp-arms-r
 
 - type: marking
   id: VulpHairAdhara

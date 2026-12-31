@@ -2,7 +2,10 @@
   "version": 1,
   "license": "CC-BY-SA-3.0",
   "copyright": "Taken from https://github.com/ParadiseSS13/Paradise edited by Floofers | Edited by PuroSlavKing (Github)",
-  "size": {"x": 32, "y": 32},
+  "size": {
+    "x": 32,
+    "y": 32
+  },
   "states": [
     {
       "name": "points_fade",
@@ -58,6 +61,70 @@
     },
     {
       "name": "points_crest-legs",
+      "directions": 4
+    },
+    {
+      "name": "points_feet-l",
+      "directions": 4
+    },
+    {
+      "name": "points_feet-r",
+      "directions": 4
+    },
+    {
+      "name": "points_hands-l",
+      "directions": 4
+    },
+    {
+      "name": "points_hands-r",
+      "directions": 4
+    },
+    {
+      "name": "points_crest-legs-l",
+      "directions": 4
+    },
+    {
+      "name": "points_crest-legs-r",
+      "directions": 4
+    },
+    {
+      "name": "points_fade-legs-l",
+      "directions": 4
+    },
+    {
+      "name": "points_fade-legs-r",
+      "directions": 4
+    },
+    {
+      "name": "points_sharp-legs-l",
+      "directions": 4
+    },
+    {
+      "name": "points_sharp-legs-r",
+      "directions": 4
+    },
+    {
+      "name": "points_crest-arms-l",
+      "directions": 4
+    },
+    {
+      "name": "points_crest-arms-r",
+      "directions": 4
+    },
+    {
+      "name": "points_fade-arms-l",
+      "directions": 4
+    },
+    {
+      "name": "points_fade-arms-r",
+      "directions": 4
+    },
+    {
+      "name": "points_sharp-arms-l",
+      "directions": 4
+    },
+    {
+      "name": "points_sharp-arms-r",
       "directions": 4
     }
   ]
