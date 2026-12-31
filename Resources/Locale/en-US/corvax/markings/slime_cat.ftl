@@ -1,0 +1,16 @@
+marking-SlimeCatEars = Slime Cat Ears
+marking-SlimeCatEars-ears_slime_cat_outer = Outer ear
+marking-SlimeCatEars-ears_slime_cat_inner = Inner ear
+marking-SlimeCatTail = Slime Cat Tail
+marking-SlimeCatEarsStubby = Slime Stubby Ears
+marking-SlimeCatEarsStubby-ears_slime_stubby_outer = Outer ear
+marking-SlimeCatEarsStubby-ears_slime_stubby_inner = Inner ear
+marking-SlimeCatEarsCurled = Slime Curled Ears
+marking-SlimeCatEarsCurled-ears_slime_curled_outer = Outer ear
+marking-SlimeCatEarsCurled-ears_slime_curled_inner = Inner ear
+marking-SlimeCatEarsTorn = Slime Torn Ears
+marking-SlimeCatEarsTorn-ears_slime_torn_outer = Outer ear
+marking-SlimeCatEarsTorn-ears_slime_torn_inner = Inner ear
+marking-SlimeCatTailStripes = Slime Cat Tail (Striped)
+marking-SlimeCatTailStripes-slime_tail_cat_wag_stripes_prime = Primary stripes
+marking-SlimeCatTailStripes-slime_tail_cat_wag_stripes_second = Secondary stripes

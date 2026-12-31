@@ -123,3 +123,17 @@ marking-LizardSnoutVisageSharp-visage_sharp = Лик ящера (Заострё�
 
 marking-LizardSnoutVisageRound = Лик ящера (Круглый)
 marking-LizardSnoutVisageRound-visage_round = Лик ящера (Круглый)
+
+marking-LizardTailSmoothAnimated = Ящер, хвост (Гладкий, анимированный)
+marking-LizardTailSmoothAnimated-tail_smooth_wagging_primary = Основной
+marking-LizardTailSmoothAnimated-tail_smooth_wagging_secondary = Вторичный
+marking-LizardTailLargeAnimated = Ящер, хвост (Большой, анимированный)
+marking-LizardTailLargeAnimated-tail_large_wagging = Основной
+marking-LizardTailSpikesAnimated = Ящер, хвост (Шипастый, анимированный)
+marking-LizardTailSpikesAnimated-tail_spikes_wagging = Основной
+marking-LizardTailLTigerAnimated = Ящер, хвост (Светлые тигриные полоски, анимированный)
+marking-LizardTailLTigerAnimated-tail_ltiger_wagging = Основной
+marking-LizardTailDTigerAnimated = Ящер, хвост (Тёмные тигриные полоски, анимированный)
+marking-LizardTailDTigerAnimated-tail_dtiger_wagging = Основной
+marking-LizardTailAquaticAnimated = Ящер, хвост (Аква, анимированный)
+marking-LizardTailAquaticAnimated-tail_aquatic_wagging = Основной

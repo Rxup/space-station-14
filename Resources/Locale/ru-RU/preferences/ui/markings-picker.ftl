@@ -100,3 +100,5 @@ markings-limits = { $required ->
     }
 }
 # end-backmen: markings-limit-message
+
+markings-color-layer-default = Основной цвет

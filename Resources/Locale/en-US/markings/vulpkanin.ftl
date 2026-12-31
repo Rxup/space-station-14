@@ -128,7 +128,7 @@ marking-VulpTailFox-fox-fade = Fox tail (fade)
 marking-VulpTailFox = Vulpkanin Fox
 
 marking-VulpTailFoxTip-fox = Fox tail (base)
-marking-VulpTailFoxTip-fox-tip = Fox tail (fade)
+marking-VulpTailFoxTip-fox-tip = Fox tail (tip)
 marking-VulpTailFoxTip = Vulpkanin Fox (tip)
 
 marking-VulpTailFoxWag-fox_wag = Fox tail (base)
@@ -151,7 +151,7 @@ marking-VulpTailCoyote = Vulpkanin Coyote
 marking-VulpTailCoyoteWag-coyote_wag = Coyote tail
 marking-VulpTailCoyoteWag = Vulpkanin Coyote (wag)
 
-marking-VulpTailCorgiWag-corgi_wag = Crogi tail
+marking-VulpTailCorgiWag-corgi_wag = Corgi tail
 marking-VulpTailCorgiWag = Vulpkanin Corgi (wag)
 
 marking-VulpTailHusky-husky-inner = Husky tail (inner)
@@ -189,29 +189,29 @@ marking-VulpBellyFull = Vulpkanin Belly 1
 marking-VulpBellyFox-belly_fox = Belly
 marking-VulpBellyFox = Vulpkanin Belly 2
 
-marking-VulpPointsFeet-points_feet = Points Feet
-marking-VulpPointsFeet = Vulpkanin Points Feet
+marking-VulpPointsFeet-points_feet-r = Points Feet
+marking-VulpPointsFeet = Vulpkanin Points Feet (Right)
 
-marking-VulpPointsCrestLegs-points_crest-legs = Points (crest)
-marking-VulpPointsCrestLegs = Vulpkanin Points Legs (crest)
+marking-VulpPointsCrestLegs-points_crest-legs-l = Points (crest)
+marking-VulpPointsCrestLegs = Vulpkanin Points Legs (Crest, Left)
 
-marking-VulpPointsFadeLegs-points_fade-legs = Points (fade)
-marking-VulpPointsFadeLegs = Vulpkanin Points Legs (fade)
+marking-VulpPointsFadeLegs-points_fade-legs-l = Points (fade)
+marking-VulpPointsFadeLegs = Vulpkanin Points Legs (Fade, Left)
 
-marking-VulpPointsSharpLegs-points_sharp-legs = Points (sharp)
-marking-VulpPointsSharpLegs = Vulpkanin Points Legs (sharp)
+marking-VulpPointsSharpLegs-points_sharp-legs-l = Points (sharp)
+marking-VulpPointsSharpLegs = Vulpkanin Points Legs (Sharp, Left)
 
-marking-VulpPointsHands-points_hands = Points Hands
-marking-VulpPointsHands = Vulpkanin Points Hands
+marking-VulpPointsHands-points_hands-r = Points Hands
+marking-VulpPointsHands = Vulpkanin Points Hands (Right)
 
-marking-VulpPointsCrestArms-points_crest-arms = Points (crest)
-marking-VulpPointsCrestArms = Vulpkanin Points Arms (crest)
+marking-VulpPointsCrestArms-points_crest-arms-l = Points (crest)
+marking-VulpPointsCrestArms = Vulpkanin Points Arms (Crest, Left)
 
-marking-VulpPointsFadeArms-points_fade-arms = Points (fade)
-marking-VulpPointsFadeArms = Vulpkanin Points Arms (fade)
+marking-VulpPointsFadeArms-points_fade-arms-l = Points (fade)
+marking-VulpPointsFadeArms = Vulpkanin Points Arms (Fade, Left)
 
-marking-VulpPointsSharpArms-points_sharp-arms = Points (sharp)
-marking-VulpPointsSharpArms = Vulpkanin Points Arms (sharp)
+marking-VulpPointsSharpArms-points_sharp-arms-l = Points (sharp)
+marking-VulpPointsSharpArms = Vulpkanin Points Arms (Sharp, Left)
 
 marking-VulpHairAdhara = Adhara
 
@@ -389,3 +389,66 @@ marking-VulpTailVulpFade = Vulpkanin (Fade)
 
 marking-VulpVulpine-vulpine = Nose
 marking-VulpVulpine = Vulpkanin Nose
+
+marking-PawSocksV = Paw socks
+marking-PawSocksV-pawsocks = Paw socks
+marking-FoxTailV = Fox tail
+marking-FoxTailV-vulp_tail = Fox tail
+marking-FoxTailV-vulp_tail_inner = Inner layer
+marking-FoxEarV = Fox ear (inner)
+marking-FoxEarV-vulp_ear = Fox ear (outer)
+marking-FoxEarV-vulp_ear_inner = Fox ear (inner)
+marking-WolfTailV = Wolf tail (tip)
+marking-WolfTailV-wolf_tail = Wolf tail (base)
+marking-WolfTailV-wolf_tail_inner = Wolf tail (tip)
+marking-FoxBellyV = Fox belly
+marking-FoxBellyV-vulp_belly-torso = Fox belly
+marking-FoxSnoutV = Fox snout
+marking-FoxSnoutV-vulp_face = Fox snout
+marking-FoxTailAnimated = Fox tail (animated)
+marking-FoxTailAnimated-tail_fox_waggin = Fox tail (animated)
+marking-WolfTailAnimated = Wolf tail (animated)
+marking-WolfTailAnimated-tail_wolf_waggin = Wolf tail (animated)
+marking-WolfTailAnimated-tail_wolf_inner_waggin = Wolf tail tip (animated)
+marking-VulpHairAdhara-adhara = Base
+marking-VulpHairAnita-anita = Base
+marking-VulpHairApollo-apollo = Base
+marking-VulpHairBelle-belle = Base
+marking-VulpHairBraided-braided = Base
+marking-VulpHairBun-bun = Base
+marking-VulpHairCleanCut-clean_cut = Base
+marking-VulpHairCurl-curl = Base
+marking-VulpHairHawk-hawk = Base
+marking-VulpHairJagged-jagged = Base
+marking-VulpHairJeremy-jeremy = Base
+marking-VulpHairKajam-kajam = Base
+marking-VulpHairKeid-keid = Base
+marking-VulpHairKleeia-kleeia = Base
+marking-VulpHairMizar-mizar = Base
+marking-VulpHairPunkBraided-punkbraided = Base
+marking-VulpHairRaine-raine = Base
+marking-VulpHairRough-rough = Base
+marking-VulpHairShort-short = Base
+marking-VulpHairShort2-short2 = Base
+marking-VulpHairSpike-spike = Base
+marking-VulpFacialHairRuff-ruff = Base
+marking-VulpFacialHairElder-elder = Base
+marking-VulpFacialHairElderChin-elder_chin = Base
+marking-VulpFacialHairKita-kita = Base
+marking-VulpFacialHairGoatee-goatee = Base
+marking-VulpPointsFeetLeft = Vulpkanin Points Feet (Left)
+marking-VulpPointsFeetLeft-points_feet-l = Points Feet
+marking-VulpPointsHandsLeft = Vulpkanin Points Hands (Left)
+marking-VulpPointsHandsLeft-points_hands-l = Points Hands
+marking-VulpPointsCrestLegsRight = Vulpkanin Points Legs (Crest, Right)
+marking-VulpPointsCrestLegsRight-points_crest-legs-r = Points (crest)
+marking-VulpPointsFadeLegsRight = Vulpkanin Points Legs (Fade, Right)
+marking-VulpPointsFadeLegsRight-points_fade-legs-r = Points (fade)
+marking-VulpPointsSharpLegsRight = Vulpkanin Points Legs (Sharp, Right)
+marking-VulpPointsSharpLegsRight-points_sharp-legs-r = Points (sharp)
+marking-VulpPointsCrestArmsRight = Vulpkanin Points Arms (Crest, Right)
+marking-VulpPointsCrestArmsRight-points_crest-arms-r = Points (crest)
+marking-VulpPointsFadeArmsRight = Vulpkanin Points Arms (Fade, Right)
+marking-VulpPointsFadeArmsRight-points_fade-arms-r = Points (fade)
+marking-VulpPointsSharpArmsRight = Vulpkanin Points Arms (Sharp, Right)
+marking-VulpPointsSharpArmsRight-points_sharp-arms-r = Points (sharp)

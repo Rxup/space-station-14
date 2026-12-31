@@ -111,3 +111,22 @@ marking-VoxTailDocked = Хвост вокса (Рудиментарный)
 
 marking-VoxTailSplit-vox_tail_split = Хвост вокса (Раздвоенный)
 marking-VoxTailSplit = Хвост вокса (Раздвоенный)
+
+marking-VoxLArmScales = Чешуя левой руки вокса
+marking-VoxLArmScales-l_arm = Чешуя
+marking-VoxLLegScales = Чешуя левой ноги вокса
+marking-VoxLLegScales-l_leg = Чешуя
+marking-VoxRArmScales = Чешуя правой руки вокса
+marking-VoxRArmScales-r_arm = Чешуя
+marking-VoxRLegScales = Чешуя правой ноги вокса
+marking-VoxRLegScales-r_leg = Чешуя
+marking-VoxRHandScales = Чешуя правой кисти вокса
+marking-VoxRHandScales-r_hand = Чешуя
+marking-VoxLHandScales = Чешуя левой кисти вокса
+marking-VoxLHandScales-l_hand = Чешуя
+marking-VoxLFootScales = Чешуя левой стопы вокса
+marking-VoxLFootScales-l_foot = Чешуя
+marking-VoxRFootScales = Чешуя правой стопы вокса
+marking-VoxRFootScales-r_foot = Чешуя
+marking-TattooVoxChestV-chest_v_1 = Основной
+marking-TattooVoxChestV-chest_v_2 = Вторичный

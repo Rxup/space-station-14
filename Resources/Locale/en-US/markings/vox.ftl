@@ -111,3 +111,22 @@ marking-VoxTailDocked = Vox Tail (Vestigial)
 
 marking-VoxTailSplit-vox_tail_split = Vox Tail (Split)
 marking-VoxTailSplit = Vox Tail (Split)
+
+marking-VoxLArmScales = Vox Left Arm Scales
+marking-VoxLArmScales-l_arm = Scales
+marking-VoxLLegScales = Vox Left Leg Scales
+marking-VoxLLegScales-l_leg = Scales
+marking-VoxRArmScales = Vox Right Arm Scales
+marking-VoxRArmScales-r_arm = Scales
+marking-VoxRLegScales = Vox Right Leg Scales
+marking-VoxRLegScales-r_leg = Scales
+marking-VoxRHandScales = Vox Right Hand Scales
+marking-VoxRHandScales-r_hand = Scales
+marking-VoxLHandScales = Vox Left Hand Scales
+marking-VoxLHandScales-l_hand = Scales
+marking-VoxLFootScales = Vox Left Foot Scales
+marking-VoxLFootScales-l_foot = Scales
+marking-VoxRFootScales = Vox Right Foot Scales
+marking-VoxRFootScales-r_foot = Scales
+marking-TattooVoxChestV-chest_v_1 = Primary
+marking-TattooVoxChestV-chest_v_2 = Secondary

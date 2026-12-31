@@ -1,0 +1,14 @@
+marking-OniHornSingleCurved = Один рог (Изогнутый)
+marking-OniHornSingleCurved-single_curved = Основной
+marking-OniHornSingleLeftCurved = Один рог (Левый, изогнутый)
+marking-OniHornSingleLeftCurved-single_left_curved = Основной
+marking-OniHornSingleRightCurved = Один рог (Правый, изогнутый)
+marking-OniHornSingleRightCurved-single_right_curved = Основной
+marking-OniHornDoubleCurvedOutwards = Два рога (Изогнутые наружу)
+marking-OniHornDoubleCurvedOutwards-double_curved_outwards = Основной
+marking-OniHornDoubleCurved = Два рога (Изогнутые)
+marking-OniHornDoubleCurved-double_curved = Основной
+marking-OniHornDoubleLeftBrokeCurved = Два рога (Левый сломан, изогнутые)
+marking-OniHornDoubleLeftBrokeCurved-double_left_broke_curved = Основной
+marking-OniHornDoubleRightBrokeCurved = Два рога (Правый сломан, изогнутые)
+marking-OniHornDoubleRightBrokeCurved-double_right_broke_curved = Основной

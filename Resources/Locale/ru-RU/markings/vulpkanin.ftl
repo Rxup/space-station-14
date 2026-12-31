@@ -189,29 +189,29 @@ marking-VulpBellyFull = Вульпканин
 marking-VulpBellyFox-belly_fox = Основной
 marking-VulpBellyFox = Вульпканина альт.
 
-marking-VulpPointsFeet-points_feet = Основной
-marking-VulpPointsFeet = Лапы
+marking-VulpPointsFeet-points_feet-r = Основной
+marking-VulpPointsFeet = Лапы (Правая ступня)
 
-marking-VulpPointsCrestLegs-points_crest-legs = Основной
-marking-VulpPointsCrestLegs = Гребень
+marking-VulpPointsCrestLegs-points_crest-legs-l = Основной
+marking-VulpPointsCrestLegs = Гребень (Левая нога)
 
-marking-VulpPointsFadeLegs-points_fade-legs = Основной
-marking-VulpPointsFadeLegs = Градиент
+marking-VulpPointsFadeLegs-points_fade-legs-l = Основной
+marking-VulpPointsFadeLegs = Градиент (Левая нога)
 
-marking-VulpPointsSharpLegs-points_sharp-legs = Основной
-marking-VulpPointsSharpLegs = Острые
+marking-VulpPointsSharpLegs-points_sharp-legs-l = Основной
+marking-VulpPointsSharpLegs = Острые (Левая нога)
 
-marking-VulpPointsHands-points_hands = Основной
-marking-VulpPointsHands = Кисти
+marking-VulpPointsHands-points_hands-r = Основной
+marking-VulpPointsHands = Кисти (Правая кисть)
 
-marking-VulpPointsCrestArms-points_crest-arms = Основной
-marking-VulpPointsCrestArms = Гребень
+marking-VulpPointsCrestArms-points_crest-arms-l = Основной
+marking-VulpPointsCrestArms = Гребень (Левая рука)
 
-marking-VulpPointsFadeArms-points_fade-arms = Основной
-marking-VulpPointsFadeArms = Градиент
+marking-VulpPointsFadeArms-points_fade-arms-l = Основной
+marking-VulpPointsFadeArms = Градиент (Левая рука)
 
-marking-VulpPointsSharpArms-points_sharp-arms = Основной
-marking-VulpPointsSharpArms = Острые
+marking-VulpPointsSharpArms-points_sharp-arms-l = Основной
+marking-VulpPointsSharpArms = Острые (Левая рука)
 
 marking-VulpHairAdhara = Адхара
 
@@ -389,3 +389,66 @@ marking-VulpTailVulpFade = Вульпканин (Градиент)
 
 marking-VulpVulpine-vulpine = Нос
 marking-VulpVulpine = Нос вульпканина
+
+marking-PawSocksV = Пальчатые носки
+marking-PawSocksV-pawsocks = Пальчатые носки
+marking-FoxTailV = Лисий хвост
+marking-FoxTailV-vulp_tail = Лисий хвост
+marking-FoxTailV-vulp_tail_inner = Внутренний слой
+marking-FoxEarV = Ухо лисы (внутреннее)
+marking-FoxEarV-vulp_ear = Ухо лисы (наружное)
+marking-FoxEarV-vulp_ear_inner = Ухо лисы (внутреннее)
+marking-WolfTailV = Волчий хвост (кончик)
+marking-WolfTailV-wolf_tail = Волчий хвост (база)
+marking-WolfTailV-wolf_tail_inner = Волчий хвост (кончик)
+marking-FoxBellyV = Лисий живот
+marking-FoxBellyV-vulp_belly-torso = Лисий живот
+marking-FoxSnoutV = Лисья морда
+marking-FoxSnoutV-vulp_face = Лисья морда
+marking-FoxTailAnimated = Лисий хвост (анимированный)
+marking-FoxTailAnimated-tail_fox_waggin = Лисий хвост (анимированный)
+marking-WolfTailAnimated = Волчий хвост (анимированный)
+marking-WolfTailAnimated-tail_wolf_waggin = Волчий хвост (анимированный)
+marking-WolfTailAnimated-tail_wolf_inner_waggin = Волчий хвост (кончик, анимированный)
+marking-VulpHairAdhara-adhara = Основной
+marking-VulpHairAnita-anita = Основной
+marking-VulpHairApollo-apollo = Основной
+marking-VulpHairBelle-belle = Основной
+marking-VulpHairBraided-braided = Основной
+marking-VulpHairBun-bun = Основной
+marking-VulpHairCleanCut-clean_cut = Основной
+marking-VulpHairCurl-curl = Основной
+marking-VulpHairHawk-hawk = Основной
+marking-VulpHairJagged-jagged = Основной
+marking-VulpHairJeremy-jeremy = Основной
+marking-VulpHairKajam-kajam = Основной
+marking-VulpHairKeid-keid = Основной
+marking-VulpHairKleeia-kleeia = Основной
+marking-VulpHairMizar-mizar = Основной
+marking-VulpHairPunkBraided-punkbraided = Основной
+marking-VulpHairRaine-raine = Основной
+marking-VulpHairRough-rough = Основной
+marking-VulpHairShort-short = Основной
+marking-VulpHairShort2-short2 = Основной
+marking-VulpHairSpike-spike = Основной
+marking-VulpFacialHairRuff-ruff = Основной
+marking-VulpFacialHairElder-elder = Основной
+marking-VulpFacialHairElderChin-elder_chin = Основной
+marking-VulpFacialHairKita-kita = Основной
+marking-VulpFacialHairGoatee-goatee = Основной
+marking-VulpPointsFeetLeft = Лапы (Левая ступня)
+marking-VulpPointsFeetLeft-points_feet-l = Основной
+marking-VulpPointsHandsLeft = Кисти (Левая кисть)
+marking-VulpPointsHandsLeft-points_hands-l = Основной
+marking-VulpPointsCrestLegsRight = Гребень (Правая нога)
+marking-VulpPointsCrestLegsRight-points_crest-legs-r = Основной
+marking-VulpPointsFadeLegsRight = Градиент (Правая нога)
+marking-VulpPointsFadeLegsRight-points_fade-legs-r = Основной
+marking-VulpPointsSharpLegsRight = Острые (Правая нога)
+marking-VulpPointsSharpLegsRight-points_sharp-legs-r = Основной
+marking-VulpPointsCrestArmsRight = Гребень (Правая рука)
+marking-VulpPointsCrestArmsRight-points_crest-arms-r = Основной
+marking-VulpPointsFadeArmsRight = Градиент (Правая рука)
+marking-VulpPointsFadeArmsRight-points_fade-arms-r = Основной
+marking-VulpPointsSharpArmsRight = Острые (Правая рука)
+marking-VulpPointsSharpArmsRight-points_sharp-arms-r = Основной

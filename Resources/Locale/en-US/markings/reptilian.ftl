@@ -123,3 +123,17 @@ marking-LizardSnoutVisageSharp-visage_sharp = Lizard Visage (Sharp)
 
 marking-LizardSnoutVisageRound = Lizard Visage (Round)
 marking-LizardSnoutVisageRound-visage_round = Lizard Visage (Round)
+
+marking-LizardTailSmoothAnimated = Lizard Tail (Smooth, Animated)
+marking-LizardTailSmoothAnimated-tail_smooth_wagging_primary = Primary
+marking-LizardTailSmoothAnimated-tail_smooth_wagging_secondary = Secondary
+marking-LizardTailLargeAnimated = Lizard Tail (Large, Animated)
+marking-LizardTailLargeAnimated-tail_large_wagging = Base
+marking-LizardTailSpikesAnimated = Lizard Tail (Spiky, Animated)
+marking-LizardTailSpikesAnimated-tail_spikes_wagging = Base
+marking-LizardTailLTigerAnimated = Lizard Tail (Light Tiger Stripes, Animated)
+marking-LizardTailLTigerAnimated-tail_ltiger_wagging = Base
+marking-LizardTailDTigerAnimated = Lizard Tail (Dark Tiger Stripes, Animated)
+marking-LizardTailDTigerAnimated-tail_dtiger_wagging = Base
+marking-LizardTailAquaticAnimated = Lizard Tail (Aquatic, Animated)
+marking-LizardTailAquaticAnimated-tail_aquatic_wagging = Base

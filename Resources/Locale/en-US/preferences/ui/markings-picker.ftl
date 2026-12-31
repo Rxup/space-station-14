@@ -99,3 +99,5 @@ markings-category-Legs = Ноги
 markings-category-Tail = Хвост
 markings-category-Overlay = Наложение
 
+
+markings-color-layer-default = Base color

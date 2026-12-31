@@ -128,3 +128,8 @@ marking-ReptilianTongueFast = Ящер, язык (Быстрый)
 marking-ReptilianTongueFast-reptilian_tongue_fast = Язык
 marking-ReptilianTongueSlow = Ящер, язык (Медленный)
 marking-ReptilianTongueSlow-reptilian_tongue_slow = Язык
+
+marking-SnakeLargeTail-snake_large = Верхняя часть
+marking-SnakeLargeTail-snake_large_overlay = Нижняя часть
+marking-WesternDragonTail-western_dragon = Верхняя часть
+marking-WesternDragonTail-western_dragon_overlay = Нижняя часть
