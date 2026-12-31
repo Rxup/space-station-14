@@ -37,8 +37,8 @@ public sealed class SpeciesLegSpritesTest : GameTest
             await Server.WaitAssertion(() =>
             {
                 var mob = Server.EntMan.GetEntity(netMob);
-                Assert.That(Server.EntMan.GetComponent<InventoryComponent>(mob).SpeciesId, Is.EqualTo("reptilian"),
-                    "Shark should keep speciesId reptilian so helmets and hardsuits keep their existing reptilian visuals.");
+                Assert.That(Server.EntMan.GetComponent<InventoryComponent>(mob).SpeciesId, Is.EqualTo("human"),
+                    "Shark should keep human base clothing; only the head slot resolves reptilian helmet sprites.");
             });
         }
 

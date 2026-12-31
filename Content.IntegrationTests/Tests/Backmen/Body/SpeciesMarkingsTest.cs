@@ -112,21 +112,29 @@ public sealed class SpeciesMarkingsTest : GameTest
     }
 
     [Test]
-    public async Task SharkUsesReptilianClothingVisuals()
+    public async Task SharkKeepsHumanInventorySpeciesForBaseClothing()
     {
+        var map = await Pair.CreateTestMap();
+
         await Server.WaitAssertion(() =>
         {
             var prototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceShark");
             var componentFactory = Server.ResolveDependency<IComponentFactory>();
 
             Assert.That(prototype.TryGetComponent<InventoryComponent>(out var inventory, componentFactory), Is.True);
-            Assert.That(inventory!.SpeciesId, Is.EqualTo("reptilian"),
-                "Sharks should use the reptilian hardsuit helmet sprites, as their faces poke through the human ones.");
+            Assert.That(inventory!.SpeciesId, Is.EqualTo("human"),
+                "Shark base clothing must keep human visuals; only the head slot resolves reptilian helmet sprites.");
 
             var reptilianPrototype = Server.ProtoMan.Index<EntityPrototype>("AppearanceReptilian");
             Assert.That(reptilianPrototype.TryGetComponent<InventoryComponent>(out var reptilianInventory, componentFactory), Is.True);
             Assert.That(inventory.Displacements.Keys, Is.EquivalentTo(reptilianInventory!.Displacements.Keys));
             Assert.That(inventory.FemaleDisplacements.Keys, Is.EquivalentTo(reptilianInventory.FemaleDisplacements.Keys));
+
+            var shark = Server.EntMan.SpawnAtPosition("MobPlaf", map.GridCoords);
+            var runtimeInventory = Server.EntMan.GetComponent<InventoryComponent>(shark);
+            Assert.That(runtimeInventory.SpeciesId, Is.EqualTo("human"),
+                "Spawned shark inventory should keep the human species id for non-helmet clothing at runtime.");
+            Server.EntMan.DeleteEntity(shark);
         });
     }
 }
