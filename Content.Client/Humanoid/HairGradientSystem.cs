@@ -12,14 +12,14 @@ using Robust.Shared.Utility;
 
 namespace Content.Client.Humanoid;
 
-public sealed class HairGradientSystem : EntitySystem
+public sealed partial class HairGradientSystem : EntitySystem
 {
     public static readonly ProtoId<ShaderPrototype> ShaderPrototype = "ArcaneHairGradient";
 
     private static readonly Vector4 NoFrame = new(-1f);
 
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly SpriteSystem _sprite = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     private readonly Dictionary<EntityUid, Dictionary<string, ShaderInstance>> _shaders = new();
 
