@@ -112,6 +112,62 @@ public sealed class SpeciesMarkingsTest : GameTest
     }
 
     [Test]
+    public async Task LegacyVulpkaninColorsAreMigrated()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var markingManager = Server.ResolveDependency<MarkingManager>();
+            var red = Color.Red;
+            var green = Color.Green;
+            var blue = Color.Blue;
+            var yellow = Color.Yellow;
+
+            var cases = new (string Id, Color[] Old, Color[] Expected)[]
+            {
+                ("VulpEarCoyote", [red, green], [red]),
+                ("VulpEarFade", [red, green, blue], [red, green]),
+                ("VulpEarFox", [red, green], [red, red, green]),
+                ("VulpEarSharp", [red, green, blue], [red, green]),
+                ("VulpEarShock", [red, green], [red]),
+                ("VulpSnout", [red], [red, red]),
+                ("VulpSnoutMask", [red], [red, red]),
+                ("VulpSnoutVulpine", [red], [red, red]),
+                ("VulpTailFennec", [red, green], [red]),
+                ("VulpTailFluffy", [red, green], [red]),
+                ("VulpTailHusky", [red, green, blue], [green, blue]),
+            };
+
+            foreach (var (id, old, expected) in cases)
+            {
+                var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>
+                {
+                    [HumanoidVisualLayers.HeadTop] = [new Marking(id, old)],
+                };
+
+                markingManager.EnsureValidColors(markings, Color.Yellow);
+
+                Assert.That(markings[HumanoidVisualLayers.HeadTop][0].MarkingColors.ToArray(),
+                    Is.EqualTo(expected),
+                    $"{id} should keep its saved colors when its layer count changes.");
+            }
+
+            foreach (var id in new[] { "VulpSnoutNose", "VulpPointsFeet" })
+            {
+                var markings = new Dictionary<HumanoidVisualLayers, List<Marking>>
+                {
+                    [HumanoidVisualLayers.Snout] = [new Marking(id, new[] { red })],
+                };
+
+                markingManager.EnsureValidColors(markings, Color.Yellow);
+
+                Assert.That(markings[HumanoidVisualLayers.Snout][0].MarkingColors.ToArray(),
+                    Is.EqualTo(new[] { red }),
+                    $"{id} should not be changed when its color count still matches its layers.");
+            }
+        });
+    }
+
+    [Test]
     public async Task SharkUsesReptilianClothingVisuals()
     {
         await Server.WaitAssertion(() =>
