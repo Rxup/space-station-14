@@ -298,6 +298,10 @@ public sealed partial class HealingSystem : EntitySystem
             return;
         }
 
+        // backmen edit start: bandage marking hook
+        RaiseLocalEvent(args.Used.Value, new HealingAppliedEvent(args.User, ent, targetedWoundable));
+        // backmen edit end
+
         if (TryComp<StackComponent>(args.Used.Value, out var stackComp))
         {
             if(!_stacks.TryUse((args.Used.Value,stackComp), 1))

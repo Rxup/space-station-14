@@ -1,0 +1,133 @@
+using Content.IntegrationTests.Fixtures;
+using Content.Server.Backmen.Medical;
+using Content.Server.Hands.Systems;
+using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.Targeting;
+using Content.Shared.Body.Part;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
+using Content.Shared.FixedPoint;
+using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
+using Content.Shared.Interaction;
+using Content.Shared.Medical.Healing;
+using Robust.Client.GameObjects;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Timing;
+using Robust.Shared.Utility;
+
+namespace Content.IntegrationTests.Tests.Backmen.Medical;
+
+[TestFixture]
+public sealed class BandageVisualTest : GameTest
+{
+    private static readonly EntProtoId MobHuman = "MobHuman";
+    private static readonly ProtoId<MarkingPrototype> ChestBandage = "GauzeStomach";
+
+    public override PoolSettings PoolSettings => new()
+    {
+        Connected = true,
+        Dirty = true,
+    };
+
+    [Test]
+    public async Task Gauze_AddsChestMarking_AndExpiresAfterFiveMinutes()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        EntityUid chest = default;
+        NetEntity netPatient = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            netPatient = entMan.GetNetEntity(patient);
+
+            var healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
+            entMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
+
+            var slash = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(4) } };
+            entMan.System<DamageableSystem>().ChangeDamage(patient, slash, targetPart: TargetBodyPart.Chest);
+
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Chest, null, out chest), Is.True);
+
+            var hands = entMan.System<HandsSystem>();
+            Assert.That(hands.TryPickupAnyHand(
+                healer, gauze, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var interact = new AfterInteractEvent(
+                healer,
+                gauze,
+                patient,
+                entMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            entMan.EventBus.RaiseLocalEvent(gauze, interact);
+            Assert.That(interact.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True,
+                "Applying gauze must leave the matching bandage marking on the treated part.");
+
+            Assert.That(entMan.TryGetComponent<ActiveBandageComponent>(chest, out var active), Is.True);
+            var remaining = active!.ExpiresAt - Server.ResolveDependency<IGameTiming>().CurTime;
+            Assert.That(remaining, Is.InRange(TimeSpan.FromMinutes(4.9), TimeSpan.FromMinutes(5)),
+                "The bandage must stay on the patient for five minutes.");
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var proto = Client.ResolveDependency<IPrototypeManager>().Index<MarkingPrototype>(ChestBandage);
+            var sprite = (SpriteSpecifier.Rsi) proto.Sprites[0];
+            var layerId = $"{proto.ID}-{sprite.RsiState}";
+            var patientEntity = Client.EntMan.GetEntity(netPatient);
+            var spriteComponent = Client.EntMan.GetComponent<SpriteComponent>(patientEntity);
+
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+            Assert.That(spriteSystem.LayerMapTryGet((patientEntity, spriteComponent), layerId, out _, false), Is.True,
+                "The bandage marking must be rendered as a sprite layer on the client.");
+        });
+
+        // Skip the remaining five minutes of simulated time and verify cleanup.
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var active = entMan.GetComponent<ActiveBandageComponent>(chest);
+            active.ExpiresAt = Server.ResolveDependency<IGameTiming>().CurTime;
+        });
+
+        await Pair.RunTicksSync(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.False,
+                "The bandage marking must disappear after its timer expires.");
+            Assert.That(entMan.HasComponent<ActiveBandageComponent>(chest), Is.False);
+        });
+
+        await Client.WaitAssertion(() =>
+        {
+            var proto = Client.ResolveDependency<IPrototypeManager>().Index<MarkingPrototype>(ChestBandage);
+            var sprite = (SpriteSpecifier.Rsi) proto.Sprites[0];
+            var layerId = $"{proto.ID}-{sprite.RsiState}";
+            var patientEntity = Client.EntMan.GetEntity(netPatient);
+            var spriteComponent = Client.EntMan.GetComponent<SpriteComponent>(patientEntity);
+
+            var spriteSystem = Client.EntMan.System<SpriteSystem>();
+            Assert.That(spriteSystem.LayerMapTryGet((patientEntity, spriteComponent), layerId, out _, false), Is.False,
+                "The bandage sprite layer must also be removed on the client.");
+        });
+    }
+}
