@@ -7,6 +7,7 @@ using Content.Shared.Backmen.Virology;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Clothing.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
@@ -26,20 +27,22 @@ namespace Content.Server.Backmen.Virology;
 /// Simulates dynamic symptom-based viruses. Legacy disease prototypes remain
 /// handled by <see cref="DiseaseSystem"/>; both systems can coexist on a host.
 /// </summary>
-public sealed class VirusSystem : EntitySystem
+public sealed partial class VirusSystem : EntitySystem
 {
-    [Dependency] private readonly DiseaseSystem _diseases = default!;
-    [Dependency] private readonly BkmBodySharedSystem _body = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly ChatSystem _chat = default!;
-    [Dependency] private readonly InventorySystem _inventory = default!;
-    [Dependency] private readonly EntityLookupSystem _lookup = default!;
-    [Dependency] private readonly SharedTransformSystem _transform = default!;
-    [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly MobStateSystem _mobState = default!;
-    [Dependency] private readonly ISerializationManager _serialization = default!;
+    private static readonly ProtoId<ReagentPrototype> Spaceacillin = "Spaceacillin";
+
+    [Dependency] private DiseaseSystem _diseases = default!;
+    [Dependency] private BkmBodySharedSystem _body = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private ChatSystem _chat = default!;
+    [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private EntityLookupSystem _lookup = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
+    [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
 
     private readonly HashSet<Entity<DiseaseCarrierComponent>> _spreadTargets = new();
     private readonly List<(Entity<DiseaseCarrierComponent> Carrier, string DiseaseId)> _pendingCures = new();
@@ -108,7 +111,7 @@ public sealed class VirusSystem : EntitySystem
     private bool ProcessSecond(EntityUid owner, DiseaseCarrierComponent carrier, ActiveVirus virus)
     {
         TryGetBloodSolution(owner, out _, out var blood);
-        var hasSpaceacillin = blood != null && blood.ContainsPrototype("Spaceacillin");
+        var hasSpaceacillin = blood != null && blood.ContainsPrototype(Spaceacillin);
         var slowdown = hasSpaceacillin ? 0.5f : 1f;
         var properties = virus.Properties;
 

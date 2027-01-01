@@ -12,11 +12,11 @@ namespace Content.Server.Backmen.Medical;
 /// Leaves a temporary gauze marking on the body part treated with a bandage and
 /// removes it when the dressing expires.
 /// </summary>
-public sealed class BandageSystem : EntitySystem
+public sealed partial class BandageSystem : EntitySystem
 {
-    [Dependency] private readonly BkmBodySharedSystem _body = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private BkmBodySharedSystem _body = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
 
     public override void Initialize()
     {

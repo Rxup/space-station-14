@@ -17,7 +17,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Server.Backmen.Surgery.Trauma.Systems;
 
-public sealed class ServerTraumaSystem : TraumaSystem
+public sealed partial class ServerTraumaSystem : TraumaSystem
 {
     [Dependency] private BloodstreamSystem _bloodstream = default!;
 

@@ -5,6 +5,7 @@ using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.FixedPoint;
 using Content.Shared.Item;
 using Robust.Shared.Prototypes;
@@ -17,13 +18,15 @@ namespace Content.Server.Backmen.Virology;
 /// Handles mixing and mutagen-driven mutation of viruses in vials and beakers.
 /// Existing chemistry containers are used as culture vessels.
 /// </summary>
-public sealed class VirusCultureSystem : EntitySystem
+public sealed partial class VirusCultureSystem : EntitySystem
 {
-    [Dependency] private readonly DiseaseSystem _diseases = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
+    private static readonly ProtoId<ReagentPrototype> UnstableMutagen = "UnstableMutagen";
+
+    [Dependency] private DiseaseSystem _diseases = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     private List<VirusSymptomPrototype>? _symptomPrototypes;
     private bool _updating;
@@ -52,7 +55,7 @@ public sealed class VirusCultureSystem : EntitySystem
             : genomes[0];
 
         var needRewrite = genomes.Count > 1;
-        var hasMutagen = solution.ContainsPrototype("UnstableMutagen");
+        var hasMutagen = solution.ContainsPrototype(UnstableMutagen);
         var mutatedNow = false;
 
         if (hasMutagen)

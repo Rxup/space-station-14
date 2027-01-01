@@ -6,9 +6,9 @@ namespace Content.Server.Backmen.Virology;
 /// <summary>
 /// Gives dynamic strains stable display names for the round.
 /// </summary>
-public sealed class VirusRegistrySystem : EntitySystem
+public sealed partial class VirusRegistrySystem : EntitySystem
 {
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
 
     private readonly Dictionary<string, string> _names = new();
 

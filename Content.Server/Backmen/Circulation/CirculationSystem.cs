@@ -27,10 +27,10 @@ public sealed partial class CirculationSystem : EntitySystem
     private const float MaxHypotensionLoss = 0.65f;
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
 
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
-    [Dependency] private readonly BkmBodySharedSystem _body = default!;
-    [Dependency] private readonly ConsciousnessSystem _consciousness = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private BkmBodySharedSystem _body = default!;
+    [Dependency] private ConsciousnessSystem _consciousness = default!;
 
     public override void Initialize()
     {
