@@ -17,3 +17,4 @@ guide-entry-shadowkin-lore = Shadowkin Lore
 guide-entry-superpsi = Super-Psi
 guide-entry-rebell-damage = Damage system
 guide-entry-rebell = ReBELL
+guide-entry-virology = Virology

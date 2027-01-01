@@ -1,0 +1,5 @@
+- type: guideEntry
+  id: Virology
+  name: guide-entry-virology
+  text: "/ServerInfo/_Backmen/Guidebook/Medical/Virology.xml"
+  filterEnabled: true

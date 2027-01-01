@@ -17,3 +17,4 @@ guide-entry-shadowkin-lore = Лор Shadowkin
 guide-entry-superpsi = Супер-пси
 guide-entry-rebell-damage = Система получения урона
 guide-entry-rebell = ReBELL
+guide-entry-virology = Вирусология
