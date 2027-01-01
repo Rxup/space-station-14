@@ -28,7 +28,8 @@ health-analyzer-window-bloodloss-consciousness-impact-text = Влияние кр
 
 health-analyzer-window-entity-unrevivable-text = [color=yellow]Обнаружено уникальное строение тела! Пациент не может быть реанимирован стандартными средствами![/color]
 health-analyzer-window-entity-bleeding-text = У пациента кровотечение!
-health-analyzer-window-entity-diseased-text = [color=orange]Пациент заражён болезнью![/color]
+# backmen: virus-aware infection warning
+health-analyzer-window-entity-diseased-text = [color=orange]Обнаружена инфекция: пациент заражён болезнью или вирусом![/color]
 health-analyzer-window-entity-pain-immune-text = [color=yellow]Похоже, пациент не чувствует боли.[/color]
 
 health-analyzer-window-scan-mode-text = Режим сканирования:

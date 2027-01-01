@@ -249,6 +249,110 @@ public sealed class VirologyTest : GameTest
     }
 
     [Test]
+    public async Task SneezeSpreadsCurrentGenomeAndSyncsBlood()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid source = default;
+        EntityUid target = default;
+        var genome = new VirusGenome(new[]
+        {
+            Gene("LegacySpaceCold"),
+            Gene("ViralCough"),
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            source = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            target = entMan.SpawnAtPosition("MobHuman", map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+
+            var sourceCarrier = entMan.GetComponent<DiseaseCarrierComponent>(source);
+            var targetCarrier = entMan.GetComponent<DiseaseCarrierComponent>(target);
+            targetCarrier.DiseaseResist = -0.7f;
+
+            var virusSystem = entMan.System<VirusSystem>();
+            Assert.That(virusSystem.TryInfect((source, sourceCarrier), genome, 1f), Is.True);
+            virusSystem.SneezeCough(source, sourceCarrier.Viruses[0], "Sneeze");
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var targetCarrier = entMan.GetComponent<DiseaseCarrierComponent>(target);
+            Assert.That(targetCarrier.Viruses, Has.Count.EqualTo(1));
+
+            var received = targetCarrier.Viruses[0].Genome;
+            Assert.That(received.Genes.Any(gene => gene.Symptom.Id == "LegacySpaceCold"), Is.True);
+            Assert.That(received.Genes.Any(gene => gene.Symptom.Id == "ViralCough"), Is.True);
+
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            var stream = entMan.GetComponent<BloodstreamComponent>(target);
+            Assert.That(solutions.TryGetSolution(target, stream.BloodSolutionName, out _, out var blood), Is.True);
+            Assert.That(
+                VirusBloodHelper.CollectGenomes(blood!).Any(genomeData => genomeData.GetGenomeId() == received.GetGenomeId()),
+                Is.True);
+        });
+    }
+
+    [Test]
+    public async Task InfectedCarrier_HasDiseasedMarkerForHudAndAnalyzer()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var carrier = entMan.GetComponent<DiseaseCarrierComponent>(patient);
+            Assert.That(entMan.System<VirusSystem>().TryInfect((patient, carrier), Genome("ViralFever"), 1f), Is.True);
+            Assert.That(entMan.HasComponent<DiseasedComponent>(patient), Is.True);
+
+            entMan.System<VirusSystem>().CureVirus((patient, carrier), carrier.Viruses[0]);
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.EntMan.HasComponent<DiseasedComponent>(patient), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Culture_RequiresFullMutagenDose()
+    {
+        var map = await Pair.CreateTestMap();
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var vial = entMan.SpawnAtPosition("ChemistryEmptyVial", map.GridCoords);
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(vial, "drink", out var vialEntity, out var solution), Is.True);
+
+            var genome = Genome("ViralFever");
+            Assert.That(solutions.TryAddReagent(
+                vialEntity!.Value,
+                "Blood",
+                FixedPoint2.New(10),
+                out _,
+                data: new List<ReagentData> { new VirusData(genome) }), Is.True);
+
+            var before = VirusBloodHelper.CollectGenomes(solution!)[0].GetGenomeId();
+            Assert.That(solutions.TryAddReagent(
+                vialEntity.Value,
+                "UnstableMutagen",
+                FixedPoint2.New(0.5f),
+                out _), Is.True);
+
+            var after = VirusBloodHelper.CollectGenomes(solution!);
+            Assert.That(after, Has.Count.EqualTo(1));
+            Assert.That(after[0].GetGenomeId(), Is.EqualTo(before));
+        });
+    }
+
+    [Test]
     public async Task DamagingSymptoms_AreStageGated()
     {
         await Server.WaitAssertion(() =>

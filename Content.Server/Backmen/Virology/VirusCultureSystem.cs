@@ -55,7 +55,7 @@ public sealed partial class VirusCultureSystem : EntitySystem
             : genomes[0];
 
         var needRewrite = genomes.Count > 1;
-        var hasMutagen = solution.ContainsPrototype(UnstableMutagen);
+        var hasMutagen = solution.GetTotalPrototypeQuantity(UnstableMutagen) >= FixedPoint2.New(1);
         var mutatedNow = false;
 
         if (hasMutagen)
@@ -63,14 +63,30 @@ public sealed partial class VirusCultureSystem : EntitySystem
             var culture = EnsureComp<VirusCultureComponent>(ent.Owner);
             if (_timing.CurTime >= culture.NextMutation)
             {
+                culture.NextMutation = _timing.CurTime + TimeSpan.FromSeconds(5);
                 if (TryMutate(genome, out var mutated))
                 {
+                    FixedPoint2 removed;
+                    _updating = true;
+                    try
+                    {
+                        removed = _solutions.RemoveReagent(
+                            args.Solution,
+                            UnstableMutagen,
+                            FixedPoint2.New(1));
+                    }
+                    finally
+                    {
+                        _updating = false;
+                    }
+
+                    if (removed < FixedPoint2.New(1))
+                        return;
+
                     genome = mutated;
                     needRewrite = true;
                     mutatedNow = true;
                 }
-
-                culture.NextMutation = _timing.CurTime + TimeSpan.FromSeconds(5);
             }
         }
 
@@ -86,10 +102,6 @@ public sealed partial class VirusCultureSystem : EntitySystem
                 _solutions.UpdateChemicals(args.Solution, needsReactionsProcessing: false);
             }
 
-            if (mutatedNow)
-            {
-                _solutions.RemoveReagent(args.Solution, "UnstableMutagen", FixedPoint2.New(1));
-            }
         }
         finally
         {

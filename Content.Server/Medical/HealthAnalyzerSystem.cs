@@ -23,6 +23,7 @@ using Content.Shared.Backmen.Surgery.Wounds; // backmen: wounding
 using Content.Shared.MedicalScanner;
 using Robust.Shared.Utility;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.PowerCell;
 using Content.Shared.Temperature.Components;
@@ -67,6 +68,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     [Dependency] private PainSystem _pain = default!; // backmen: pain
     [Dependency] private HungerSystem _hungerSystem = default!; // backmen: analyzer-satiation
     [Dependency] private ThirstSystem _thirstSystem = default!; // backmen: analyzer-satiation
+    [Dependency] private MobStateSystem _mobState = default!; // backmen: circulation dead readout
     // start-backmen: analyzer-authoritative-damage
     [Dependency] private EntityQuery<ConsciousnessComponent> _consciousnessQuery = default!;
     [Dependency] private DamageableSystem _damageable = default!;
@@ -301,6 +303,14 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             diastolicPressure = circulation.DiastolicPressure;
             pulseRate = circulation.PulseRate;
             perfusion = circulation.Perfusion;
+        }
+
+        if (TryComp<MobStateComponent>(entity, out var mobState) && _mobState.IsDead(entity, mobState))
+        {
+            systolicPressure = 0f;
+            diastolicPressure = 0f;
+            pulseRate = 0f;
+            perfusion = 0f;
         }
 
         if (TryComp<BloodstreamComponent>(entity, out var bloodstream) &&

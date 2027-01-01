@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared.Backmen.Virology;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
@@ -28,8 +29,7 @@ public static class VirusBloodHelper
 
         foreach (var quantity in solution.Contents)
         {
-            if (!IsBloodReagent(quantity.Reagent.Prototype)
-                || quantity.Reagent.Data is not { } data)
+            if (quantity.Reagent.Data is not { } data)
                 continue;
 
             foreach (var dataEntry in data)
@@ -58,14 +58,21 @@ public static class VirusBloodHelper
     /// Replaces the virus data on every blood reagent entry with the supplied
     /// genomes while preserving the blood's DNA and other reagent data.
     /// </summary>
-    public static bool SetGenomes(Solution solution, IReadOnlyCollection<VirusGenome> genomes)
+    public static bool SetGenomes(
+        Solution solution,
+        IReadOnlyCollection<VirusGenome> genomes,
+        IReadOnlyCollection<ProtoId<ReagentPrototype>>? bloodReagents = null)
     {
         var changed = false;
         var rebuilt = new List<ReagentQuantity>(solution.Contents.Count);
 
         foreach (var quantity in solution.Contents)
         {
-            if (!IsBloodReagent(quantity.Reagent.Prototype))
+            var isBlood = bloodReagents != null
+                ? bloodReagents.Contains(quantity.Reagent.Prototype)
+                : IsBloodReagent(quantity.Reagent.Prototype) || HasVirusData(quantity.Reagent);
+
+            if (!isBlood)
             {
                 rebuilt.Add(quantity);
                 continue;
@@ -111,5 +118,13 @@ public static class VirusBloodHelper
         solution.Contents.AddRange(rebuilt);
         solution.ValidateSolution();
         return changed;
+    }
+
+    private static bool HasVirusData(ReagentId reagent)
+    {
+        if (reagent.Data is not { } data)
+            return false;
+
+        return data.Any(entry => entry is VirusData);
     }
 }

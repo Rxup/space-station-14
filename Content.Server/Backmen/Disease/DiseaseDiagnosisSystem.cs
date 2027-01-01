@@ -147,12 +147,23 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
         DiseasePrototype? disease = null;
         VirusGenome? virus = null;
         var consumeSwab = false;
+        var isValidSample = false;
 
         if (TryComp<DiseaseSwabComponent>(args.Used, out var swab))
         {
+            if (!swab.Used)
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
+
             consumeSwab = true;
             disease = swab.Disease;
             virus = swab.VirusGenome?.Clone();
+            isValidSample = true;
         }
         else
         {
@@ -163,11 +174,12 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
                     continue;
 
                 virus = genomes[0];
+                isValidSample = true;
                 break;
             }
         }
 
-        if (disease == null && virus == null)
+        if (!isValidSample)
         {
             _popupSystem.PopupEntity(Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
                 uid,
@@ -366,11 +378,15 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             args.Args.Target.Value,
             args.Args.User);
 
-        if (swab.VirusGenome == null && carrier.Viruses.Count > 0)
-            swab.VirusGenome = _random.Pick(carrier.Viruses).Genome.Clone();
+        var diseaseCount = carrier.Diseases.Count;
+        var virusCount = carrier.Viruses.Count;
+        if (diseaseCount + virusCount == 0)
+            return;
 
-        if (swab.Disease == null && carrier.Diseases.Count > 0)
+        if (_random.Next(diseaseCount + virusCount) < diseaseCount)
             swab.Disease = _random.Pick(carrier.Diseases);
+        else
+            swab.VirusGenome = _random.Pick(carrier.Viruses).Genome.Clone();
     }
 
     /// <summary>
@@ -397,7 +413,8 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             reportTitle = Loc.GetString("diagnoser-virus-report", ("virus", _virusRegistry.GetName(virus)));
             contents = AssembleVirusReport(virus);
 
-            if (!RegisterVirusOnStation(uid, virus))
+            if (!RegisterVirusOnStation(uid, virus)
+                && component.RewardedVirusGenomes.Add(virus.GetGenomeId()))
                 Spawn(ResearchDisk5000, Transform(uid).Coordinates);
         }
         else if (args.Machine.Disease != null)

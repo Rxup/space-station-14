@@ -1,8 +1,10 @@
 using System.Linq;
 using Content.Server.Backmen.Disease;
+using Content.Server.Backmen.Disease.Effects;
 using Content.Server.Chat.Systems;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Disease.Events;
 using Content.Shared.Backmen.Virology;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
@@ -46,6 +48,7 @@ public sealed partial class VirusSystem : EntitySystem
 
     private readonly HashSet<Entity<DiseaseCarrierComponent>> _spreadTargets = new();
     private readonly List<(Entity<DiseaseCarrierComponent> Carrier, string DiseaseId)> _pendingCures = new();
+    private readonly List<ActiveVirus> _contactCandidates = new();
     private Dictionary<string, ProtoId<VirusSymptomPrototype>>? _legacySymptoms;
     private bool _syncingBlood;
 
@@ -289,6 +292,11 @@ public sealed partial class VirusSystem : EntitySystem
         if (!virus.LegacyDiseases.TryGetValue(legacyId.Id, out var legacy))
             return;
 
+        // Classic disease effects pause while the host is in hard crit or dead,
+        // matching the old DiseaseSystem. Cures are handled separately.
+        if (_mobState.IsIncapacitated(owner))
+            return;
+
         var stage = GetLegacyStage(legacy, virus.Stage);
 
         foreach (var effect in legacy.Effects)
@@ -299,6 +307,12 @@ public sealed partial class VirusSystem : EntitySystem
             var chance = Math.Clamp(effect.Probability * thresholdProbability, 0f, 1f);
             if (!_random.Prob(chance))
                 continue;
+
+            if (effect is DiseaseSnough snough)
+            {
+                SneezeCough(owner, virus, snough.EmoteId.Id, snough.AirTransmit);
+                continue;
+            }
 
             try
             {
@@ -320,9 +334,42 @@ public sealed partial class VirusSystem : EntitySystem
         if (HasMask(source))
             return;
 
+        SpreadGenome(source, virus.Genome, symptom.SpreadRange, symptom.SpreadChance * thresholdProbability);
+    }
+
+    /// <summary>
+    /// Emits a sneeze/cough and spreads the *current* genome, not a classic
+    /// prototype, so mixed and mutated strains keep all their symptoms.
+    /// </summary>
+    public void SneezeCough(EntityUid source, ActiveVirus virus, string emoteId, bool airTransmit = true)
+    {
+        if (_mobState.IsDead(source))
+            return;
+
+        var attempt = new AttemptSneezeCoughEvent(emoteId);
+        RaiseLocalEvent(source, attempt);
+        if (attempt.Cancelled)
+            return;
+
+        if (!string.IsNullOrEmpty(emoteId))
+            _chat.TryEmoteWithChat(source, emoteId, forceEmote: true);
+
+        if (!airTransmit || HasMask(source))
+            return;
+
+        SpreadGenome(source, virus.Genome, 2f, 0.3f, protectTargetsWithMasks: false);
+    }
+
+    private void SpreadGenome(
+        EntityUid source,
+        VirusGenome genome,
+        float range,
+        float chance,
+        bool protectTargetsWithMasks = true)
+    {
         var sourcePosition = _transform.GetMapCoordinates(source);
         _spreadTargets.Clear();
-        _lookup.GetEntitiesInRange(sourcePosition, symptom.SpreadRange, _spreadTargets, LookupFlags.Uncontained);
+        _lookup.GetEntitiesInRange(sourcePosition, range, _spreadTargets, LookupFlags.Uncontained);
 
         foreach (var target in _spreadTargets)
         {
@@ -330,14 +377,14 @@ public sealed partial class VirusSystem : EntitySystem
                 continue;
 
             var targetPosition = _transform.GetMapCoordinates(target);
-            if (!_interaction.InRangeUnobstructed(sourcePosition, targetPosition, symptom.SpreadRange))
+            if (!_interaction.InRangeUnobstructed(sourcePosition, targetPosition, range))
                 continue;
 
-            var chance = symptom.SpreadChance * thresholdProbability;
-            if (HasMask(target.Owner))
-                chance *= 0.25f;
+            var targetChance = protectTargetsWithMasks && HasMask(target.Owner)
+                ? chance * 0.25f
+                : chance;
 
-            TryInfect(target, virus.Genome, chance, syncBlood: false);
+            TryInfect(target, genome, targetChance);
         }
     }
 
@@ -353,14 +400,21 @@ public sealed partial class VirusSystem : EntitySystem
         if (!_diseases.Enabled || carrier.Viruses.Count == 0)
             return;
 
-        var virus = carrier.Viruses[0];
-        if (virus.Properties.Spread < VirusSpreadMode.Fluids)
-            return;
-
         if (args.Other == uid || !TryComp<DiseaseCarrierComponent>(args.Other, out var target))
             return;
 
-        TryInfect((args.Other, target), virus.Genome, 0.25f);
+        _contactCandidates.Clear();
+        foreach (var virus in carrier.Viruses)
+        {
+            if (virus.Properties.Spread >= VirusSpreadMode.Fluids)
+                _contactCandidates.Add(virus);
+        }
+
+        if (_contactCandidates.Count == 0)
+            return;
+
+        var chosen = _random.Pick(_contactCandidates);
+        TryInfect((args.Other, target), chosen.Genome, 0.25f);
     }
 
     private void OnBloodSolutionChanged(Entity<BloodstreamComponent> ent, ref SolutionChangedEvent args)
@@ -410,18 +464,23 @@ public sealed partial class VirusSystem : EntitySystem
             return false;
 
         var properties = genome.GetProperties(_prototype);
+        var infectionChance = chance - carrier.Comp.DiseaseResist;
+        if (!forced && (infectionChance <= 0f || !_random.Prob(Math.Clamp(infectionChance, 0f, 1f))))
+            return false;
+
         if (!forced && carrier.Comp.Viruses.Count > 0)
         {
             var existing = carrier.Comp.Viruses[0];
             if (properties.Transmissibility <= existing.Properties.Resistance)
                 return false;
 
-            RemoveVirus(carrier.Comp, existing, addImmunity: false, syncBlood: false);
+            RemoveVirus(
+                carrier.Comp,
+                existing,
+                addImmunity: false,
+                syncBlood: false,
+                removeDiseasedMarker: false);
         }
-
-        var infectionChance = chance - carrier.Comp.DiseaseResist;
-        if (!forced && (infectionChance <= 0f || !_random.Prob(Math.Clamp(infectionChance, 0f, 1f))))
-            return false;
 
         var active = new ActiveVirus
         {
@@ -432,6 +491,7 @@ public sealed partial class VirusSystem : EntitySystem
         InitializeSymptomStates(active);
         InitializeLegacyDiseases(active);
         carrier.Comp.Viruses.Add(active);
+        EnsureComp<DiseasedComponent>(carrier.Owner);
 
         if (syncBlood)
             SynchronizeBlood(carrier.Owner, carrier.Comp);
@@ -557,7 +617,8 @@ public sealed partial class VirusSystem : EntitySystem
         DiseaseCarrierComponent carrier,
         ActiveVirus virus,
         bool addImmunity,
-        bool syncBlood = true)
+        bool syncBlood = true,
+        bool removeDiseasedMarker = true)
     {
         carrier.Viruses.Remove(virus);
 
@@ -572,6 +633,9 @@ public sealed partial class VirusSystem : EntitySystem
 
         if (syncBlood)
             SynchronizeBlood(carrier.Owner, carrier);
+
+        if (removeDiseasedMarker && carrier.Viruses.Count == 0 && carrier.Diseases.Count == 0)
+            RemCompDeferred<DiseasedComponent>(carrier.Owner);
     }
 
     private bool IsImmunityProof(VirusGenome genome)
@@ -656,11 +720,19 @@ public sealed partial class VirusSystem : EntitySystem
         if (!TryGetBloodSolution(uid, out var solutionEntity, out var solution))
             return;
 
+        HashSet<ProtoId<ReagentPrototype>>? bloodReagents = null;
+        if (TryComp<BloodstreamComponent>(uid, out var bloodstream))
+        {
+            bloodReagents = bloodstream.BloodReferenceSolution.Contents
+                .Select(quantity => quantity.Reagent.Prototype)
+                .ToHashSet();
+        }
+
         _syncingBlood = true;
         try
         {
             var genomes = carrier.Viruses.Select(virus => virus.Genome).ToList();
-            if (VirusBloodHelper.SetGenomes(solution!, genomes))
+            if (VirusBloodHelper.SetGenomes(solution!, genomes, bloodReagents))
                 _solutions.UpdateChemicals(solutionEntity, needsReactionsProcessing: false);
         }
         finally

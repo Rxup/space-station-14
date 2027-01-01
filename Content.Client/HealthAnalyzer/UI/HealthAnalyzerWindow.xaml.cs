@@ -524,6 +524,7 @@ namespace Content.Client.HealthAnalyzer.UI
         {
             var visible = BodyMap.Visible && BodyMap.HasVascularNetwork;
             VascularStatusLabel.Visible = visible;
+            VascularStatusScroll.Visible = visible;
             if (!visible)
                 return;
 

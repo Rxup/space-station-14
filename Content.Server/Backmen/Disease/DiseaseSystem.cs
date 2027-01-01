@@ -254,8 +254,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
                 }
             }
 
-            if (carrier.Comp.Diseases.Count ==
-                0) //This is reliable unlike testing Count == 0 right after removal for reasons I don't quite get
+            if (carrier.Comp.Diseases.Count == 0 && carrier.Comp.Viruses.Count == 0)
                 RemCompDeferred<DiseasedComponent>(carrier);
         }
 
@@ -416,6 +415,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         CureAllDiseases(uid, component);
         component.Viruses.Clear();
         component.VirusImmunities.Clear();
+        RemCompDeferred<DiseasedComponent>(uid);
         EntityManager.System<VirusSystem>().SynchronizeBlood(uid, component);
     }
 
@@ -498,10 +498,19 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     private void OnEntitySpeak(EntityUid uid, DiseasedComponent component, EntitySpokeEvent args)
     {
-        if (TryComp<DiseaseCarrierComponent>(uid, out var carrier))
+        if (!TryComp<DiseaseCarrierComponent>(uid, out var carrier))
+            return;
+
+        if (carrier.Diseases.Count > 0)
         {
             SneezeCough(uid, _random.Pick(carrier.Diseases).ID, string.Empty);
+            return;
         }
+
+        var virus = carrier.Viruses.FirstOrDefault(candidate =>
+            candidate.Genome.LegacyDisease != null || candidate.LegacyDiseases.Count > 0);
+        if (virus != null)
+            EntityManager.System<VirusSystem>().SneezeCough(uid, virus, string.Empty);
     }
 
     /// <summary>

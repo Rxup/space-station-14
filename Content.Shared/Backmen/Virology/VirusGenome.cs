@@ -198,9 +198,6 @@ public static class VirusGenomeEvaluator
         if (properties.Spread >= VirusSpreadMode.Fluids)
             routes |= VirusTransmissionRoutes.Contact;
 
-        if (properties.Spread == VirusSpreadMode.Airborne)
-            routes |= VirusTransmissionRoutes.Air;
-
         foreach (var gene in genome.Genes)
         {
             if (gene.Neutered || !prototype.TryIndex(gene.Symptom, out var symptom))

@@ -193,7 +193,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
             {
                 foreach (var (type, amount) in damage.DamageDict.ToList())
                 {
-                    _wounds.TryHaltAllBleeding(part, force: true, includeVessels: true);
+                    _wounds.TryHaltAllBleeding(part, force: true);
                     _wounds.TryHealWoundsOnWoundable(part, -amount, type, out _, ignoreMultipliers: true);
                 }
             }
@@ -214,7 +214,7 @@ public sealed partial class SurgerySystem : SharedSurgerySystem
         {
             foreach (var (type, amount) in damage.DamageDict.ToList())
             {
-                _wounds.TryHaltAllBleeding(part, force: true, includeVessels: true);
+                _wounds.TryHaltAllBleeding(part, force: true);
                 _wounds.TryHealWoundsOnWoundable(part, -amount, type, out _, ignoreMultipliers: true);
             }
         }
