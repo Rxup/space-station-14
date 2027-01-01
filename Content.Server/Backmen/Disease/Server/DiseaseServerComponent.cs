@@ -1,4 +1,5 @@
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 
 namespace Content.Server.Backmen.Disease.Server;
 
@@ -10,4 +11,10 @@ public sealed partial class DiseaseServerComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public List<DiseasePrototype> Diseases = new();
+
+    /// <summary>
+    /// Dynamic virus strains discovered on this station network.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public List<VirusGenome> VirusGenomes = new();
 }

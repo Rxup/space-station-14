@@ -1,4 +1,5 @@
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
@@ -44,6 +45,12 @@ public sealed partial class StainableComponent : Component
     /// </summary>
     [ViewVariables]
     public HashSet<ProtoId<DiseasePrototype>> Pathogens = new();
+
+    /// <summary>
+    /// Dynamic virus strains carried by this contamination.
+    /// </summary>
+    [ViewVariables]
+    public List<VirusGenome> Viruses = new();
 }
 
 [Serializable, NetSerializable]

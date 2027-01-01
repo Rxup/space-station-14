@@ -1,4 +1,5 @@
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 
 namespace Content.Server.Backmen.Disease.Components;
 
@@ -24,4 +25,7 @@ public sealed partial class DiseaseVaccineComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public DiseasePrototype? Disease;
+
+    [ViewVariables(VVAccess.ReadWrite)]
+    public VirusGenome? VirusGenome;
 }

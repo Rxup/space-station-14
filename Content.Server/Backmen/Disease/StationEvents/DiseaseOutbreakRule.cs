@@ -1,3 +1,4 @@
+using Content.Server.Backmen.Virology;
 using Content.Server.Station.Components;
 using Content.Server.StationEvents.Events;
 using Content.Shared.Backmen.Disease;
@@ -12,6 +13,7 @@ public sealed partial class DiseaseOutbreakRule : StationEventSystem<DiseaseOutb
 {
     [Dependency] private DiseaseSystem _diseaseSystem = default!;
     [Dependency] private MobStateSystem _mobStateSystem = default!;
+    [Dependency] private VirusSystem _virusSystem = default!;
 
     /// <summary>
     /// Finds 2-5 random, alive entities that can host diseases
@@ -46,6 +48,27 @@ public sealed partial class DiseaseOutbreakRule : StationEventSystem<DiseaseOutb
 
         // We're going to filter the above out to only alive mobs. Might change after future mobstate rework
         var toInfect = RobustRandom.Next(2, 5);
+
+        if (aliveList.Count == 0)
+            return;
+
+        if (component.DynamicVirusChance > 0f
+            && RobustRandom.Prob(component.DynamicVirusChance))
+        {
+            var genome = VirusGenomeFactory.GenerateRandom(PrototypeManager, RobustRandom);
+            if (genome.Genes.Count > 0)
+            {
+                foreach (var target in aliveList)
+                {
+                    if (toInfect-- == 0)
+                        break;
+
+                    _virusSystem.TryInfect(target, genome, chance: 1f);
+                }
+
+                return;
+            }
+        }
 
         var diseaseName = RobustRandom.Pick(component.NotTooSeriousDiseases);
 

@@ -27,6 +27,7 @@ public sealed partial class DiseaseEffectSystem : SharedDiseaseEffectSystem
         SubscribeLocalEvent<DiseaseCarrierComponent, DiseaseEffectArgs<DiseaseCyborgConversion>>(DiseaseCyborgConversion);
         SubscribeLocalEvent<DiseaseCarrierComponent, DiseaseEffectArgs<DiseaseDropItems>>(DiseaseDropItems);
         SubscribeLocalEvent<DiseaseCarrierComponent, DiseaseEffectArgs<DiseaseApplyLube>>(DiseaseApplyLube);
+        SubscribeLocalEvent<DiseaseCarrierComponent, DiseaseEffectArgs<DiseaseTemperatureChange>>(DiseaseTemperatureChange);
 
         SubscribeLocalEvent<DiseaseInfectionSpreadEvent>(OnSpreadEvent);
     }

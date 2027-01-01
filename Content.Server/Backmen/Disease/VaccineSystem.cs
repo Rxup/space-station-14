@@ -1,11 +1,14 @@
+using System.Linq;
 using Content.Server.Backmen.Disease.Components;
 using Content.Server.Backmen.Disease.Server;
+using Content.Server.Backmen.Virology;
 using Content.Server.DoAfter;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Research.Systems;
 using Content.Shared.Backmen.Disease;
 using Content.Shared.Backmen.Disease.Events;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
@@ -29,6 +32,7 @@ public sealed partial class VaccineSystem : EntitySystem
     [Dependency] private DoAfterSystem _doAfterSystem = default!;
     [Dependency] private AudioSystem _audioSystem = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
+    [Dependency] private VirusRegistrySystem _virusRegistry = default!;
 
     public override void Initialize()
     {
@@ -81,6 +85,20 @@ public sealed partial class VaccineSystem : EntitySystem
         if (_storageSystem.GetMaterialAmount(uid, "Biomass") < component.BiomassCost * args.Amount)
             return;
 
+        if (args.Disease.StartsWith("virus:", StringComparison.Ordinal))
+        {
+            var genomeId = args.Disease["virus:".Length..];
+            var genome = component.DiseaseServer?.VirusGenomes.FirstOrDefault(
+                existing => existing.GetGenomeId() == genomeId);
+            if (genome == null)
+                return;
+
+            component.Queued = args.Amount;
+            QueueNextVirus(uid, component, genome);
+            UpdateUserInterfaceState(uid, component, true);
+            return;
+        }
+
         if (!_prototypeManager.TryIndex<DiseasePrototype>(args.Disease, out var disease))
             return;
 
@@ -97,6 +115,23 @@ public sealed partial class VaccineSystem : EntitySystem
             return;
 
         machine.Disease = disease;
+        machine.VirusGenome = null;
+        EnsureComp<DiseaseMachineRunningComponent>(uid);
+        _diseaseDiagnosisSystem.UpdateAppearance(uid, true, true);
+        _audioSystem.PlayPvs(component.RunningSoundPath, uid);
+    }
+
+    private void QueueNextVirus(
+        EntityUid uid,
+        DiseaseVaccineCreatorComponent component,
+        VirusGenome genome,
+        DiseaseMachineComponent? machine = null)
+    {
+        if (!Resolve(uid, ref machine))
+            return;
+
+        machine.Disease = null;
+        machine.VirusGenome = genome.Clone();
         EnsureComp<DiseaseMachineRunningComponent>(uid);
         _diseaseDiagnosisSystem.UpdateAppearance(uid, true, true);
         _audioSystem.PlayPvs(component.RunningSoundPath, uid);
@@ -116,22 +151,35 @@ public sealed partial class VaccineSystem : EntitySystem
         // spawn a vaccine
         var vaxx = Spawn(args.Machine.MachineOutput, Transform(uid).Coordinates);
 
-        if (args.Machine.Disease == null)
+        if (args.Machine.Disease == null && args.Machine.VirusGenome == null)
             return;
-
-        _metaData.SetEntityName(vaxx, Loc.GetString("vaccine-name", ("disease", Loc.GetString(args.Machine.Disease.Name))));
-        _metaData.SetEntityDescription(vaxx, Loc.GetString("vaccine-desc", ("disease", Loc.GetString(args.Machine.Disease.Name))));
 
         if (!TryComp<DiseaseVaccineComponent>(vaxx, out var vaxxComp))
             return;
 
-        vaxxComp.Disease = args.Machine.Disease;
+        if (args.Machine.VirusGenome != null)
+        {
+            var virusName = _virusRegistry.GetName(args.Machine.VirusGenome);
+            _metaData.SetEntityName(vaxx, Loc.GetString("virus-vaccine-name", ("virus", virusName)));
+            _metaData.SetEntityDescription(vaxx, Loc.GetString("virus-vaccine-desc", ("virus", virusName)));
+            vaxxComp.VirusGenome = args.Machine.VirusGenome.Clone();
+        }
+        else if (args.Machine.Disease != null)
+        {
+            var diseaseName = Loc.GetString(args.Machine.Disease.Name);
+            _metaData.SetEntityName(vaxx, Loc.GetString("vaccine-name", ("disease", diseaseName)));
+            _metaData.SetEntityDescription(vaxx, Loc.GetString("vaccine-desc", ("disease", diseaseName)));
+            vaxxComp.Disease = args.Machine.Disease;
+        }
 
         component.Queued--;
         if (component.Queued > 0)
         {
             args.Dequeue = false;
-            QueueNext(uid, component, args.Machine.Disease, args.Machine);
+            if (args.Machine.VirusGenome != null)
+                QueueNextVirus(uid, component, args.Machine.VirusGenome, args.Machine);
+            else if (args.Machine.Disease != null)
+                QueueNext(uid, component, args.Machine.Disease, args.Machine);
             UpdateUserInterfaceState(uid, component);
         }
         else
@@ -196,6 +244,11 @@ public sealed partial class VaccineSystem : EntitySystem
                     continue;
 
                 diseases.Add((disease.ID, disease.Name));
+            }
+
+            foreach (var genome in component.DiseaseServer.VirusGenomes)
+            {
+                diseases.Add(("virus:" + genome.GetGenomeId(), _virusRegistry.GetName(genome)));
             }
 
             hasServer = true;
@@ -269,10 +322,26 @@ public sealed partial class VaccineSystem : EntitySystem
 
     private void OnDoAfter(EntityUid uid, DiseaseVaccineComponent component, VaccineDoAfterEvent args)
     {
-        if (args.Handled || args.Cancelled || !TryComp<DiseaseCarrierComponent>(args.Args.Target, out var carrier) || component.Disease == null)
+        if (args.Handled || args.Cancelled || !TryComp<DiseaseCarrierComponent>(args.Args.Target, out var carrier))
             return;
 
-        Vaccinate(carrier, component.Disease);
+        if (component.Disease != null)
+        {
+            Vaccinate(carrier, component.Disease);
+        }
+        else if (component.VirusGenome != null)
+        {
+            var genomeId = component.VirusGenome.GetGenomeId();
+            if (carrier.Viruses.Any(virus => virus.Genome.GetGenomeId() == genomeId))
+                return;
+
+            carrier.VirusImmunities.Add(genomeId);
+        }
+        else
+        {
+            return;
+        }
+
         QueueDel(uid);
         args.Handled = true;
     }

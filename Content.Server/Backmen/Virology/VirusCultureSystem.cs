@@ -1,0 +1,199 @@
+using System.Linq;
+using Content.Server.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Components.SolutionManager;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.FixedPoint;
+using Content.Shared.Item;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
+using Robust.Shared.Timing;
+
+namespace Content.Server.Backmen.Virology;
+
+/// <summary>
+/// Handles mixing and mutagen-driven mutation of viruses in vials and beakers.
+/// Existing chemistry containers are used as culture vessels.
+/// </summary>
+public sealed class VirusCultureSystem : EntitySystem
+{
+    [Dependency] private readonly DiseaseSystem _diseases = default!;
+    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private readonly IPrototypeManager _prototype = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
+
+    private List<VirusSymptomPrototype>? _symptomPrototypes;
+    private bool _updating;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<ItemComponent, SolutionChangedEvent>(OnSolutionChanged);
+    }
+
+    private void OnSolutionChanged(Entity<ItemComponent> ent, ref SolutionChangedEvent args)
+    {
+        if (_updating
+            || !_diseases.Enabled
+            || HasComp<BloodstreamComponent>(ent.Owner))
+            return;
+
+        var solution = args.Solution.Comp.Solution;
+        var genomes = VirusBloodHelper.CollectGenomes(solution);
+        if (genomes.Count == 0)
+            return;
+
+        var genome = genomes.Count > 1
+            ? MixGenomes(genomes)
+            : genomes[0];
+
+        var needRewrite = genomes.Count > 1;
+        var hasMutagen = solution.ContainsPrototype("UnstableMutagen");
+        var mutatedNow = false;
+
+        if (hasMutagen)
+        {
+            var culture = EnsureComp<VirusCultureComponent>(ent.Owner);
+            if (_timing.CurTime >= culture.NextMutation)
+            {
+                if (TryMutate(genome, out var mutated))
+                {
+                    genome = mutated;
+                    needRewrite = true;
+                    mutatedNow = true;
+                }
+
+                culture.NextMutation = _timing.CurTime + TimeSpan.FromSeconds(5);
+            }
+        }
+
+        if (!needRewrite && !mutatedNow)
+            return;
+
+        _updating = true;
+        try
+        {
+            if (needRewrite)
+            {
+                VirusBloodHelper.SetGenomes(solution, new[] { genome });
+                _solutions.UpdateChemicals(args.Solution, needsReactionsProcessing: false);
+            }
+
+            if (mutatedNow)
+            {
+                _solutions.RemoveReagent(args.Solution, "UnstableMutagen", FixedPoint2.New(1));
+            }
+        }
+        finally
+        {
+            _updating = false;
+        }
+    }
+
+    public VirusGenome MixGenomes(IReadOnlyCollection<VirusGenome> genomes)
+    {
+        var result = new VirusGenome();
+        var first = genomes.First();
+        var sameIdentity = genomes.All(genome => genome.LegacyDisease == first.LegacyDisease);
+
+        foreach (var genome in genomes)
+        {
+            foreach (var gene in genome.Genes)
+            {
+                var existing = result.Genes.FindIndex(item => item.Symptom == gene.Symptom);
+                if (existing < 0)
+                {
+                    result.Genes.Add(gene);
+                }
+                else if (result.Genes[existing].Neutered && !gene.Neutered)
+                {
+                    result.Genes[existing] = gene;
+                }
+            }
+        }
+
+        while (result.Genes.Count > VirusGenome.MaxSymptoms)
+            result.Genes.RemoveAt(_random.Next(result.Genes.Count));
+
+        if (sameIdentity
+            && result.Genes.Count == first.Genes.Count
+            && result.Genes.All(first.Genes.Contains))
+        {
+            result.LegacyDisease = first.LegacyDisease;
+        }
+
+        return result;
+    }
+
+    public bool TryMutate(VirusGenome genome, out VirusGenome mutated)
+    {
+        mutated = genome.Clone();
+        var result = mutated;
+        result.Normalize();
+
+        var available = GetSymptomPrototypes()
+            .Where(symptom => symptom.CanGenerateRandomly)
+            .ToList();
+
+        var canAdd = result.Genes.Count < VirusGenome.MaxSymptoms
+            && available.Any(symptom => !result.HasSymptom(symptom.ID));
+        var canRemove = result.Genes.Count > 1;
+        var canNeuter = result.Genes.Any(gene => !gene.Neutered);
+
+        var operations = new List<int>(3);
+        if (canAdd)
+            operations.Add(0);
+        if (canRemove)
+            operations.Add(1);
+        if (canNeuter)
+            operations.Add(2);
+
+        if (operations.Count == 0)
+            return false;
+
+        switch (_random.Pick(operations))
+        {
+            case 0:
+                var candidates = available
+                    .Where(symptom => !result.HasSymptom(symptom.ID))
+                    .ToList();
+                if (candidates.Count == 0)
+                    return false;
+
+                var added = _random.Pick(candidates);
+                result.Genes.Add(new VirusGene(added.ID, added.StartsNeutered));
+                break;
+
+            case 1:
+                result.Genes.RemoveAt(_random.Next(result.Genes.Count));
+                break;
+
+            default:
+                var neuterCandidates = result.Genes
+                    .Select((gene, index) => (gene, index))
+                    .Where(item => !item.gene.Neutered)
+                    .ToList();
+                if (neuterCandidates.Count == 0)
+                    return false;
+
+                var chosenIndex = _random.Pick(neuterCandidates).index;
+                var chosen = result.Genes[chosenIndex];
+                chosen.Neutered = true;
+                result.Genes[chosenIndex] = chosen;
+                break;
+        }
+
+        result.Normalize();
+        result.LegacyDisease = null;
+        return true;
+    }
+
+    private List<VirusSymptomPrototype> GetSymptomPrototypes()
+    {
+        return _symptomPrototypes ??= _prototype.EnumeratePrototypes<VirusSymptomPrototype>().ToList();
+    }
+}

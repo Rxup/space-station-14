@@ -8,3 +8,4 @@
     duration: 1
     earliestStart: 15
   - type: DiseaseOutbreakRule
+    dynamicVirusChance: 0.5

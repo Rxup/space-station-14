@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Backmen.Virology;
 using Content.Server.Backmen.Disease.Components;
 using Content.Server.Backmen.Disease.Cures;
 using Content.Server.Chat.Systems;
@@ -185,6 +186,21 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
                     cureReagent.Reagent != reagentId)
                     continue;
                 cureReagent.MetabolizedAmount += amount;
+            }
+        }
+
+        foreach (var virus in ent.Comp.Viruses)
+        {
+            foreach (var legacy in virus.LegacyDiseases.Values)
+            {
+                var stage = VirusSystem.GetLegacyStage(legacy, virus.Stage);
+                foreach (var cure in legacy.Cures)
+                {
+                    if (!cure.Stages.Contains(stage) || cure is not DiseaseReagentCure cureReagent ||
+                        cureReagent.Reagent != reagentId)
+                        continue;
+                    cureReagent.MetabolizedAmount += amount;
+                }
             }
         }
     }
@@ -398,6 +414,9 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
     private void OnRejuvenate(EntityUid uid, DiseaseCarrierComponent component, RejuvenateEvent args)
     {
         CureAllDiseases(uid, component);
+        component.Viruses.Clear();
+        component.VirusImmunities.Clear();
+        EntityManager.System<VirusSystem>().SynchronizeBlood(uid, component);
     }
 
     /// <summary>
@@ -447,6 +466,12 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     public void CureDisease(Entity<DiseaseCarrierComponent> carrier, ProtoId<DiseasePrototype> disease)
     {
+        if (EntityManager.System<VirusSystem>().QueueCure(carrier, disease.Id))
+        {
+            _popupSystem.PopupEntity(Loc.GetString("disease-cured"), carrier.Owner, carrier.Owner);
+            return;
+        }
+
         _cureQueue.Add((carrier, disease));
         _popupSystem.PopupEntity(Loc.GetString("disease-cured"), carrier.Owner, carrier.Owner);
     }
@@ -586,14 +611,22 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         if (!Resolve(host, ref target, false))
             return;
 
+        if (!_prototypeManager.TryIndex(addedDisease, out var added))
+            return;
+
+        var virusSystem = EntityManager.System<VirusSystem>();
+        if (virusSystem.TryCreateLegacyGenome(added, out var legacyGenome))
+        {
+            virusSystem.TryInfect((host, target), legacyGenome, 1f, forced: true);
+            return;
+        }
+
         foreach (var disease in target.AllDiseases)
         {
             if (disease == addedDisease) //ID because of the way protoypes work
                 return;
         }
 
-        if (!_prototypeManager.TryIndex(addedDisease, out var added))
-            return;
         var freshDisease = _serializationManager.CreateCopy(added, notNullableOverride: true);
 
         //if (freshDisease == null)
@@ -626,7 +659,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         var infectionChance = chance - carrier.Comp.DiseaseResist;
         if (infectionChance <= 0)
             return;
-        if (_random.Prob(infectionChance))
+        if (_random.Prob(Math.Clamp(infectionChance, 0f, 1f)))
             TryAddDisease(carrier.Owner, disease, carrier);
     }
 

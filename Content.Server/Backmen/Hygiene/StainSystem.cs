@@ -1,7 +1,10 @@
+using System.Linq;
 using Content.Server.Backmen.Disease;
+using Content.Server.Backmen.Virology;
 using Content.Server.Chemistry.TileReactions;
 using Content.Server.Forensics;
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.Backmen.FootPrint;
 using Content.Shared.Backmen.Hygiene;
 using Content.Shared.Chemistry;
@@ -39,6 +42,7 @@ public sealed partial class StainSystem : SharedStainSystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private DiseaseSystem _diseases = default!;
+    [Dependency] private VirusSystem _virusSystem = default!;
     [Dependency] private IRobustRandom _random = default!;
 
     private const float MinIntensity = 0.01f;
@@ -152,6 +156,8 @@ public sealed partial class StainSystem : SharedStainSystem
             comp.Reagents.ScaleTo(comp.MaxVolume);
 
         AddPathogens((target, comp), pathogenSource);
+        AddViruses((target, comp), staining);
+        AddSourceViruses((target, comp), pathogenSource);
         UpdateAppearance((target, comp));
         return true;
     }
@@ -226,7 +232,10 @@ public sealed partial class StainSystem : SharedStainSystem
             return FixedPoint2.Zero;
 
         if (fraction >= 1f)
+        {
             comp.Pathogens.Clear();
+            comp.Viruses.Clear();
+        }
 
         if (comp.Reagents.Volume <= FixedPoint2.Zero)
             return FixedPoint2.Zero;
@@ -242,6 +251,7 @@ public sealed partial class StainSystem : SharedStainSystem
         {
             comp.Reagents.RemoveAllSolution();
             comp.Pathogens.Clear();
+            comp.Viruses.Clear();
         }
 
         var bloodRemoved = bloodBefore - BloodVolume(comp.Reagents);
@@ -433,12 +443,15 @@ public sealed partial class StainSystem : SharedStainSystem
 
     public bool HasPathogens(EntityUid uid)
     {
-        return _stainQuery.TryComp(uid, out var comp) && comp.Pathogens.Count > 0;
+        return _stainQuery.TryComp(uid, out var comp)
+            && (comp.Pathogens.Count > 0 || comp.Viruses.Count > 0);
     }
 
     public bool HasPathogen(EntityUid uid, ProtoId<DiseasePrototype> disease)
     {
-        return _stainQuery.TryComp(uid, out var comp) && comp.Pathogens.Contains(disease);
+        return _stainQuery.TryComp(uid, out var comp)
+            && (comp.Pathogens.Contains(disease)
+                || comp.Viruses.Any(virus => virus.LegacyDisease == disease));
     }
 
     private void AddPathogens(Entity<StainableComponent> target, EntityUid? source)
@@ -456,16 +469,67 @@ public sealed partial class StainSystem : SharedStainSystem
         }
     }
 
+    private static void AddViruses(Entity<StainableComponent> target, Solution source)
+    {
+        foreach (var quantity in source.Contents)
+        {
+            if (quantity.Reagent.Data is not { } data)
+                continue;
+
+            foreach (var dataEntry in data)
+            {
+                if (dataEntry is not VirusData virus)
+                    continue;
+
+                var genome = virus.Genome.Clone();
+                var id = genome.GetGenomeId();
+                if (id == "EMPTY"
+                    || target.Comp.Viruses.Any(existing => existing.GetGenomeId() == id))
+                    continue;
+
+                target.Comp.Viruses.Add(genome);
+            }
+        }
+    }
+
+    private void AddSourceViruses(Entity<StainableComponent> target, EntityUid? source)
+    {
+        if (source is not { } sourceUid
+            || !_diseases.Enabled
+            || TerminatingOrDeleted(sourceUid)
+            || !TryComp<DiseaseCarrierComponent>(sourceUid, out var carrier))
+            return;
+
+        foreach (var virus in carrier.Viruses)
+        {
+            var genome = virus.Genome.Clone();
+            var id = genome.GetGenomeId();
+            if (id == "EMPTY"
+                || target.Comp.Viruses.Any(existing => existing.GetGenomeId() == id))
+                continue;
+
+            target.Comp.Viruses.Add(genome);
+        }
+    }
+
     private void OnStainContact(Entity<StainableComponent> ent, ref ContactInteractionEvent args)
     {
         if (!_diseases.Enabled
-            || ent.Comp.Pathogens.Count == 0
             || TerminatingOrDeleted(args.Other)
             || !TryComp<DiseaseCarrierComponent>(args.Other, out var carrier))
             return;
 
-        var disease = _random.Pick(ent.Comp.Pathogens);
-        _diseases.TryInfect((args.Other, carrier), disease, ContactPathogenInfectionChance);
+        if (ent.Comp.Pathogens.Count > 0)
+        {
+            var disease = _random.Pick(ent.Comp.Pathogens);
+            _diseases.TryInfect((args.Other, carrier), disease, ContactPathogenInfectionChance);
+        }
+
+        if (ent.Comp.Viruses.Count > 0)
+        {
+            var virus = _random.Pick(ent.Comp.Viruses);
+            _virusSystem.TryInfect((args.Other, carrier), virus, ContactPathogenInfectionChance);
+        }
     }
 
     public bool WashEntity(EntityUid uid, float skinFraction, float wornFraction, float heldFraction)

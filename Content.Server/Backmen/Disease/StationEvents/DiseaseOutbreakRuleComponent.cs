@@ -23,4 +23,11 @@ public sealed partial class DiseaseOutbreakRuleComponent : Component
         "BirdFlew",
         "TongueTwister"
     };
+
+    /// <summary>
+    /// Chance that an outbreak uses a freshly generated dynamic virus strain
+    /// instead of one of the legacy disease prototypes.
+    /// </summary>
+    [DataField("dynamicVirusChance")]
+    public float DynamicVirusChance = 0.5f;
 }

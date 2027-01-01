@@ -1,4 +1,5 @@
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server.Backmen.Disease.Components;
@@ -27,6 +28,12 @@ public sealed partial class DiseaseMachineComponent : Component
     /// </summary>
     [ViewVariables]
     public DiseasePrototype? Disease;
+
+    /// <summary>
+    /// Dynamic virus genome currently being diagnosed or turned into a vaccine.
+    /// </summary>
+    [ViewVariables]
+    public VirusGenome? VirusGenome;
     /// <summary>
     /// What the machine will spawn
     /// </summary>
