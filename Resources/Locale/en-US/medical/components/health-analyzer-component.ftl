@@ -11,6 +11,11 @@ health-analyzer-window-entity-critical-text = Critical
 health-analyzer-window-entity-temperature-text = Temperature:
 health-analyzer-window-entity-blood-level-text = Blood Pressure:
 health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } mmHg
+health-analyzer-vascular-legend = [color=#ff6666]● arteries[/color]  [color=#66aaff]● veins[/color]  [color=#e2b341]● tourniquet[/color]
+health-analyzer-vascular-no-flow = [color=#ff6b6b]Blood flow stopped[/color]
+health-analyzer-vascular-artery-warning = [color=#ff6b6b]Arterial break: { $part }[/color]
+health-analyzer-vascular-vein-warning = [color=#66aaff]Venous injury: { $part }[/color]
+health-analyzer-vascular-tourniquet-warning = [color=#e2b341]Tourniquet: { $part }[/color]
 health-analyzer-window-entity-status-text = Status:
 health-analyzer-window-entity-damage-total-text = Total Damage:
 

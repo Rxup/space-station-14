@@ -3,6 +3,7 @@ using System.Linq;
 using Content.Shared.Armor;
 using Content.Shared.Backmen.Armor;
 using Content.Shared.Backmen.CCVar;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Pain.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
@@ -23,12 +24,16 @@ public partial class TraumaSystem
     private const string TraumaContainerId = "Traumas";
 
     private float _nerveDamageThreshold = 0.7f;
+    private float _arteryHitChance = 0.05f;
+    private float _veinHitChance = 0.25f;
 
     private void InitProcess()
     {
         SubscribeLocalEvent<TraumaInflicterComponent, ComponentStartup>(OnTraumaInflicterStartup);
 
         Subs.CVar(_cfg, CCVars.NerveDamageThreshold, value => _nerveDamageThreshold = value, true);
+        Subs.CVar(_cfg, CCVars.ArteryHitChance, value => _arteryHitChance = value, true);
+        Subs.CVar(_cfg, CCVars.VeinHitChance, value => _veinHitChance = value, true);
     }
 
     private void OnTraumaInflicterStartup(
@@ -259,14 +264,65 @@ public partial class TraumaSystem
             RandomOrganTraumaChance((target, woundable), woundInflicter))
             traumaList.Add(TraumaType.OrganDamage);
 
-        //if (RandomVeinsTraumaChance(woundable))
-        //    traumaList.Add(TraumaType.VeinsDamage);
+        if (woundInflicter.Comp.AllowedTraumas.Contains(TraumaType.VeinsDamage) &&
+            RandomVeinsTraumaChance((target, woundable), woundInflicter))
+            traumaList.Add(TraumaType.VeinsDamage);
 
         if (woundInflicter.Comp.AllowedTraumas.Contains(TraumaType.Dismemberment) &&
             RandomDismembermentTraumaChance((target, woundable), woundInflicter))
             traumaList.Add(TraumaType.Dismemberment);
 
         return traumaList;
+    }
+
+    /// <summary>
+    /// Rolls for a vascular injury. The arterial and venous base chances are
+    /// combined, then armour and helmets reduce the total with the same trauma
+    /// deduction as organ trauma. The artery/vein split is chosen separately.
+    /// </summary>
+    [PublicAPI]
+    public bool RandomVeinsTraumaChance(Entity<WoundableComponent> target, Entity<TraumaInflicterComponent> woundInflicter)
+    {
+        if (!woundInflicter.Comp.AllowedTraumas.Contains(TraumaType.VeinsDamage) ||
+            !HasComp<BleedInflicterComponent>(woundInflicter))
+            return false;
+
+        if (!TryGetWoundableTraumaContext(target, out var bodyUid, out var partType, out _))
+            return false;
+
+        var deduction = GetTraumaChanceDeduction(
+            woundInflicter,
+            bodyUid,
+            target,
+            Comp<WoundComponent>(woundInflicter).WoundSeverityPoint,
+            TraumaType.VeinsDamage,
+            partType);
+
+        var chance = FixedPoint2.Clamp(
+            FixedPoint2.New(_arteryHitChance + _veinHitChance)
+            - deduction
+            + target.Comp.PassiveTraumaChances[TraumaType.VeinsDamage],
+            0,
+            1);
+
+        return Random.Prob((float) chance);
+    }
+
+    /// <summary>
+    /// Picks the injured vessel after a vascular trauma roll succeeded.
+    /// The default 0.05 arterial / 0.25 venous split makes the arterial hit
+    /// chance about five percent on an unarmoured wound hit.
+    /// </summary>
+    [PublicAPI]
+    public BloodVesselKind RollVesselKind()
+    {
+        var total = _arteryHitChance + _veinHitChance;
+        if (total <= 0f)
+            return BloodVesselKind.Vein;
+
+        return Random.Prob(Math.Clamp(_arteryHitChance / total, 0f, 1f))
+            ? BloodVesselKind.Artery
+            : BloodVesselKind.Vein;
     }
 
     [PublicAPI]
@@ -278,12 +334,24 @@ public partial class TraumaSystem
             if (!TryComp<ArmorComponent>(ent, out var armour))
                 continue;
 
-            if (!inflicter.Comp.AllowArmourDeduction.Contains(traumaType) && armour.TraumaDeductions[traumaType] >= 0)
+            // Vascular protection is deliberately identical to organ protection:
+            // use the armour's OrganDamage deduction, and let a wound that allows
+            // armour to deduct organ trauma do the same for vessels.
+            var deductionType = traumaType == TraumaType.VeinsDamage
+                ? TraumaType.OrganDamage
+                : traumaType;
+
+            var allowsDeduction = inflicter.Comp.AllowArmourDeduction.Contains(traumaType)
+                || traumaType == TraumaType.VeinsDamage
+                && inflicter.Comp.AllowArmourDeduction.Contains(TraumaType.OrganDamage);
+
+            if (!allowsDeduction && armour.TraumaDeductions.GetValueOrDefault(deductionType) >= FixedPoint2.Zero)
                 continue;
 
             if (armour.ArmorCoverage.Contains(coverage))
             {
-                deduction += ArmorBalance.GetEffectiveTraumaDeduction(armour.TraumaDeductions[traumaType]);
+                deduction += ArmorBalance.GetEffectiveTraumaDeduction(
+                    armour.TraumaDeductions.GetValueOrDefault(deductionType));
             }
         }
 

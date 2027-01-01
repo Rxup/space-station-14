@@ -1,6 +1,7 @@
 using Content.Shared.Backmen.Body.Systems; // backmen: body
 using System.Linq;
 using Content.Shared.Alert;
+using Content.Shared.Backmen.Circulation;
 // start-backmen: hygiene
 using Content.Shared.Backmen.Hygiene;
 // end-backmen: hygiene
@@ -156,7 +157,13 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         var bleedsQuery = EntityQueryEnumerator<BleedInflicterComponent>();
         while (bleedsQuery.MoveNext(out var ent, out var bleeds))
         {
-            var canBleed = CanWoundBleed((ent, bleeds)) && bleeds.BleedingAmount > 0;
+            // Deep vessel injuries stay "bleeding" for treatment purposes even
+            // while a tourniquet stops the actual blood loss. This keeps wound
+            // healing blocked and lets surgeons find/repair the vessel without
+            // first reopening the bleeding.
+            var canBleed = bleeds.VesselKind != BloodVesselKind.None
+                ? bleeds.BleedingAmount > 0
+                : CanWoundBleed((ent, bleeds)) && bleeds.BleedingAmount > 0;
             if (bleeds.IsBleeding != canBleed)
             {
                 bleeds.IsBleeding = canBleed;
@@ -165,6 +172,19 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
 
             if (!bleeds.IsBleeding)
                 continue;
+
+            // Deep vessel wounds bleed at a steady rate until treated. They do
+            // not taper off like ordinary surface wounds.
+            if (bleeds.VesselKind != BloodVesselKind.None)
+            {
+                var vesselScaling = FixedPoint2.New(1);
+                if (bleeds.Scaling != vesselScaling)
+                {
+                    bleeds.Scaling = vesselScaling;
+                    Dirty(ent, bleeds);
+                }
+                continue;
+            }
 
             var totalTime = bleeds.ScalingFinishesAt - bleeds.ScalingStartsAt;
             var remainingTime = bleeds.ScalingFinishesAt - _timing.CurTime;
@@ -430,6 +450,33 @@ public abstract partial class SharedBloodstreamSystem : EntitySystem
         {
             args.Message.PushNewline();
             args.Message.AddMarkupOrThrow(Loc.GetString("bloodstream-component-slight-bleeding", ("target", ent.Owner)));
+        }
+
+        var arterialVesselInjury = false;
+        var venousVesselInjury = false;
+        foreach (var bodyPart in _body.GetDistributedDamageTargets(ent.Owner))
+        {
+            foreach (var wound in _wound.GetWoundableWoundsWithComp<BleedInflicterComponent>(bodyPart))
+            {
+                if (wound.Comp2.VesselKind == BloodVesselKind.Artery)
+                    arterialVesselInjury = true;
+                else if (wound.Comp2.VesselKind == BloodVesselKind.Vein)
+                    venousVesselInjury = true;
+            }
+
+            if (arterialVesselInjury)
+                break;
+        }
+
+        if (arterialVesselInjury)
+        {
+            args.Message.PushNewline();
+            args.Message.AddMarkupOrThrow(Loc.GetString("bloodstream-component-arterial-vessel-injury"));
+        }
+        else if (venousVesselInjury)
+        {
+            args.Message.PushNewline();
+            args.Message.AddMarkupOrThrow(Loc.GetString("bloodstream-component-venous-vessel-injury"));
         }
 
         // If the mob's blood level is below the damage threshhold, the pale message is added.

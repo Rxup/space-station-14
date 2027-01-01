@@ -37,7 +37,7 @@ public sealed partial class TourniquetSystem : EntitySystem
     [Dependency] private BloodstreamSystem _bloodstream = default!;
     [Dependency] private BackmenMedicalTargetSystem _medicalTarget = default!;
 
-    private const string TourniquetContainerId = "Tourniquet";
+    public const string TourniquetContainerId = "Tourniquet";
 
     public override void Initialize()
     {

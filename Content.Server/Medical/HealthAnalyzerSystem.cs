@@ -1,4 +1,6 @@
 using Content.Server.Medical.Components;
+using Content.Server.Backmen.Tourniquet;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery.Pain.Systems;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body;
@@ -54,6 +56,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
     [Dependency] private SharedDoAfterSystem _doAfterSystem = default!;
     [Dependency] private ItemToggleSystem _toggle = default!;
     [Dependency] private SharedSolutionContainerSystem _solutionContainerSystem = default!;
+    [Dependency] private SharedContainerSystem _containerSystem = default!;
     [Dependency] private BkmBodySharedSystem _bodySystem = default!; // backmen: body
     [Dependency] private WoundSystem _woundSystem = default!; // backmen edit
     [Dependency] private UserInterfaceSystem _uiSystem = default!;
@@ -285,8 +288,20 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             bodyTemperature = temp.CurrentTemperature;
 
         var bloodAmount = float.NaN;
+        var systolicPressure = float.NaN;
+        var diastolicPressure = float.NaN;
+        var pulseRate = float.NaN;
+        var perfusion = float.NaN;
         var bleeding = false;
         var unrevivable = false;
+
+        if (TryComp<CirculationComponent>(entity, out var circulation))
+        {
+            systolicPressure = circulation.SystolicPressure;
+            diastolicPressure = circulation.DiastolicPressure;
+            pulseRate = circulation.PulseRate;
+            perfusion = circulation.Perfusion;
+        }
 
         if (TryComp<BloodstreamComponent>(entity, out var bloodstream) &&
             _solutionContainerSystem.ResolveSolution(entity, bloodstream.BloodSolutionName,
@@ -425,6 +440,22 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
         if (HasComp<BodyComponent>(entity))
         {
             bodyOrgans = new List<HealthAnalyzerBodyOrgan>();
+            var tourniquetedParts = new HashSet<EntityUid>();
+            if (_containerSystem.TryGetContainer(
+                    entity,
+                    TourniquetSystem.TourniquetContainerId,
+                    out var tourniquetContainer))
+            {
+                foreach (var contained in tourniquetContainer.ContainedEntities)
+                {
+                    if (TryComp<TourniquetComponent>(contained, out var tourniquet)
+                        && tourniquet.BodyPartTourniqueted is { } tourniquetedPart)
+                    {
+                        tourniquetedParts.Add(tourniquetedPart);
+                    }
+                }
+            }
+
             foreach (var woundable in _bodySystem.GetWoundableTargets(entity))
             {
                 if (!TryComp<OrganComponent>(woundable, out var organ)
@@ -432,16 +463,35 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
                     || !SurgeryBodyPartMapping.TryGetBodyPartType(category, out var organPartType, out var organSymmetry))
                     continue;
 
-                var severity = TryComp<WoundableComponent>(woundable, out var woundableComp)
-                    ? woundableComp.WoundableSeverity
-                    : WoundableSeverity.Healthy;
+                var woundableComp = CompOrNull<WoundableComponent>(woundable);
+                var severity = woundableComp?.WoundableSeverity ?? WoundableSeverity.Healthy;
+                var arteryInjured = false;
+                var veinInjured = false;
+
+                if (woundableComp != null)
+                {
+                    foreach (var wound in _woundSystem.GetWoundableWoundsWithComp<BleedInflicterComponent>(
+                                 woundable, woundableComp))
+                    {
+                        if (wound.Comp2.VesselKind == BloodVesselKind.Artery)
+                            arteryInjured = true;
+                        else if (wound.Comp2.VesselKind == BloodVesselKind.Vein)
+                            veinInjured = true;
+
+                        if (arteryInjured && veinInjured)
+                            break;
+                    }
+                }
 
                 bodyOrgans.Add(new HealthAnalyzerBodyOrgan(
                     GetNetEntity(woundable),
                     category.Id,
                     organPartType,
                     organSymmetry ?? BodyPartSymmetry.None,
-                    severity));
+                    severity,
+                    arteryInjured,
+                    veinInjured,
+                    tourniquetedParts.Contains(woundable)));
             }
 
             if (bodyOrgans.Count == 0)
@@ -468,7 +518,11 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             organAlerts,
             damageDisplay,
             boneAlerts,
-            bodyOrgans); // backmen: analyzer-body-organs
+            bodyOrgans, // backmen: analyzer-body-organs
+            systolicPressure,
+            diastolicPressure,
+            pulseRate,
+            perfusion);
     }
 
     private HealthAnalyzerDamageDisplay GetDamageDisplay(

@@ -56,7 +56,7 @@ public sealed partial class PainCausesDisplay : Control
         _audio = _entManager.System<AudioSystem>();
     }
 
-    public void UpdatePainCauses(Dictionary<string, float>? painCauses, float? totalPain = null, EntityUid? target = null, bool isDead = false)
+    public void UpdatePainCauses(Dictionary<string, float>? painCauses, float? totalPain = null, EntityUid? target = null, bool isDead = false, float? pulseRate = null)
     {
         RootContainer.RemoveAllChildren();
 
@@ -74,7 +74,7 @@ public sealed partial class PainCausesDisplay : Control
             .Where(pair => IsDisplayedPainCause(pair.Key) && pair.Value > 0)
             .ToDictionary(pair => pair.Key, pair => pair.Value);
 
-        if ((displayPainCauses == null || displayPainCauses.Count == 0) && totalPain == null && !isDead)
+        if ((displayPainCauses == null || displayPainCauses.Count == 0) && totalPain == null && !isDead && !pulseRate.HasValue)
         {
             Visible = false;
             _pulseRate = 0;
@@ -85,11 +85,18 @@ public sealed partial class PainCausesDisplay : Control
 
         Visible = true;
 
-        var hasNerveSystemPain = totalPain.HasValue || isDead;
+        var hasNerveSystemPain = totalPain.HasValue || isDead || pulseRate.HasValue;
         var hasBodyPainCauses = displayPainCauses is { Count: > 0 };
-        var newPulseRate = hasNerveSystemPain
-            ? PainPulseControl.GetPulse(isDead ? 0f : totalPain ?? 0f, isDead)
-            : 0;
+        var newPulseRate = 0;
+        if (hasNerveSystemPain)
+        {
+            newPulseRate = pulseRate.HasValue && !float.IsNaN(pulseRate.Value)
+                ? Math.Clamp((int) MathF.Round(pulseRate.Value), 0, 300)
+                : PainPulseControl.GetPulse(isDead ? 0f : totalPain ?? 0f, isDead);
+
+            if (isDead)
+                newPulseRate = 0;
+        }
 
         if (newPulseRate != _pulseRate)
         {
@@ -97,10 +104,13 @@ public sealed partial class PainCausesDisplay : Control
             _nextPulseBeep = 0;
         }
 
-        UpdateFlatlineTone(isDead && hasNerveSystemPain);
+        UpdateFlatlineTone(hasNerveSystemPain && newPulseRate <= 0);
 
         if (hasNerveSystemPain)
-            RootContainer.AddChild(CreateNerveSystemPainSection(isDead ? 0f : totalPain ?? 0f, isDead));
+            RootContainer.AddChild(CreateNerveSystemPainSection(
+                isDead ? 0f : totalPain ?? 0f,
+                newPulseRate,
+                isDead));
 
         if (hasBodyPainCauses)
         {
@@ -206,7 +216,7 @@ public sealed partial class PainCausesDisplay : Control
         };
     }
 
-    private BoxContainer CreateNerveSystemPainSection(float totalPain, bool isDead)
+    private BoxContainer CreateNerveSystemPainSection(float totalPain, int pulseRate, bool isDead)
     {
         var container = new BoxContainer
         {
@@ -231,7 +241,7 @@ public sealed partial class PainCausesDisplay : Control
         labelRow.AddChild(new Label
         {
             Text = Loc.GetString("health-analyzer-window-pulse-rate-value",
-                ("bpm", PainPulseControl.GetPulse(totalPain, isDead))),
+                ("bpm", pulseRate)),
             HorizontalAlignment = HAlignment.Right,
             FontColorOverride = pulseColor,
         });
@@ -239,7 +249,7 @@ public sealed partial class PainCausesDisplay : Control
         container.AddChild(labelRow);
 
         var pulse = new PainPulseControl();
-        pulse.SetPain(totalPain, _maxPainValue, pulseColor, isDead);
+        pulse.SetPain(totalPain, _maxPainValue, pulseColor, isDead, pulseRate);
         container.AddChild(pulse);
 
         return container;

@@ -28,6 +28,7 @@ public sealed partial class PainPulseControl : Control
     private float _maxPain = HealthAnalyzerPainScale.DefaultMaxPain;
     private Color _color = Color.FromHex("#39E65A");
     private bool _dead;
+    private int? _pulseOverride;
 
     public PainPulseControl()
     {
@@ -38,12 +39,13 @@ public sealed partial class PainPulseControl : Control
         MouseFilter = MouseFilterMode.Ignore;
     }
 
-    public void SetPain(float pain, float maxPain, Color color, bool dead = false)
+    public void SetPain(float pain, float maxPain, Color color, bool dead = false, int? pulseRate = null)
     {
         _pain = Math.Max(0f, pain);
         _maxPain = Math.Max(1f, maxPain);
         _color = color;
         _dead = dead;
+        _pulseOverride = pulseRate;
         _time = _timing.CurTime.TotalSeconds;
     }
 
@@ -57,6 +59,14 @@ public sealed partial class PainPulseControl : Control
 
         var bpm = RestingPulse + Math.Max(0f, pain) * PulsePerPain;
         return (int) MathF.Round(Math.Clamp(bpm, RestingPulse, MaxPulse));
+    }
+
+    private int GetCurrentPulse()
+    {
+        if (_dead)
+            return 0;
+
+        return _pulseOverride ?? GetPulse(_pain, _dead);
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -90,8 +100,9 @@ public sealed partial class PainPulseControl : Control
             handle.DrawLine(new Vector2(0f, y), new Vector2(width, y), grid);
         }
 
+        var pulse = GetCurrentPulse();
         var stage = HealthAnalyzerPainScale.GetStage(_pain);
-        var amplitudeScale = _dead ? 0f : stage switch
+        var amplitudeScale = _dead || pulse <= 0 ? 0f : stage switch
         {
             HealthAnalyzerPainStage.Pain => 0.48f,
             HealthAnalyzerPainStage.Agony => 0.68f,
@@ -102,7 +113,7 @@ public sealed partial class PainPulseControl : Control
 
         var baselineY = height * BaselineFraction;
         var amplitude = height * AmplitudeFraction * amplitudeScale;
-        var beatsPerSecond = GetPulse(_pain, _dead) / 60.0;
+        var beatsPerSecond = pulse / 60.0;
         var visibleBeats = MathF.Max(2.5f, width / 85f);
 
         var actualWidth = width;

@@ -12,6 +12,11 @@ health-analyzer-window-entity-temperature-text = Температура:
 health-analyzer-window-entity-status-text = Статус:
 health-analyzer-window-entity-blood-level-text = Давление:
 health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } мм рт. ст.
+health-analyzer-vascular-legend = [color=#ff6666]● артерии[/color]  [color=#66aaff]● вены[/color]  [color=#e2b341]● жгут[/color]
+health-analyzer-vascular-no-flow = [color=#ff6b6b]Кровоток остановлен[/color]
+health-analyzer-vascular-artery-warning = [color=#ff6b6b]Разрыв артерии: { $part }[/color]
+health-analyzer-vascular-vein-warning = [color=#66aaff]Повреждение вены: { $part }[/color]
+health-analyzer-vascular-tourniquet-warning = [color=#e2b341]Жгут: { $part }[/color]
 health-analyzer-window-entity-damage-total-text = Общие повреждения:
 
 health-analyzer-window-damage-group-text = { $damageGroup }: { $amount }
