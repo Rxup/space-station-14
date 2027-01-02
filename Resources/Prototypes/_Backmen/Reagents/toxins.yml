@@ -26,7 +26,7 @@
   flavor: bitter
   color: "#b428c9"
   slipData:
-    requiredSlipSpeed: 2.5
+    requiredSlipSpeed: 3.5 # backmen: do not slip while walking
   friction: 0.3
   reactiveEffects:
     Acidic:

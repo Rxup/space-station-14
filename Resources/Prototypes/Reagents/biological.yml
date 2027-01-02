@@ -266,8 +266,8 @@
   color: "#87ab08"
   physicalDesc: reagent-physical-desc-pungent
   slipData:
-    requiredSlipSpeed: 2.5 # backmen: vomit-slip
-  friction: 0.3 # backmen: vomit-slip
+    requiredSlipSpeed: 4.0 #It's not as slippery as water
+  friction: 0.4
   metabolisms:
     Digestion:
       metabolites:
