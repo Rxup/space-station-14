@@ -1,4 +1,4 @@
-﻿using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Disease;
 using Content.Shared.EntityEffects;
 using Content.Shared.Mobs.Components;
 using JetBrains.Annotations;
@@ -32,7 +32,7 @@ public sealed partial class ChemMiasmaPoolSourceEntityEffectSystem : EntityEffec
         if (disease is not { } diseaseId)
             return;
 
-        _disease.TryAddDisease(entity, diseaseId);
+        _disease.TryInfectFromEnvironment(entity.Owner, diseaseId);
     }
 }
 

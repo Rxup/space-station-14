@@ -10,6 +10,22 @@ public sealed partial class VirusGenome
 {
     public const int MaxSymptoms = 2;
 
+    /// <summary>
+    /// Normal strains and mixing are capped by <see cref="MaxSymptoms"/>, but
+    /// mutation may accumulate more than two symptoms.
+    /// </summary>
+    public const int MaxMutatedSymptoms = 4;
+
+    /// <summary>
+    /// Maximum number of active severe symptoms in a mutated strain.
+    /// </summary>
+    public const int MaxMutatedSevereSymptoms = 2;
+
+    /// <summary>
+    /// Symptom severity from which it counts as severe for mutation limits.
+    /// </summary>
+    public const int SevereSymptomThreshold = 3;
+
     [DataField("genes")]
     public List<VirusGene> Genes = new();
 
@@ -140,6 +156,11 @@ public readonly record struct VirusProperties(
 
 public static class VirusGenomeEvaluator
 {
+    private const int MaxStageSpeed = 6;
+    private const int MaxTransmissibility = 11;
+    private const int MaxResistance = 12;
+    private const int MaxStealth = 8;
+
     public static VirusProperties Compute(VirusGenome genome, IPrototypeManager prototype)
     {
         var resistance = 0;
@@ -161,6 +182,14 @@ public static class VirusGenomeEvaluator
             if (!gene.Neutered)
                 severity += symptom.Severity;
         }
+
+        // Keep additive symptom stats from turning a large mutation into an
+        // instant, ultra-contagious strain. The caps are intentionally below
+        // their natural additive ceilings.
+        resistance = Math.Clamp(resistance, -5, MaxResistance);
+        stealth = Math.Clamp(stealth, -5, MaxStealth);
+        stageSpeed = Math.Clamp(stageSpeed, -10, MaxStageSpeed);
+        transmissibility = Math.Clamp(transmissibility, 0, MaxTransmissibility);
 
         if (severity > 0f)
         {

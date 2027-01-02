@@ -32,6 +32,9 @@ namespace Content.Server.Backmen.Virology;
 public sealed partial class VirusSystem : EntitySystem
 {
     private static readonly ProtoId<ReagentPrototype> Spaceacillin = "Spaceacillin";
+    private const int MinAirSpreadStage = 4;
+    private const int MinLegacyHarmStage = 4;
+    private const float MutationLoadPenaltyPerGene = 0.25f;
 
     [Dependency] private DiseaseSystem _diseases = default!;
     [Dependency] private BkmBodySharedSystem _body = default!;
@@ -170,6 +173,10 @@ public sealed partial class VirusSystem : EntitySystem
         if (virus.LegacyDiseases.Count > 0)
             ProcessLegacyCures(owner, carrier, virus);
 
+        var activeGenes = virus.Genome.Genes.Count(gene => !gene.Neutered);
+        var mutationPenalty = 1f
+            + MutationLoadPenaltyPerGene * Math.Max(0, activeGenes - VirusGenome.MaxSymptoms);
+
         for (var i = 0; i < virus.Genome.Genes.Count; i++)
         {
             if (i >= virus.SymptomStates.Count)
@@ -203,7 +210,10 @@ public sealed partial class VirusSystem : EntitySystem
 
             state.Timer = GetSymptomDelay(symptom);
             var threshold = GetThresholdMultipliers(virus, symptom);
-            var activationChance = Math.Clamp(symptom.ActivationChance * threshold.Probability, 0f, 1f);
+            var activationChance = Math.Clamp(
+                symptom.ActivationChance * threshold.Probability / mutationPenalty,
+                0f,
+                1f);
             if (!_random.Prob(activationChance))
                 continue;
 
@@ -304,6 +314,9 @@ public sealed partial class VirusSystem : EntitySystem
             if (!effect.Stages.Contains(stage))
                 continue;
 
+            if (virus.Stage < MinLegacyHarmStage && IsHarmfulLegacyEffect(effect))
+                continue;
+
             var chance = Math.Clamp(effect.Probability * thresholdProbability, 0f, 1f);
             if (!_random.Prob(chance))
                 continue;
@@ -325,13 +338,25 @@ public sealed partial class VirusSystem : EntitySystem
         }
     }
 
+    private static bool IsHarmfulLegacyEffect(DiseaseEffect effect)
+    {
+        return effect switch
+        {
+            DiseaseHealthChange healthChange => healthChange.Damage.DamageDict.Values.Any(value => value > 0),
+            DiseaseAdjustReagent => true,
+            DiseasePolymorph => true,
+            DiseaseCyborgConversion => true,
+            _ => false,
+        };
+    }
+
     private void SpreadAir(
         EntityUid source,
         ActiveVirus virus,
         VirusSymptomPrototype symptom,
         float thresholdProbability)
     {
-        if (HasMask(source))
+        if (HasMask(source) || virus.Stage < MinAirSpreadStage)
             return;
 
         SpreadGenome(source, virus.Genome, symptom.SpreadRange, symptom.SpreadChance * thresholdProbability);
@@ -355,6 +380,9 @@ public sealed partial class VirusSystem : EntitySystem
             _chat.TryEmoteWithChat(source, emoteId, forceEmote: true);
 
         if (!airTransmit || HasMask(source))
+            return;
+
+        if (virus.Stage < MinAirSpreadStage)
             return;
 
         SpreadGenome(source, virus.Genome, 2f, 0.3f, protectTargetsWithMasks: false);
@@ -712,14 +740,16 @@ public sealed partial class VirusSystem : EntitySystem
 
     private static float SeverityCycles(float severity)
     {
+        // More severe strains take longer to shake off naturally; Spaceacillin
+        // and vaccinations are the intended shortcuts for them.
         return severity switch
         {
-            <= 1f => 180f,
-            <= 2f => 150f,
-            <= 3f => 120f,
-            <= 4f => 90f,
-            <= 5f => 60f,
-            _ => 40f,
+            <= 1f => 40f,
+            <= 2f => 70f,
+            <= 3f => 100f,
+            <= 4f => 130f,
+            <= 5f => 160f,
+            _ => 180f,
         };
     }
 

@@ -5,13 +5,9 @@
   id: Miasma
   diseases:
   - VentCough
-  - AMIV
   - SpaceCold
   - SpaceFlu
   - BirdFlew
-  - VanAusdallsRobovirus
-  - BleedersBite
-  - Plague
   - TongueTwister
 
 - type: diseasePool
@@ -29,5 +25,4 @@
   - SpaceCold
   - SpaceFlu
   - BirdFlew
-  - Plague
   - TongueTwister

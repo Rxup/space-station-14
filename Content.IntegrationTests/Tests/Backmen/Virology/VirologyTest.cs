@@ -238,6 +238,7 @@ public sealed class VirologyTest : GameTest
 
             var targetCarrier = entMan.GetComponent<DiseaseCarrierComponent>(target);
             targetCarrier.DiseaseResist = -0.7f;
+            sourceCarrier.Viruses[0].Stage = 4;
         });
 
         await Pair.RunTicksSync(SGameTiming.TickRate * 4);
@@ -249,6 +250,60 @@ public sealed class VirologyTest : GameTest
                 carrier.Viruses.Any(virus => virus.Genome.LegacyDisease?.Id == "SpaceCold"),
                 Is.True,
                 "A sneeze from a space cold carrier must infect a nearby susceptible mob.");
+        });
+    }
+
+    [Test]
+    public async Task LegacyDamage_IsGatedUntilStageFour()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            entMan.System<DiseaseSystem>().TryAddDisease(patient, "VentCough");
+        });
+
+        await Pair.RunTicksSync(2);
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var carrier = entMan.GetComponent<DiseaseCarrierComponent>(patient);
+            var legacy = carrier.Viruses.Single().LegacyDiseases["VentCough"];
+            legacy.Effects.OfType<DiseaseHealthChange>().Single().Probability = 1f;
+        });
+
+        await Pair.RunTicksSync(SGameTiming.TickRate * 5);
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            damage.GetAllDamage(patient).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Caustic"), out var caustic);
+            Assert.That(caustic, Is.EqualTo(FixedPoint2.Zero),
+                "Legacy damage must not fire before the fourth stage.");
+        });
+
+        for (var i = 0; i < 5; i++)
+        {
+            await Server.WaitPost(() =>
+            {
+                var carrier = Server.EntMan.GetComponent<DiseaseCarrierComponent>(patient);
+                if (carrier.Viruses.Count > 0)
+                    carrier.Viruses[0].Stage = 4;
+            });
+
+            await Pair.RunTicksSync(SGameTiming.TickRate);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            damage.GetAllDamage(patient).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Caustic"), out var caustic);
+            Assert.That(caustic, Is.GreaterThan(FixedPoint2.Zero),
+                "Legacy damage must become active from the fourth stage.");
         });
     }
 
@@ -276,6 +331,7 @@ public sealed class VirologyTest : GameTest
 
             var virusSystem = entMan.System<VirusSystem>();
             Assert.That(virusSystem.TryInfect((source, sourceCarrier), genome, 1f), Is.True);
+            sourceCarrier.Viruses[0].Stage = 4;
             virusSystem.SneezeCough(source, sourceCarrier.Viruses[0], "Sneeze");
         });
 
@@ -347,7 +403,7 @@ public sealed class VirologyTest : GameTest
             Assert.That(solutions.TryAddReagent(
                 vialEntity.Value,
                 "UnstableMutagen",
-                FixedPoint2.New(0.5f),
+                FixedPoint2.New(4.9f),
                 out _), Is.True);
 
             var after = VirusBloodHelper.CollectGenomes(solution!);
@@ -549,6 +605,43 @@ public sealed class VirologyTest : GameTest
 
             Assert.That(found, Is.True,
                 "Mutation must be able to produce a strain with more than two symptoms.");
+        });
+    }
+
+    [Test]
+    public async Task Mutation_RespectsGeneAndSevereSymptomCaps()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var culture = entMan.System<VirusCultureSystem>();
+            var prototypes = Server.ResolveDependency<IPrototypeManager>();
+            Server.ResolveDependency<IRobustRandom>().SetSeed(24680);
+
+            var templates = new[]
+            {
+                Genome("ViralChills", "ViralFever", "ViralHeadache", "ViralItching"),
+                Genome("ViralVomiting", "ViralHypoxia", "ViralHeadache"),
+            };
+
+            foreach (var template in templates)
+            {
+                for (var i = 0; i < 64; i++)
+                {
+                    if (!culture.TryMutate(template.Clone(), out var mutated))
+                        continue;
+
+                    Assert.That(mutated.Genes.Count,
+                        Is.LessThanOrEqualTo(VirusGenome.MaxMutatedSymptoms));
+
+                    var activeSevere = mutated.Genes.Count(gene =>
+                        !gene.Neutered
+                        && prototypes.Index<VirusSymptomPrototype>(gene.Symptom).Severity
+                            >= VirusGenome.SevereSymptomThreshold);
+                    Assert.That(activeSevere,
+                        Is.LessThanOrEqualTo(VirusGenome.MaxMutatedSevereSymptoms));
+                }
+            }
         });
     }
 
@@ -789,6 +882,7 @@ public sealed class VirologyTest : GameTest
 
             Assert.That(virusSystem.TryInfect((activeSource, activeCarrier), activeGenome, 1f), Is.True);
             Assert.That(virusSystem.TryInfect((neuteredSource, neuteredCarrier), neuteredGenome, 1f), Is.True);
+            activeCarrier.Viruses[0].Stage = 4;
 
             entMan.EventBus.RaiseLocalEvent(
                 activeSource,
@@ -924,6 +1018,28 @@ public sealed class VirologyTest : GameTest
                     $"An infected host must not metabolize its own blood as poison (uid={patient}).");
             }
         });
+    }
+
+    [Test]
+    public async Task EnvironmentalIndexCases_AreRateLimited()
+    {
+        var map = await Pair.CreateTestMap();
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var disease = entMan.System<DiseaseSystem>();
+            var first = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var second = entMan.SpawnAtPosition(
+                "MobHuman",
+                map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+
+            Assert.That(disease.TryInfectFromEnvironment(first, "SpaceCold"), Is.True);
+            Assert.That(disease.TryInfectFromEnvironment(second, "SpaceCold"), Is.False,
+                "Environmental index cases must respect the natural outbreak cooldown.");
+        });
+
+        await Pair.RunTicksSync(2);
     }
 
     [Test]

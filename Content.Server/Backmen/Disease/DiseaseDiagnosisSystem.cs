@@ -224,14 +224,46 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             HasComp<ToolComponent>(args.Used)) //This check ensures tools don't break without yaml ordering jank
             return;
 
-        if (!TryComp<DiseaseSwabComponent>(args.Used, out var swab)
-            || (swab.Disease == null && swab.VirusGenome == null)
-            || (swab.Disease != null && !swab.Disease.Infectious && swab.VirusGenome == null))
+        DiseasePrototype? disease = null;
+        VirusGenome? virus = null;
+        var consumeSample = false;
+
+        if (TryComp<DiseaseSwabComponent>(args.Used, out var swab))
         {
-            _popupSystem.PopupEntity(Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
-                uid,
-                args.User);
-            return;
+            if ((swab.Disease == null && swab.VirusGenome == null)
+                || (swab.Disease != null && !swab.Disease.Infectious && swab.VirusGenome == null))
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
+
+            disease = swab.Disease;
+            virus = swab.VirusGenome?.Clone();
+            consumeSample = true;
+        }
+        else
+        {
+            foreach (var (_, solution) in _solutionContainer.EnumerateSolutions(args.Used))
+            {
+                var genomes = VirusBloodHelper.CollectGenomes(solution.Comp.Solution);
+                if (genomes.Count == 0)
+                    continue;
+
+                virus = genomes[0].Clone();
+                break;
+            }
+
+            if (virus == null)
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
         }
 
         if (!_storageSystem.CanChangeMaterialAmount(uid, "Biomass", (0 - component.BiomassCost)))
@@ -252,9 +284,10 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             args.User);
 
         var machine = Comp<DiseaseMachineComponent>(uid);
-        machine.VirusGenome = swab.VirusGenome?.Clone();
-        machine.Disease = machine.VirusGenome == null ? swab.Disease : null;
-        QueueDel(args.Used);
+        machine.VirusGenome = virus;
+        machine.Disease = virus == null ? disease : null;
+        if (consumeSample)
+            QueueDel(args.Used);
 
         EnsureComp<DiseaseMachineRunningComponent>(uid);
         UpdateAppearance(uid, true, true);

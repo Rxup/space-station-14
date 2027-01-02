@@ -67,4 +67,11 @@ public sealed partial class DiseaseCarrierComponent : Component
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
     public HashSet<string> VirusImmunities = new();
+
+    /// <summary>
+    /// Accumulated cold damage towards a natural cold-exposure infection.
+    /// Server-only runtime state; intentionally not serialized.
+    /// </summary>
+    [ViewVariables]
+    public float ColdExposure;
 }

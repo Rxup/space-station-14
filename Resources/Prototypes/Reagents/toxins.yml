@@ -119,6 +119,7 @@
             Poison: 1
       # start-backmen: mold-disease
       - !type:ChemCauseRandomDisease
+        probability: 0.15
         scaling: false
         pool: Mold
         conditions:
