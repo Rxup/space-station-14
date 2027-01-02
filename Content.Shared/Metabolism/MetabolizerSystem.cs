@@ -169,8 +169,9 @@ public sealed partial class MetabolizerSystem : EntitySystem
             if (!_prototypeManager.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto))
                 continue;
 
-            // Skip blood reagents
-            if (ev.Reagents.Contains(reagent))
+            // Skip the host's own blood. Pathogen metadata (VirusData) on the
+            // reagent id must not make it look like a foreign transfusion.
+            if (ev.IsExcluded(reagent))
                 continue;
 
             if (proto.Metabolisms is null || !proto.Metabolisms.Metabolisms.TryGetValue(stage, out var entry))

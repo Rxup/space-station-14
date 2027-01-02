@@ -12,10 +12,13 @@ using Content.Server.Hands.Systems;
 using Content.Shared.Backmen.Disease;
 using Content.Shared.Backmen.Virology;
 using Content.Shared.Body.Components;
+using Content.Shared.Body.Events;
 using Content.Shared.Chat;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
@@ -824,5 +827,206 @@ public sealed class VirologyTest : GameTest
                     Is.EqualTo(target.GetGenomeId()));
             }
         });
+    }
+
+    [Test]
+    public async Task VirusData_DoesNotMakeOwnBloodForeign()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid legacyPatient = default;
+        EntityUid dynamicPatient = default;
+        EntityUid control = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            legacyPatient = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            dynamicPatient = entMan.SpawnAtPosition(
+                "MobHuman",
+                map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+            control = entMan.SpawnAtPosition(
+                "MobHuman",
+                map.GridCoords.Offset(new Vector2(1f, 0f)));
+
+            var disease = entMan.System<DiseaseSystem>();
+            disease.TryAddDisease(legacyPatient, "SpaceCold");
+
+            var dynamicCarrier = entMan.GetComponent<DiseaseCarrierComponent>(dynamicPatient);
+            Assert.That(
+                entMan.System<VirusSystem>().TryInfect(
+                    (dynamicPatient, dynamicCarrier), Genome("ViralCough"), 1f),
+                Is.True);
+
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            foreach (var patient in new[] { legacyPatient, dynamicPatient })
+            {
+                var stream = entMan.GetComponent<BloodstreamComponent>(patient);
+                Assert.That(
+                    solutions.TryGetSolution(patient, stream.BloodSolutionName, out _, out var blood),
+                    Is.True);
+                Assert.That(VirusBloodHelper.HasVirus(blood!), Is.True);
+
+                var reference = stream.BloodReferenceSolution.Contents
+                    .First(quantity => quantity.Reagent.Prototype.Id == "Blood")
+                    .Reagent;
+                var ownBlood = blood!.Contents
+                    .First(quantity => quantity.Reagent.Prototype.Id == "Blood")
+                    .Reagent;
+
+                Assert.That(ownBlood.Equals(reference), Is.False,
+                    "VirusData must be the only difference from the reference blood id.");
+
+                var exclusion = new MetabolismExclusionEvent();
+                exclusion.Reagents.Add(reference);
+                Assert.That(exclusion.IsExcluded(ownBlood), Is.True,
+                    "Own blood must stay excluded from metabolism while it carries a virus.");
+            }
+        });
+
+        await Pair.RunTicksSync(SGameTiming.TickRate * 15);
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            foreach (var patient in new[] { legacyPatient, dynamicPatient, control })
+            {
+                damage.GetAllDamage(patient).DamageDict.TryGetValue(
+                    new ProtoId<DamageTypePrototype>("Poison"), out var poison);
+                Assert.That(poison, Is.EqualTo(FixedPoint2.Zero),
+                    $"An infected host must not metabolize its own blood as poison (uid={patient}).");
+            }
+        });
+    }
+
+    [Test]
+    public async Task ForeignBlood_IsStillMetabolizedAsPoison()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid donor = default;
+        EntityUid recipient = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            donor = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            recipient = entMan.SpawnAtPosition(
+                "MobHuman",
+                map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            var donorStream = entMan.GetComponent<BloodstreamComponent>(donor);
+            var recipientStream = entMan.GetComponent<BloodstreamComponent>(recipient);
+
+            var donorReference = donorStream.BloodReferenceSolution.Contents
+                .First(quantity => quantity.Reagent.Prototype.Id == "Blood")
+                .Reagent;
+            var recipientReference = recipientStream.BloodReferenceSolution.Contents
+                .First(quantity => quantity.Reagent.Prototype.Id == "Blood")
+                .Reagent;
+
+            Assert.That(donorReference.Equals(recipientReference), Is.False,
+                "Different hosts must have different blood identity (DNA).");
+
+            var exclusion = new MetabolismExclusionEvent();
+            exclusion.Reagents.Add(recipientReference);
+            Assert.That(exclusion.IsExcluded(donorReference), Is.False,
+                "Foreign blood must remain eligible for metabolism.");
+
+            Assert.That(
+                solutions.TryGetSolution(
+                    recipient,
+                    recipientStream.BloodSolutionName,
+                    out var bloodEntity,
+                    out var blood),
+                Is.True);
+            blood!.AddReagent(donorReference, FixedPoint2.New(10));
+            solutions.UpdateChemicals(bloodEntity!.Value);
+        });
+
+        await Pair.RunTicksSync(SGameTiming.TickRate * 3);
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            damage.GetAllDamage(recipient).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Poison"), out var poison);
+            Assert.That(poison, Is.GreaterThan(FixedPoint2.Zero),
+                "Foreign blood must still poison the recipient when metabolized.");
+        });
+    }
+
+    [Test]
+    public async Task ViralHypoxia_OnlyDamagesFromStageFour()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        EntityUid control = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var random = Server.ResolveDependency<IRobustRandom>();
+            random.SetSeed(13579);
+
+            patient = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            control = entMan.SpawnAtPosition(
+                "MobHuman",
+                map.GridCoords.Offset(new Vector2(0.5f, 0f)));
+
+            var carrier = entMan.GetComponent<DiseaseCarrierComponent>(patient);
+            Assert.That(
+                entMan.System<VirusSystem>().TryInfect(
+                    (patient, carrier), Genome("ViralHypoxia"), 1f),
+                Is.True);
+        });
+
+        for (var i = 0; i < 10; i++)
+        {
+            await Server.WaitPost(() => ForceSymptomTimer(patient, 1));
+            await Pair.RunTicksSync(SGameTiming.TickRate);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            damage.GetAllDamage(patient).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Asphyxiation"), out var patientAsphyxiation);
+            damage.GetAllDamage(control).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Asphyxiation"), out var controlAsphyxiation);
+            Assert.That(patientAsphyxiation,
+                Is.LessThanOrEqualTo(controlAsphyxiation + FixedPoint2.New(0.25f)),
+                "A stage-gated symptom must not damage the host during the early stages.");
+        });
+
+        for (var i = 0; i < 20; i++)
+        {
+            await Server.WaitPost(() => ForceSymptomTimer(patient, 4));
+            await Pair.RunTicksSync(SGameTiming.TickRate);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            var damage = Server.EntMan.System<DamageableSystem>();
+            damage.GetAllDamage(patient).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Asphyxiation"), out var patientAsphyxiation);
+            damage.GetAllDamage(control).DamageDict.TryGetValue(
+                new ProtoId<DamageTypePrototype>("Asphyxiation"), out var controlAsphyxiation);
+            Assert.That(patientAsphyxiation,
+                Is.GreaterThan(controlAsphyxiation + FixedPoint2.New(0.25f)),
+                "The hypoxia symptom must cause damage after the virus reaches stage four.");
+        });
+    }
+
+    private void ForceSymptomTimer(EntityUid patient, int stage)
+    {
+        var entMan = Server.EntMan;
+        var carrier = entMan.GetComponent<DiseaseCarrierComponent>(patient);
+        if (carrier.Viruses.Count == 0)
+            return;
+
+        var virus = carrier.Viruses[0];
+        virus.Stage = stage;
+        if (virus.SymptomStates.Count > 0)
+            virus.SymptomStates[0].Timer = 0f;
     }
 }
