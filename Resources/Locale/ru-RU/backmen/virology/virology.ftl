@@ -51,7 +51,6 @@ virus-symptom-legacy-space-flu-desc = Чихание, тошнота и жар. 
 virus-symptom-legacy-bird-flew-desc = Кашель, тошнота и куриный акцент.
 virus-symptom-legacy-robovirus-desc = Сначала лёгкая слабость, затем риск превратиться в киборга.
 virus-symptom-legacy-amiv-desc = Обезьяньи крики и нехватка воздуха; без лечения можно превратиться в обезьяну.
-virus-symptom-legacy-amirmir-desc = Сонливость, зевота и странная речь. Помогает кофе.
 virus-symptom-legacy-bleeders-desc = Внутреннее кровотечение и раны, которые не заживают.
 virus-symptom-legacy-plague-desc = Кашель, рвота и токсическое поражение. Требуется лечение.
 virus-symptom-legacy-owonavirus-desc = Кошачьи звуки, учащённое сердцебиение и превращение в неко.

@@ -51,7 +51,6 @@ virus-symptom-legacy-space-flu-desc = Sneezing, nausea and fever. Unpleasant, bu
 virus-symptom-legacy-bird-flew-desc = Coughing, nausea and a chicken accent.
 virus-symptom-legacy-robovirus-desc = Mild weakness at first, then a risk of turning into a cyborg.
 virus-symptom-legacy-amiv-desc = Monkey screeches and shortness of breath; untreated cases may turn into a monkey.
-virus-symptom-legacy-amirmir-desc = Sleepiness, yawning and strange speech. Coffee helps.
 virus-symptom-legacy-bleeders-desc = Internal bleeding and wounds that refuse to clot.
 virus-symptom-legacy-plague-desc = Coughing, vomiting and toxin damage. Needs treatment.
 virus-symptom-legacy-owonavirus-desc = Cat noises, a racing heartbeat and a change into a neko.

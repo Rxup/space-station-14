@@ -142,28 +142,6 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         TryAddDisease(entity.Owner, WetHands, entity.Comp);
     }
 
-    private static readonly ProtoId<DiseasePrototype> MemeticAmirmir = "MemeticAmirmir";
-
-    public override void OnPaperRead(EntityUid ent)
-    {
-        // Check if user has DiseaseCarrierComponent
-        if (!TryComp<DiseaseCarrierComponent>(ent, out var carrier))
-            return;
-
-        // Check if already has the disease
-        foreach (var disease in carrier.Diseases)
-        {
-            if (disease.ID == MemeticAmirmir)
-                return;
-        }
-
-        // 25% chance to get Memetic Amirmir disease when reading paper/book
-        if (!_random.Prob(0.25f))
-            return;
-
-        TryAddDisease(ent, MemeticAmirmir, carrier);
-    }
-
     private bool _enabled = true;
 
     public bool Enabled => _enabled;

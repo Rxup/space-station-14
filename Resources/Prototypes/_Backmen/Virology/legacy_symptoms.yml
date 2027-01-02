@@ -105,23 +105,6 @@
   spreadsByAir: true
 
 - type: virusSymptom
-  id: LegacyAmirmir
-  name: disease-proto-amirmir
-  description: virus-symptom-legacy-amirmir-desc
-  legacyDisease: MemeticAmirmir
-  level: 2
-  severity: 2
-  stealth: 0
-  resistance: 2
-  stageSpeed: 1
-  transmissibility: 11
-  symptomDelay: 1
-  delayVariation: 0
-  activationChance: 1
-  canGenerateRandomly: false
-  spreadsByAir: true
-
-- type: virusSymptom
   id: LegacyBleedersBite
   name: disease-proto-bleeders
   description: virus-symptom-legacy-bleeders-desc
