@@ -1,5 +1,5 @@
 virus-strain-unknown-name = Strain { $code }
-virus-vaccine-name = { $virus } vaccine
+virus-vaccine-name = { $virus } vaccine vial
 virus-vaccine-desc = Protects against { $virus }.
 
 reagent-name-spaceacillin = spaceacillin

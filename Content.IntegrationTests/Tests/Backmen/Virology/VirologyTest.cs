@@ -529,6 +529,30 @@ public sealed class VirologyTest : GameTest
     }
 
     [Test]
+    public async Task MutatedGenome_CanExceedTwoSymptoms()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var culture = entMan.System<VirusCultureSystem>();
+            Server.ResolveDependency<IRobustRandom>().SetSeed(13579);
+
+            var template = Genome("ViralFever", "ViralCough");
+            var found = false;
+            for (var i = 0; i < 64 && !found; i++)
+            {
+                if (!culture.TryMutate(template.Clone(), out var mutated))
+                    continue;
+
+                found = mutated.Genes.Count > VirusGenome.MaxSymptoms;
+            }
+
+            Assert.That(found, Is.True,
+                "Mutation must be able to produce a strain with more than two symptoms.");
+        });
+    }
+
+    [Test]
     public async Task Diagnoser_PrintsVirusReport_AndRegistersStrain()
     {
         var map = await Pair.CreateTestMap();
@@ -603,6 +627,10 @@ public sealed class VirologyTest : GameTest
             healer = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             vaccine = entMan.SpawnEntity("Vaccine", map.GridCoords);
             genome = Genome("ViralFever");
+
+            var solutions = entMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(vaccine, "drink", out _, out _), Is.True,
+                "The vaccinator must output the vaccine in a chemistry vial (test tube).");
 
             var vaccineComponent = entMan.GetComponent<DiseaseVaccineComponent>(vaccine);
             vaccineComponent.VirusGenome = genome.Clone();

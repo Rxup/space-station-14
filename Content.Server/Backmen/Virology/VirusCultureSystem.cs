@@ -148,14 +148,15 @@ public sealed partial class VirusCultureSystem : EntitySystem
     {
         mutated = genome.Clone();
         var result = mutated;
-        result.Normalize();
+        // Mutation is intentionally not capped by VirusGenome.MaxSymptoms:
+        // mutated strains may accumulate more than two symptoms.
+        result.Deduplicate();
 
         var available = GetSymptomPrototypes()
             .Where(symptom => symptom.CanGenerateRandomly)
             .ToList();
 
-        var canAdd = result.Genes.Count < VirusGenome.MaxSymptoms
-            && available.Any(symptom => !result.HasSymptom(symptom.ID));
+        var canAdd = available.Any(symptom => !result.HasSymptom(symptom.ID));
         var canRemove = result.Genes.Count > 1;
         var canNeuter = result.Genes.Any(gene => !gene.Neutered);
 
@@ -202,7 +203,7 @@ public sealed partial class VirusCultureSystem : EntitySystem
                 break;
         }
 
-        result.Normalize();
+        result.Deduplicate();
         result.LegacyDisease = null;
         return true;
     }

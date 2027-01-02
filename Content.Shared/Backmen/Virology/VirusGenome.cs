@@ -63,7 +63,7 @@ public sealed partial class VirusGenome
         return Genes.Any(gene => gene.Symptom == symptom);
     }
 
-    public void Normalize()
+    public void Deduplicate()
     {
         var seen = new HashSet<ProtoId<VirusSymptomPrototype>>();
         for (var i = Genes.Count - 1; i >= 0; i--)
@@ -73,7 +73,11 @@ public sealed partial class VirusGenome
 
             Genes.RemoveAt(i);
         }
+    }
 
+    public void Normalize()
+    {
+        Deduplicate();
         if (Genes.Count > MaxSymptoms)
             Genes.RemoveRange(MaxSymptoms, Genes.Count - MaxSymptoms);
     }

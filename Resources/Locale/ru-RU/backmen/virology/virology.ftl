@@ -1,5 +1,5 @@
 virus-strain-unknown-name = Штамм { $code }
-virus-vaccine-name = Вакцина от { $virus }
+virus-vaccine-name = Пробирка с вакциной от { $virus }
 virus-vaccine-desc = Защищает от { $virus }.
 
 reagent-name-spaceacillin = космоциллин
