@@ -180,7 +180,13 @@ public sealed partial class MagicMirrorSystem : EntitySystem
 
     private void UpdateInterface(Entity<MagicMirrorComponent> ent, EntityUid target)
     {
-        if (!_visualBody.TryGatherMarkingsData(target, ent.Comp.Layers, out var profiles, out var markings, out var applied))
+        if (!_visualBody.TryGatherMarkingsData(
+            target,
+            ent.Comp.Layers,
+            out var profiles,
+            out var markings,
+            out var applied,
+            excludeTemporaryMarkings: true))
             return;
 
         ent.Comp.Target = target;

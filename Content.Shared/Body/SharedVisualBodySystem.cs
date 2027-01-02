@@ -163,6 +163,9 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
 
         var groupProto = _prototype.Index(ent.Comp.MarkingData.Group);
         var organMarkings = ent.Comp.Markings.ShallowClone();
+        var temporary = TryComp<TemporaryBodyMarkingComponent>(ent.Owner, out var temp)
+            ? temp
+            : null;
 
         foreach (var layer in ent.Comp.MarkingData.Layers)
         {
@@ -177,6 +180,23 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
                     continue;
 
                 okSet.Add(marking);
+            }
+
+            // backmen: appearance updates must not strip an active dressing
+            // from the body they are applied to.
+            if (temporary != null
+                && organMarkings.TryGetValue(layer, out var currentMarkings))
+            {
+                foreach (var current in currentMarkings)
+                {
+                    if (!temporary.IsTemporary(layer, current.MarkingId)
+                        || okSet.Any(marking => marking.MarkingId == current.MarkingId))
+                    {
+                        continue;
+                    }
+
+                    okSet.Add(current);
+                }
             }
 
             organMarkings[layer] = okSet;

@@ -85,7 +85,23 @@ public static class VirusBloodHelper
 
             if (HasMatchingVirusData(quantity.Reagent, targetIds))
             {
-                rebuilt.Add(quantity);
+                var mergedIntoRebuilt = false;
+                for (var i = 0; i < rebuilt.Count; i++)
+                {
+                    if (rebuilt[i].Reagent != quantity.Reagent)
+                        continue;
+
+                    rebuilt[i] = new ReagentQuantity(
+                        quantity.Reagent,
+                        rebuilt[i].Quantity + quantity.Quantity);
+                    changed = true;
+                    mergedIntoRebuilt = true;
+                    break;
+                }
+
+                if (!mergedIntoRebuilt)
+                    rebuilt.Add(quantity);
+
                 continue;
             }
 

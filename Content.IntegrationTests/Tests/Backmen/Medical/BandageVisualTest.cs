@@ -268,7 +268,12 @@ public sealed class BandageVisualTest : GameTest
             Assert.That(entMan.HasComponent<ActiveBandageComponent>(cloneChest), Is.False);
 
             Assert.That(visualBody.TryGatherMarkingsData(
-                patient, null, out _, out _, out var applied), Is.True);
+                patient,
+                null,
+                out _,
+                out _,
+                out var applied,
+                excludeTemporaryMarkings: true), Is.True);
             Assert.That(
                 applied!.Values
                     .SelectMany(set => set.Values)
@@ -276,6 +281,85 @@ public sealed class BandageVisualTest : GameTest
                     .Any(marking => marking.MarkingId == ChestBandage),
                 Is.False,
                 "Appearance snapshots must not contain temporary bandage markings.");
+        });
+    }
+
+    [Test]
+    public async Task Gauze_SurvivesInPlaceAppearanceRefresh()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        EntityUid chest = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
+            entMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
+
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Chest, null, out chest), Is.True);
+
+            var slash = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(4) } };
+            entMan.System<DamageableSystem>().ChangeDamage(patient, slash, targetPart: TargetBodyPart.Chest);
+            Assert.That(entMan.System<HandsSystem>().TryPickupAnyHand(
+                healer, gauze, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var interact = new AfterInteractEvent(
+                healer,
+                gauze,
+                patient,
+                entMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            entMan.EventBus.RaiseLocalEvent(gauze, interact);
+            Assert.That(interact.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            var visualBody = entMan.System<VisualBodySystem>();
+
+            Assert.That(visualBody.TryGatherMarkingsData(
+                patient, null, out var profiles, out _, out var applied), Is.True);
+            Assert.That(
+                applied!.Values
+                    .SelectMany(set => set.Values)
+                    .SelectMany(markings => markings)
+                    .Any(marking => marking.MarkingId == ChestBandage),
+                Is.True,
+                "Refreshing an existing body must keep its active dressing.");
+
+            visualBody.ApplyProfiles(patient, profiles!);
+            visualBody.ApplyMarkings(patient, applied);
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True);
+            Assert.That(entMan.HasComponent<ActiveBandageComponent>(chest), Is.True);
+
+            Assert.That(visualBody.TryGatherMarkingsData(
+                patient,
+                null,
+                out _,
+                out _,
+                out var permanentSnapshot,
+                excludeTemporaryMarkings: true), Is.True);
+            Assert.That(
+                permanentSnapshot!.Values
+                    .SelectMany(set => set.Values)
+                    .SelectMany(markings => markings)
+                    .Any(marking => marking.MarkingId == ChestBandage),
+                Is.False,
+                "A permanent appearance snapshot must omit temporary dressings.");
+
+            visualBody.ApplyMarkings(patient, permanentSnapshot);
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True,
+                "Applying an appearance snapshot to the same body must keep its active dressing.");
+            Assert.That(entMan.HasComponent<TemporaryBodyMarkingComponent>(chest), Is.True);
         });
     }
 }

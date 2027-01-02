@@ -782,4 +782,47 @@ public sealed class VirologyTest : GameTest
                 "A neutered airborne symptom must not spread through speech.");
         });
     }
+
+    [Test]
+    public async Task SetGenomes_MergesMatchingBloodDuplicatesInBothOrders()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var target = Genome("ViralFever", "ViralCough");
+            var partial = Genome("ViralFever");
+            var bloodReagents = new HashSet<ProtoId<ReagentPrototype>>
+            {
+                new("Blood"),
+            };
+
+            foreach (var matchingFirst in new[] { false, true })
+            {
+                var solution = new Solution();
+                var firstData = matchingFirst
+                    ? new List<ReagentData> { new VirusData(target) }
+                    : new List<ReagentData> { new VirusData(partial) };
+                var secondData = matchingFirst
+                    ? new List<ReagentData> { new VirusData(partial) }
+                    : new List<ReagentData> { new VirusData(target) };
+
+                solution.Contents.Add(new ReagentQuantity(
+                    new ReagentId("Blood", firstData), FixedPoint2.New(10)));
+                solution.Contents.Add(new ReagentQuantity(
+                    new ReagentId("Blood", secondData), FixedPoint2.New(10)));
+                solution.Volume = FixedPoint2.New(20);
+
+                Assert.That(VirusBloodHelper.SetGenomes(
+                    solution, new[] { target }, bloodReagents), Is.True);
+
+                var entries = solution.Contents
+                    .Where(quantity => quantity.Reagent.Prototype.Id == "Blood")
+                    .ToList();
+                Assert.That(entries, Has.Count.EqualTo(1),
+                    $"Duplicate matching blood entries must merge (matchingFirst={matchingFirst}).");
+                Assert.That(entries[0].Quantity, Is.EqualTo(FixedPoint2.New(20)));
+                Assert.That(VirusBloodHelper.CollectGenomes(solution).Single().GetGenomeId(),
+                    Is.EqualTo(target.GetGenomeId()));
+            }
+        });
+    }
 }

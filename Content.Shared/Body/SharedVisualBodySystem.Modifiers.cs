@@ -77,11 +77,17 @@ public abstract partial class SharedVisualBodySystem
     /// <param name="profiles">The profiles for the various organs</param>
     /// <param name="markings">The marking parameters for the various organs</param>
     /// <param name="applied">The markings that are applied to the entity</param>
+    /// <param name="excludeTemporaryMarkings">
+    /// Whether temporary effects such as bandages should be omitted from the
+    /// gathered markings. Use this only when creating a permanent appearance
+    /// snapshot; updates of the current body should keep its active dressings.
+    /// </param>
     public bool TryGatherMarkingsData(Entity<VisualBodyComponent?> ent,
         HashSet<HumanoidVisualLayers>? filter,
         [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, OrganProfileData>? profiles,
         [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, OrganMarkingData>? markings,
-        [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>? applied)
+        [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>? applied,
+        bool excludeTemporaryMarkings = false)
     {
         if (!Resolve(ent, ref ent.Comp, logMissing: false))
         {
@@ -111,9 +117,10 @@ public abstract partial class SharedVisualBodySystem
             {
                 markings.TryAdd(category, visualOrganMarkings.MarkingData);
 
-                // backmen: temporary bandage markings are not part of the
-                // permanent appearance snapshot, and every snapshot owns its lists.
-                var temporary = TryComp<TemporaryBodyMarkingComponent>(organ, out var temp)
+                // backmen: every snapshot owns its lists, and permanent
+                // appearance snapshots can explicitly omit temporary dressings.
+                var temporary = excludeTemporaryMarkings
+                    && TryComp<TemporaryBodyMarkingComponent>(organ, out var temp)
                     ? temp
                     : null;
                 applied.TryAdd(category, visualOrganMarkings.Markings

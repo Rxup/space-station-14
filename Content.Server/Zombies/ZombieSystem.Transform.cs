@@ -193,7 +193,13 @@ public sealed partial class ZombieSystem
         if (TryComp<BloodstreamComponent>(target, out var stream) && stream.BloodReferenceSolution is { } reagents)
             zombiecomp.BeforeZombifiedBloodReagents = reagents.Clone();
 
-        if (_visualBody.TryGatherMarkingsData(target, null, out var profiles, out _, out var markings))
+        if (_visualBody.TryGatherMarkingsData(
+            target,
+            null,
+            out var profiles,
+            out _,
+            out var markings,
+            excludeTemporaryMarkings: true))
         {
             // TODO: My kingdom for ZombieSystem just using cloning system
             zombiecomp.BeforeZombifiedProfiles = profiles;
