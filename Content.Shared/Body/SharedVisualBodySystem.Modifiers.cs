@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Administration.Managers;
 using Content.Shared.Administration;
+using Content.Shared.Backmen.Medical;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Preferences;
@@ -76,11 +77,17 @@ public abstract partial class SharedVisualBodySystem
     /// <param name="profiles">The profiles for the various organs</param>
     /// <param name="markings">The marking parameters for the various organs</param>
     /// <param name="applied">The markings that are applied to the entity</param>
+    /// <param name="excludeTemporaryMarkings">
+    /// Whether temporary effects such as bandages should be omitted from the
+    /// gathered markings. Use this only when creating a permanent appearance
+    /// snapshot; updates of the current body should keep its active dressings.
+    /// </param>
     public bool TryGatherMarkingsData(Entity<VisualBodyComponent?> ent,
         HashSet<HumanoidVisualLayers>? filter,
         [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, OrganProfileData>? profiles,
         [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, OrganMarkingData>? markings,
-        [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>? applied)
+        [NotNullWhen(true)] out Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>>? applied,
+        bool excludeTemporaryMarkings = false)
     {
         if (!Resolve(ent, ref ent.Comp, logMissing: false))
         {
@@ -109,10 +116,22 @@ public abstract partial class SharedVisualBodySystem
             if (TryComp<VisualOrganMarkingsComponent>(organ, out var visualOrganMarkings))
             {
                 markings.TryAdd(category, visualOrganMarkings.MarkingData);
-                if (filter is not null)
-                    applied.TryAdd(category, visualOrganMarkings.Markings.Where(kvp => filter.Contains(kvp.Key)).ToDictionary());
-                else
-                    applied.TryAdd(category, visualOrganMarkings.Markings);
+
+                // backmen: every snapshot owns its lists, and permanent
+                // appearance snapshots can explicitly omit temporary dressings.
+                var temporary = excludeTemporaryMarkings
+                    && TryComp<TemporaryBodyMarkingComponent>(organ, out var temp)
+                    ? temp
+                    : null;
+                applied.TryAdd(category, visualOrganMarkings.Markings
+                    .Where(kvp => filter is null || filter.Contains(kvp.Key))
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => temporary == null
+                            ? kvp.Value.ToList()
+                            : kvp.Value
+                                .Where(marking => !temporary.IsTemporary(kvp.Key, marking.MarkingId))
+                                .ToList()));
             }
         }
 
@@ -121,7 +140,13 @@ public abstract partial class SharedVisualBodySystem
 
     private void OnModifiersOpened(Entity<VisualBodyComponent> ent, ref BoundUIOpenedEvent args)
     {
-        TryGatherMarkingsData(ent.AsNullable(), null, out var profiles, out var markings, out var applied);
+        TryGatherMarkingsData(
+            ent.AsNullable(),
+            null,
+            out var profiles,
+            out var markings,
+            out var applied,
+            excludeTemporaryMarkings: true);
 
         _userInterface.SetUiState(ent.Owner, HumanoidMarkingModifierKey.Key, new HumanoidMarkingModifierState(applied!, markings!, profiles!));
     }

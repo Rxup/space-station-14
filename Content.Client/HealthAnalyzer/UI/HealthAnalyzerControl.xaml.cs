@@ -121,8 +121,8 @@ public sealed partial class HealthAnalyzerControl : BoxContainer
             ? $"{state.Temperature - Atmospherics.T0C:F1} °C ({state.Temperature:F1} K)"
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
-        BloodLabel.Text = !float.IsNaN(state.BloodLevel)
-            ? HealthAnalyzerBloodPressure.Format(state.BloodLevel)
+        BloodLabel.Text = !float.IsNaN(state.SystolicPressure) && !float.IsNaN(state.DiastolicPressure)
+            ? HealthAnalyzerBloodPressure.Format(state.SystolicPressure, state.DiastolicPressure)
             : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
         HungerLabel.Text = !float.IsNaN(state.HungerLevel)

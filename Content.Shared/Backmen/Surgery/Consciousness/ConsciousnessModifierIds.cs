@@ -9,4 +9,9 @@ public static class ConsciousnessModifierIds
     /// Airloss / oxygen deprivation tracked on the nerve system (same id as <c>Asphyxiation</c> damage type).
     /// </summary>
     public const string Asphyxiation = "Asphyxiation";
+
+    /// <summary>
+    /// Low blood pressure from blood loss or a failing heart.
+    /// </summary>
+    public const string Hypotension = "Hypotension";
 }

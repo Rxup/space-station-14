@@ -98,19 +98,26 @@ public sealed class HealthAnalyzerBodyOrgan
     public BodyPartType PartType;
     public BodyPartSymmetry Symmetry;
     public WoundableSeverity Severity;
+    public bool ArteryInjured;
+    public bool VeinInjured;
+    public bool Tourniqueted;
 
     public HealthAnalyzerBodyOrgan()
     {
     }
 
     public HealthAnalyzerBodyOrgan(NetEntity entity, string category, BodyPartType partType,
-        BodyPartSymmetry symmetry, WoundableSeverity severity)
+        BodyPartSymmetry symmetry, WoundableSeverity severity,
+        bool arteryInjured = false, bool veinInjured = false, bool tourniqueted = false)
     {
         Entity = entity;
         Category = category;
         PartType = partType;
         Symmetry = symmetry;
         Severity = severity;
+        ArteryInjured = arteryInjured;
+        VeinInjured = veinInjured;
+        Tourniqueted = tourniqueted;
     }
 }
 
@@ -126,6 +133,10 @@ public sealed class HealthAnalyzerScannedUserMessage : BoundUserInterfaceMessage
     public NetEntity? TargetEntity => State.TargetEntity;
     public float Temperature => State.Temperature;
     public float BloodLevel => State.BloodLevel;
+    public float SystolicPressure => State.SystolicPressure;
+    public float DiastolicPressure => State.DiastolicPressure;
+    public float PulseRate => State.PulseRate;
+    public float Perfusion => State.Perfusion;
     public bool? ScanMode => State.ScanMode;
     public bool? Bleeding => State.Bleeding;
     public bool? Unrevivable => State.Unrevivable;
@@ -168,6 +179,10 @@ public struct HealthAnalyzerUiState
     public readonly NetEntity? TargetEntity;
     public float Temperature;
     public float BloodLevel;
+    public float SystolicPressure;
+    public float DiastolicPressure;
+    public float PulseRate;
+    public float Perfusion;
     public bool? ScanMode;
     public bool? Bleeding;
     public bool? Unrevivable;
@@ -195,11 +210,15 @@ public struct HealthAnalyzerUiState
     public List<HealthAnalyzerBodyOrgan>? Organs;
     // end-backmen: analyzer-body-organs
 
-    public HealthAnalyzerUiState(NetEntity? targetEntity, float temperature, float bloodLevel, bool? scanMode, bool? bleeding, bool? unrevivable, Dictionary<TargetBodyPart, WoundableSeverity>? body, NetEntity? part = null, Dictionary<string, float>? painCauses = null, float? totalPain = null, bool? painImmune = null, float hungerLevel = float.NaN, float thirstLevel = float.NaN, HungerThreshold? hungerAlert = null, ThirstThreshold? thirstAlert = null, List<HealthAnalyzerOrganAlert>? organAlerts = null, HealthAnalyzerDamageDisplay? damage = null, List<HealthAnalyzerBoneAlert>? boneAlerts = null, List<HealthAnalyzerBodyOrgan>? organs = null) // backmen: bone-damage-alerts, analyzer-body-organs
+    public HealthAnalyzerUiState(NetEntity? targetEntity, float temperature, float bloodLevel, bool? scanMode, bool? bleeding, bool? unrevivable, Dictionary<TargetBodyPart, WoundableSeverity>? body, NetEntity? part = null, Dictionary<string, float>? painCauses = null, float? totalPain = null, bool? painImmune = null, float hungerLevel = float.NaN, float thirstLevel = float.NaN, HungerThreshold? hungerAlert = null, ThirstThreshold? thirstAlert = null, List<HealthAnalyzerOrganAlert>? organAlerts = null, HealthAnalyzerDamageDisplay? damage = null, List<HealthAnalyzerBoneAlert>? boneAlerts = null, List<HealthAnalyzerBodyOrgan>? organs = null, float systolicPressure = float.NaN, float diastolicPressure = float.NaN, float pulseRate = float.NaN, float perfusion = float.NaN) // backmen: bone-damage-alerts, analyzer-body-organs
     {
         TargetEntity = targetEntity;
         Temperature = temperature;
         BloodLevel = bloodLevel;
+        SystolicPressure = systolicPressure;
+        DiastolicPressure = diastolicPressure;
+        PulseRate = pulseRate;
+        Perfusion = perfusion;
         ScanMode = scanMode;
         Bleeding = bleeding;
         Unrevivable = unrevivable;

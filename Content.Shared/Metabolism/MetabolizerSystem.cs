@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Body.Events;
 using Content.Shared.Body;
 using Content.Shared.Chemistry.Components;
@@ -128,6 +129,18 @@ public sealed partial class MetabolizerSystem : EntitySystem
         if (!ent.Comp1.Solutions.TryGetValue(stage, out var solutionData))
             return;
 
+        // Medicines are delivered to the organs by the bloodstream. If the
+        // heart has stopped and perfusion is zero, they stay in the blood
+        // instead of being metabolized as if circulation were still working.
+        if (stage.Id == "Bloodstream"
+            && ent.Comp2?.Body is { } body
+            && TryComp<CirculationComponent>(body, out var circulation)
+            && circulation.UsesHeart
+            && circulation.Perfusion <= 0.01f)
+        {
+            return;
+        }
+
         if (!LookupSolution(ent, solutionData, false, out var solution, out var solutionEntity, out var solutionOwner))
             return;
 
@@ -156,8 +169,9 @@ public sealed partial class MetabolizerSystem : EntitySystem
             if (!_prototypeManager.TryIndex<ReagentPrototype>(reagent.Prototype, out var proto))
                 continue;
 
-            // Skip blood reagents
-            if (ev.Reagents.Contains(reagent))
+            // Skip the host's own blood. Pathogen metadata (VirusData) on the
+            // reagent id must not make it look like a foreign transfusion.
+            if (ev.IsExcluded(reagent))
                 continue;
 
             if (proto.Metabolisms is null || !proto.Metabolisms.Metabolisms.TryGetValue(stage, out var entry))
@@ -310,4 +324,3 @@ public sealed partial class MetabolizerSystem : EntitySystem
         return true;
     }
 }
-

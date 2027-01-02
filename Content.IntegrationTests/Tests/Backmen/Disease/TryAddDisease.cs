@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Backmen.Disease;
 using Content.Shared.Backmen.Disease;
@@ -41,27 +41,40 @@ public sealed class DiseaseTest : GameTest
             Server.RunTicks(5);
             await Server.WaitAssertion(() =>
             {
-                if(!entManager.HasComponent<DiseasedComponent>(sickEntity))
-                    Assert.Fail("MobHuman has not DiseasedComponent");
-            });
-            if (!entManager.TryGetComponent<DiseaseCarrierComponent>(sickEntity, out var diseaseCarrierComponent))
-            {
-                Assert.Fail("MobHuman has not DiseaseCarrierComponent");
-            }
+                if (!entManager.TryGetComponent<DiseaseCarrierComponent>(sickEntity, out var diseaseCarrierComponent))
+                {
+                    Assert.Fail("MobHuman has not DiseaseCarrierComponent");
+                    return;
+                }
 
-            if (diseaseCarrierComponent.Diseases.All(x => x.ID != diseaseProto.ID))
-            {
-                Assert.Fail("Disease not apply");
-            }
-            await Server.WaitAssertion(() =>
-            {
+                var isLegacy = diseaseCarrierComponent.Diseases.Any(x => x.ID == diseaseProto.ID);
+                var isVirus = diseaseCarrierComponent.Viruses.Any(
+                    x => x.Genome.LegacyDisease?.Id == diseaseProto.ID);
+
+                if (!isLegacy && !isVirus)
+                    Assert.Fail("Disease not apply");
+
+                if (isLegacy && !entManager.HasComponent<DiseasedComponent>(sickEntity))
+                    Assert.Fail("MobHuman has not DiseasedComponent");
+
                 diseaseSystem.CureDisease((sickEntity,diseaseCarrierComponent), diseaseProto.ID);
             });
             await Server.WaitIdleAsync();
-            Server.RunTicks(1);
+            Server.RunTicks(2);
             await Server.WaitAssertion(() =>
             {
+                if (!entManager.TryGetComponent<DiseaseCarrierComponent>(sickEntity, out var diseaseCarrierComponent))
+                {
+                    Assert.Fail("MobHuman has not DiseaseCarrierComponent");
+                    return;
+                }
+
                 if (diseaseCarrierComponent.Diseases.Any(x => x.ID == diseaseProto.ID))
+                {
+                    Assert.Fail("Disease not remove");
+                }
+
+                if (diseaseCarrierComponent.Viruses.Any(x => x.Genome.LegacyDisease?.Id == diseaseProto.ID))
                 {
                     Assert.Fail("Disease not remove");
                 }

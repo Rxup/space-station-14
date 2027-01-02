@@ -1,3 +1,4 @@
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.FixedPoint;
 using Robust.Shared.GameStates;
@@ -8,6 +9,14 @@ namespace Content.Shared.Backmen.Surgery.Traumas.Components;
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true)]
 public sealed partial class BleedInflicterComponent : Component
 {
+    /// <summary>
+    /// Arterial bleeding is much faster than a surface wound. Unlike ordinary
+    /// wound bleeding it does not taper off and needs a tourniquet or surgery.
+    /// </summary>
+    public const float ArteryBleedMultiplier = 12f;
+
+    public const float VeinBleedMultiplier = 4f;
+
     [ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
     public bool IsBleeding = false;
 
@@ -53,4 +62,18 @@ public sealed partial class BleedInflicterComponent : Component
 
     [ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
     public Dictionary<string, (int Priority, bool CanBleed)> BleedingModifiers = new();
+
+    /// <summary>
+    /// When set, this wound has a deep vessel injury that only a tourniquet or
+    /// surgery can stop.
+    /// </summary>
+    [DataField, ViewVariables(VVAccess.ReadOnly), AutoNetworkedField]
+    public BloodVesselKind VesselKind = BloodVesselKind.None;
+
+    public static float GetVesselBleedMultiplier(BloodVesselKind kind) => kind switch
+    {
+        BloodVesselKind.Artery => ArteryBleedMultiplier,
+        BloodVesselKind.Vein => VeinBleedMultiplier,
+        _ => 1f,
+    };
 }

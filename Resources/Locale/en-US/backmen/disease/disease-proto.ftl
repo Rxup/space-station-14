@@ -10,7 +10,6 @@ disease-proto-space-flu = space flu
 disease-proto-bird-flew = bird flew
 disease-proto-robovirus = Van Ausdall's Robovirus
 disease-proto-amiv = AMIV
-disease-proto-amirmir = Memetic Amirmir
 disease-proto-bleeders = Bleeder's Bite
 disease-proto-plague = plague
 disease-proto-owonavirus = OwOnavirus

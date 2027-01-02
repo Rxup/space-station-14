@@ -2,7 +2,7 @@ vaxx-already-used = Вы уже использовали эту вакцину.
 vaxx-used = Оно потрачено.
 vaxx-unused = Оно небыло потрачено.
 
-vaccine-name = Вакцина: { $disease }
+vaccine-name = Пробирка с вакциной: { $disease }
 vaccine-desc = Введя это, вы не сможете заразиться { $disease }, если у вас ее еще нет.
 
 vaccine-inject-start-agent = Вы начали вкалывать в { THE($target) } { THE($vaccine) }.

@@ -1,4 +1,5 @@
-﻿using System.Linq;
+using System.Linq;
+using Content.Shared.Backmen.Virology;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 
@@ -54,4 +55,23 @@ public sealed partial class DiseaseCarrierComponent : Component
     /// </summary>
     [DataField("naturalImmunities")]
     public HashSet<ProtoId<DiseasePrototype>>? NaturalImmunities;
+
+    /// <summary>
+    /// Dynamic, symptom-based viruses currently active on this carrier.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public List<ActiveVirus> Viruses = new();
+
+    /// <summary>
+    /// Genome IDs this carrier is immune to after recovery or vaccination.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public HashSet<string> VirusImmunities = new();
+
+    /// <summary>
+    /// Accumulated cold damage towards a natural cold-exposure infection.
+    /// Server-only runtime state; intentionally not serialized.
+    /// </summary>
+    [ViewVariables]
+    public float ColdExposure;
 }

@@ -235,6 +235,7 @@
             Poison: 0.25
       # start-backmen: ammonia-miasma-disease
       - !type:ChemMiasmaPoolSource
+        probability: 0.15
         scaling: false
         conditions:
         - !type:MetabolizerTypeCondition

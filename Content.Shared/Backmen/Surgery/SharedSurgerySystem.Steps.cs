@@ -20,6 +20,7 @@ using Robust.Shared.Prototypes;
 using System.Linq;
 using Content.Shared.Backmen.Mood;
 using Content.Shared.Backmen.Body;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Body.OrganRelations;
 using Content.Shared.Backmen.Surgery.Body;
 using Content.Shared.Backmen.Surgery.Body.Subsystems;
@@ -1177,6 +1178,30 @@ public abstract partial class SharedSurgerySystem
         foreach (var woundEnt in _wounds.GetWoundableWoundsWithComp<BleedInflicterComponent>(args.Part))
         {
             var bleeds = woundEnt.Comp2;
+
+            // Clamping a deep vessel is a definitive surgical repair, not a
+            // repeatable reduction of surface bleeding.
+            if (bleeds.VesselKind != BloodVesselKind.None)
+            {
+                bleeds.VesselKind = BloodVesselKind.None;
+                bleeds.BleedingAmountRaw = 0;
+                bleeds.SeverityPenalty = 0;
+                bleeds.Scaling = 0;
+                bleeds.IsBleeding = false;
+                Dirty(woundEnt, bleeds);
+
+                if (_trauma.TryGetAssociatedTrauma(
+                        woundEnt,
+                        out var vesselTraumas,
+                        TraumaType.VeinsDamage))
+                {
+                    foreach (var vesselTrauma in vesselTraumas.ToList())
+                        _trauma.RemoveTrauma(vesselTrauma);
+                }
+
+                continue;
+            }
+
             if (healAmount <= 0)
                 break;
 

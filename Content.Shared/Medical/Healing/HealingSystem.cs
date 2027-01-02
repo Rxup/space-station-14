@@ -3,6 +3,7 @@ using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Backmen.Body.Systems; // backmen: body
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -232,6 +233,11 @@ public sealed partial class HealingSystem : EntitySystem
                 if (!bleeds.IsBleeding)
                     continue;
 
+                // Bandages and clotting reagents cannot close a deep vessel
+                // injury; it needs a tourniquet or surgical treatment.
+                if (bleeds.VesselKind != BloodVesselKind.None)
+                    continue;
+
                 if (bleedStopAbility <= 0)
                     break;
 
@@ -291,6 +297,10 @@ public sealed partial class HealingSystem : EntitySystem
             args.Handled = true;
             return;
         }
+
+        // backmen edit start: bandage marking hook
+        RaiseLocalEvent(args.Used.Value, new HealingAppliedEvent(args.User, ent, targetedWoundable));
+        // backmen edit end
 
         if (TryComp<StackComponent>(args.Used.Value, out var stackComp))
         {

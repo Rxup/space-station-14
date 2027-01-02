@@ -1,5 +1,6 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Damage.Prototypes;
@@ -13,7 +14,7 @@ public partial class WoundSystem
     #region Public API
 
     [PublicAPI]
-    public bool TryHaltAllBleeding(EntityUid woundable, WoundableComponent? component = null, bool force = false)
+    public bool TryHaltAllBleeding(EntityUid woundable, WoundableComponent? component = null, bool force = false, bool includeVessels = false)
     {
         if (!WoundableQuery.Resolve(woundable, ref component) || component.Wounds == null || component.Wounds.Count == 0)
             return true;
@@ -27,6 +28,9 @@ public partial class WoundSystem
             }
 
             if (!TryComp<BleedInflicterComponent>(wound, out var bleeds))
+                continue;
+
+            if (!includeVessels && bleeds.VesselKind != BloodVesselKind.None)
                 continue;
 
             bleeds.BleedingAmountRaw = 0;
@@ -208,6 +212,12 @@ public partial class WoundSystem
             return false;
 
         if (!comp.CanBeHealed)
+            return false;
+
+        // A deep vessel injury needs surgical repair; chemicals must not erase
+        // the wound and bypass that requirement.
+        if (TryComp<BleedInflicterComponent>(wound, out var vesselBleed)
+            && vesselBleed.VesselKind != BloodVesselKind.None)
             return false;
 
         var ev = new WoundHealAttemptOnWoundableEvent((wound, comp));

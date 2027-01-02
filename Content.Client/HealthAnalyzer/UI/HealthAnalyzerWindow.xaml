@@ -30,6 +30,13 @@
                         <BoxContainer Orientation="Vertical" Margin="8" SeparationOverride="4">
                             <Label Text="{Loc 'rebell-health-analyzer-body-map'}" StyleClasses="LabelHeading" />
                             <surgery:BodyMapControl Name="BodyMap" Access="Public" MinSize="240 460" MaxSize="240 460" />
+                            <!-- backmen: limit vascular warning height so alerts cannot push ReturnButton out of the fixed window -->
+                            <ScrollContainer Name="VascularStatusScroll"
+                                             MaxHeight="80"
+                                             HScrollEnabled="False"
+                                             VScrollEnabled="True">
+                                <RichTextLabel Name="VascularStatusLabel" HorizontalAlignment="Center" MaxWidth="240" StyleClasses="LabelSubText" />
+                            </ScrollContainer>
                             <TextureRect
                                 Name="NoDataTex"
                                 Access="Public"

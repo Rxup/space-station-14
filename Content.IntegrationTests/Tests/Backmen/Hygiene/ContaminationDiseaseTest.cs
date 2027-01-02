@@ -48,7 +48,7 @@ public sealed class ContaminationDiseaseTest : GameTest
 
             var source = entMan.SpawnAtPosition(MobHuman, testMap.GridCoords);
             diseases.TryAddDisease(source, SpaceCold);
-            Assert.That(entMan.GetComponent<DiseaseCarrierComponent>(source).Diseases.Any(d => d.ID == SpaceCold),
+            Assert.That(IsInfected(entMan.GetComponent<DiseaseCarrierComponent>(source), SpaceCold),
                 Is.True,
                 "The test needs an infected blood source.");
 
@@ -67,7 +67,7 @@ public sealed class ContaminationDiseaseTest : GameTest
             var targetCarrier = entMan.GetComponent<DiseaseCarrierComponent>(target);
             MakeSusceptible(targetCarrier);
             interaction.DoContactInteraction(target, paper);
-            Assert.That(targetCarrier.Diseases.Any(d => d.ID == SpaceCold), Is.True,
+            Assert.That(IsInfected(targetCarrier, SpaceCold), Is.True,
                 "Touching a contaminated item should infect a susceptible mob.");
 
             stains.Wash(paper, 1f);
@@ -79,6 +79,8 @@ public sealed class ContaminationDiseaseTest : GameTest
             MakeSusceptible(afterWashCarrier);
             interaction.DoContactInteraction(afterWash, paper);
             Assert.That(afterWashCarrier.Diseases, Is.Empty,
+                "A washed item should no longer infect anyone.");
+            Assert.That(afterWashCarrier.Viruses, Is.Empty,
                 "A washed item should no longer infect anyone.");
         });
     }
@@ -161,5 +163,11 @@ public sealed class ContaminationDiseaseTest : GameTest
     private static void MakeSusceptible(DiseaseCarrierComponent carrier)
     {
         carrier.DiseaseResist = -(1f - StainSystem.ContactPathogenInfectionChance);
+    }
+
+    private static bool IsInfected(DiseaseCarrierComponent carrier, ProtoId<DiseasePrototype> disease)
+    {
+        return carrier.Diseases.Any(existing => existing.ID == disease)
+            || carrier.Viruses.Any(existing => existing.Genome.LegacyDisease == disease);
     }
 }

@@ -270,7 +270,7 @@ public partial class BkmBodySharedSystem
             if (TryComp<BoneComponent>(bone, out var boneComp))
                 _trauma.SetBoneIntegrity(bone.Value, boneComp.IntegrityCap, boneComp);
 
-            _woundSystem.TryHaltAllBleeding(woundable, woundableComp);
+            _woundSystem.TryHaltAllBleeding(woundable, woundableComp, includeVessels: true);
             _woundSystem.ForceHealWoundsOnWoundable(woundable, out _);
         }
 

@@ -1,7 +1,9 @@
 using Content.Server.Popups;
 using System.Linq;
 using Content.Shared.Backmen.CCVar;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery.Consciousness.Components;
+using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
@@ -13,6 +15,7 @@ using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Forensics;
+using Content.Shared.FixedPoint;
 using Content.Shared.Popups;
 using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
@@ -49,6 +52,7 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         // backmen edit start
         SubscribeLocalEvent<BleedInflicterComponent, WoundHealAttemptEvent>(OnWoundHealAttempt);
         SubscribeLocalEvent<BleedInflicterComponent, WoundChangedEvent>(OnWoundChanged);
+        SubscribeLocalEvent<BleedInflicterComponent, TraumaBeingRemovedEvent>(OnVesselTraumaRemoved);
         SubscribeLocalEvent<WoundableComponent, WoundsChangedEvent>(OnWoundsChanged);
 
         Subs.CVar(_cfg, CCVars.BleedingSeverityTrade, value => _bleedingSeverityTrade = value, true);
@@ -82,7 +86,7 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
     // backmen edit start
     private void OnWoundHealAttempt(EntityUid uid, BleedInflicterComponent component, ref WoundHealAttemptEvent args)
     {
-        if (component.IsBleeding)
+        if (component.IsBleeding || component.VesselKind != BloodVesselKind.None)
             args.Cancelled = true;
     }
 
@@ -113,6 +117,23 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
 
     private void OnWoundChanged(EntityUid uid, BleedInflicterComponent component, ref WoundChangedEvent args)
     {
+        // Deep vessel bleeding must survive tourniquets and must not fade out
+        // over time. A tourniquet suppresses it through CanWoundBleed instead.
+        if (component.VesselKind != BloodVesselKind.None)
+        {
+            if (args.Delta > 0)
+            {
+                var multiplier = BleedInflicterComponent.GetVesselBleedMultiplier(component.VesselKind);
+                var newRaw = args.Component.WoundSeverityPoint * _bleedingSeverityTrade * multiplier;
+                component.BleedingAmountRaw = FixedPoint2.Max(component.BleedingAmountRaw, newRaw);
+            }
+
+            component.Scaling = FixedPoint2.New(1);
+            component.IsBleeding = true;
+            Dirty(uid, component);
+            return;
+        }
+
         if (args.Component.WoundSeverityPoint < component.SeverityThreshold)
         {
             return;
@@ -173,6 +194,44 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         Dirty(uid, component);
     }
 
+    /// <summary>
+    /// Turns an existing bleeding wound into a deep vessel injury. The wound
+    /// stops tapering, ignores cautery, and can only be closed by a tourniquet
+    /// or the surgical bleed-treatment step.
+    /// </summary>
+    [PublicAPI]
+    public bool ApplyBloodVesselTrauma(EntityUid wound, BloodVesselKind kind)
+    {
+        if (kind == BloodVesselKind.None
+            || !TryComp<BleedInflicterComponent>(wound, out var bleeds)
+            || !TryComp<WoundComponent>(wound, out var woundComp)
+            || bleeds.VesselKind != BloodVesselKind.None)
+        {
+            return false;
+        }
+
+        var multiplier = BleedInflicterComponent.GetVesselBleedMultiplier(kind);
+        bleeds.VesselKind = kind;
+        bleeds.BleedingAmountRaw = woundComp.WoundSeverityPoint * _bleedingSeverityTrade * multiplier;
+        bleeds.Scaling = FixedPoint2.New(1);
+        bleeds.IsBleeding = true;
+        Dirty(wound, bleeds);
+        return true;
+    }
+
+    private void OnVesselTraumaRemoved(EntityUid uid, BleedInflicterComponent component, ref TraumaBeingRemovedEvent args)
+    {
+        if (args.TraumaType != TraumaType.VeinsDamage || component.VesselKind == BloodVesselKind.None)
+            return;
+
+        component.VesselKind = BloodVesselKind.None;
+        component.BleedingAmountRaw = FixedPoint2.Zero;
+        component.SeverityPenalty = FixedPoint2.Zero;
+        component.Scaling = FixedPoint2.Zero;
+        component.IsBleeding = false;
+        Dirty(uid, component);
+    }
+
     private void TryCauterizeBleedingWounds(Entity<WoundableComponent> woundable, HashSet<ProtoId<DamageTypePrototype>> cauterizers)
     {
         // start-backmen: cauterize-nubody
@@ -192,6 +251,10 @@ public sealed partial class BloodstreamSystem : SharedBloodstreamSystem
         {
             var bleeds = wound.Comp2;
             if (!bleeds.IsBleeding)
+                continue;
+
+            // Cautery closes surface wounds, not a deep vessel injury.
+            if (bleeds.VesselKind != BloodVesselKind.None)
                 continue;
 
             if (!bleeds.CauterizedBy.Any(cauterizers.Contains))

@@ -11,6 +11,11 @@ health-analyzer-window-entity-critical-text = Critical
 health-analyzer-window-entity-temperature-text = Temperature:
 health-analyzer-window-entity-blood-level-text = Blood Pressure:
 health-analyzer-window-entity-blood-pressure-inline = { $systolic }/{ $diastolic } mmHg
+health-analyzer-vascular-legend = [color=#ff6666]● arteries[/color]  [color=#66aaff]● veins[/color]  [color=#e2b341]● tourniquet[/color]
+health-analyzer-vascular-no-flow = [color=#ff6b6b]Blood flow stopped[/color]
+health-analyzer-vascular-artery-warning = [color=#ff6b6b]Arterial break: { $part }[/color]
+health-analyzer-vascular-vein-warning = [color=#66aaff]Venous injury: { $part }[/color]
+health-analyzer-vascular-tourniquet-warning = [color=#e2b341]Tourniquet: { $part }[/color]
 health-analyzer-window-entity-status-text = Status:
 health-analyzer-window-entity-damage-total-text = Total Damage:
 
@@ -23,7 +28,8 @@ health-analyzer-window-bloodloss-consciousness-impact-text = Blood loss effect o
 
 health-analyzer-window-entity-unrevivable-text = [color=yellow]Unique body composition detected! Patient can not be resuscitated by normal means![/color]
 health-analyzer-window-entity-bleeding-text = [color=red]Patient has open wounds![/color]
-health-analyzer-window-entity-diseased-text = [color=orange]Patient is infected with a disease![/color]
+# backmen: virus-aware infection warning
+health-analyzer-window-entity-diseased-text = [color=orange]Infection detected: the patient has a disease or virus![/color]
 health-analyzer-window-entity-pain-immune-text = [color=yellow]Patient doesn't seem to feel pain.[/color]
 
 health-analyzer-window-scan-mode-text = Scan Mode:

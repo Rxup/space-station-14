@@ -1,11 +1,14 @@
 using System.Linq;
 using Content.Server.Backmen.Disease.Components;
 using Content.Server.Backmen.Disease.Server;
+using Content.Server.Backmen.Virology;
 using Content.Server.Popups;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Station.Systems;
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.Backmen.Disease.Swab;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.Hands.Components;
@@ -36,6 +39,9 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
     [Dependency] private SharedAudioSystem _sharedSoundSystem = default!;
     [Dependency] private MetaDataSystem _metaData = default!;
     [Dependency] private SharedMaterialStorageSystem _storageSystem = default!;
+    [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
+    [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private VirusRegistrySystem _virusRegistry = default!;
 
     public override void Initialize()
     {
@@ -138,7 +144,42 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             HasComp<ToolComponent>(args.Used)) // Don't want to accidentally breach wrenching or whatever
             return;
 
-        if (!TryComp<DiseaseSwabComponent>(args.Used, out var swab))
+        DiseasePrototype? disease = null;
+        VirusGenome? virus = null;
+        var consumeSwab = false;
+        var isValidSample = false;
+
+        if (TryComp<DiseaseSwabComponent>(args.Used, out var swab))
+        {
+            if (!swab.Used)
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
+
+            consumeSwab = true;
+            disease = swab.Disease;
+            virus = swab.VirusGenome?.Clone();
+            isValidSample = true;
+        }
+        else
+        {
+            foreach (var (_, solution) in _solutionContainer.EnumerateSolutions(args.Used))
+            {
+                var genomes = VirusBloodHelper.CollectGenomes(solution.Comp.Solution);
+                if (genomes.Count == 0)
+                    continue;
+
+                virus = genomes[0];
+                isValidSample = true;
+                break;
+            }
+        }
+
+        if (!isValidSample)
         {
             _popupSystem.PopupEntity(Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
                 uid,
@@ -154,8 +195,10 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             args.User);
 
 
-        machine.Disease = swab.Disease;
-        QueueDel(args.Used);
+        machine.Disease = disease;
+        machine.VirusGenome = virus;
+        if (consumeSwab)
+            QueueDel(args.Used);
 
         EnsureComp<DiseaseMachineRunningComponent>(uid);
         UpdateAppearance(uid, true, true);
@@ -181,12 +224,46 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             HasComp<ToolComponent>(args.Used)) //This check ensures tools don't break without yaml ordering jank
             return;
 
-        if (!TryComp<DiseaseSwabComponent>(args.Used, out var swab) || swab.Disease == null || !swab.Disease.Infectious)
+        DiseasePrototype? disease = null;
+        VirusGenome? virus = null;
+        var consumeSample = false;
+
+        if (TryComp<DiseaseSwabComponent>(args.Used, out var swab))
         {
-            _popupSystem.PopupEntity(Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
-                uid,
-                args.User);
-            return;
+            if ((swab.Disease == null && swab.VirusGenome == null)
+                || (swab.Disease != null && !swab.Disease.Infectious && swab.VirusGenome == null))
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
+
+            disease = swab.Disease;
+            virus = swab.VirusGenome?.Clone();
+            consumeSample = true;
+        }
+        else
+        {
+            foreach (var (_, solution) in _solutionContainer.EnumerateSolutions(args.Used))
+            {
+                var genomes = VirusBloodHelper.CollectGenomes(solution.Comp.Solution);
+                if (genomes.Count == 0)
+                    continue;
+
+                virus = genomes[0].Clone();
+                break;
+            }
+
+            if (virus == null)
+            {
+                _popupSystem.PopupEntity(
+                    Loc.GetString("diagnoser-cant-use-swab", ("machine", uid), ("swab", args.Used)),
+                    uid,
+                    args.User);
+                return;
+            }
         }
 
         if (!_storageSystem.CanChangeMaterialAmount(uid, "Biomass", (0 - component.BiomassCost)))
@@ -207,8 +284,10 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             args.User);
 
         var machine = Comp<DiseaseMachineComponent>(uid);
-        machine.Disease = swab.Disease;
-        QueueDel(args.Used);
+        machine.VirusGenome = virus;
+        machine.Disease = virus == null ? disease : null;
+        if (consumeSample)
+            QueueDel(args.Used);
 
         EnsureComp<DiseaseMachineRunningComponent>(uid);
         UpdateAppearance(uid, true, true);
@@ -332,10 +411,15 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
             args.Args.Target.Value,
             args.Args.User);
 
-        if (swab.Disease != null || carrier.Diseases.Count == 0)
+        var diseaseCount = carrier.Diseases.Count;
+        var virusCount = carrier.Viruses.Count;
+        if (diseaseCount + virusCount == 0)
             return;
 
-        swab.Disease = _random.Pick(carrier.Diseases);
+        if (_random.Next(diseaseCount + virusCount) < diseaseCount)
+            swab.Disease = _random.Pick(carrier.Diseases);
+        else
+            swab.VirusGenome = _random.Pick(carrier.Viruses).Genome.Clone();
     }
 
     /// <summary>
@@ -356,7 +440,17 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
 
         string reportTitle;
         FormattedMessage contents = new();
-        if (args.Machine.Disease != null)
+        if (args.Machine.VirusGenome != null)
+        {
+            var virus = args.Machine.VirusGenome;
+            reportTitle = Loc.GetString("diagnoser-virus-report", ("virus", _virusRegistry.GetName(virus)));
+            contents = AssembleVirusReport(virus);
+
+            if (!RegisterVirusOnStation(uid, virus)
+                && component.RewardedVirusGenomes.Add(virus.GetGenomeId()))
+                Spawn(ResearchDisk5000, Transform(uid).Coordinates);
+        }
+        else if (args.Machine.Disease != null)
         {
             var diseaseName = Loc.GetString(args.Machine.Disease.Name);
             reportTitle = Loc.GetString("diagnoser-disease-report", ("disease", diseaseName));
@@ -394,6 +488,160 @@ public sealed partial class DiseaseDiagnosisSystem : EntitySystem
         _metaData.SetEntityName(printed, reportTitle);
 
         _paperSystem.SetContent((printed, EnsureComp<PaperComponent>(printed)), contents.ToMarkup());
+    }
+
+    private bool RegisterVirusOnStation(EntityUid machine, VirusGenome genome)
+    {
+        var known = false;
+        var genomeId = genome.GetGenomeId();
+
+        var query = EntityQueryEnumerator<DiseaseServerComponent>();
+        while (query.MoveNext(out var owner, out var server))
+        {
+            if (_stationSystem.GetOwningStation(owner) != _stationSystem.GetOwningStation(machine))
+                continue;
+
+            if (server.VirusGenomes.Any(existing => existing.GetGenomeId() == genomeId))
+            {
+                known = true;
+                continue;
+            }
+
+            server.VirusGenomes.Add(genome.Clone());
+        }
+
+        return known;
+    }
+
+    private FormattedMessage AssembleVirusReport(VirusGenome genome)
+    {
+        FormattedMessage report = new();
+        var properties = genome.GetProperties(_prototypeManager);
+        var routes = VirusGenomeEvaluator.GetTransmissionRoutes(genome, _prototypeManager);
+        var routeNames = new List<string>
+        {
+            Loc.GetString("diagnoser-virus-route-blood"),
+        };
+
+        if (routes.HasFlag(VirusTransmissionRoutes.Contact))
+            routeNames.Add(Loc.GetString("diagnoser-virus-route-contact"));
+        if (routes.HasFlag(VirusTransmissionRoutes.Air))
+            routeNames.Add(Loc.GetString("diagnoser-virus-route-air"));
+
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-name", ("virus", _virusRegistry.GetName(genome))));
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-routes",
+            ("routes", string.Join(", ", routeNames))));
+        report.PushNewline();
+        var dangerKey = properties.Severity switch
+        {
+            <= 1.5f => "diagnoser-virus-danger-mild",
+            <= 2.5f => "diagnoser-virus-danger-moderate",
+            <= 3.5f => "diagnoser-virus-danger-serious",
+            _ => "diagnoser-virus-danger-severe",
+        };
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-danger",
+            ("danger", Loc.GetString(dangerKey))));
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-protection",
+            ("advice", Loc.GetString("diagnoser-virus-protection-advice"))));
+        report.PushNewline();
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-symptoms"));
+
+        if (genome.Genes.Count == 0)
+        {
+            report.PushNewline();
+            report.AddMarkup(Loc.GetString("diagnoser-virus-report-no-symptoms"));
+        }
+        else foreach (var gene in genome.Genes)
+        {
+            if (!_prototypeManager.TryIndex(gene.Symptom, out var symptom))
+                continue;
+
+            report.PushNewline();
+            report.AddMarkup(Loc.GetString(
+                gene.Neutered
+                    ? "diagnoser-virus-symptom-neutered"
+                    : "diagnoser-virus-symptom",
+                ("symptom", Loc.GetString(symptom.Name)),
+                ("description", Loc.GetString(symptom.Description))));
+
+            if (!gene.Neutered
+                && symptom.CureReagent is { } cure
+                && cure.Id != "Spaceacillin")
+            {
+                report.PushNewline();
+                var cureName = Loc.TryGetString($"reagent-name-{cure.Id}", out var localized)
+                    ? localized
+                    : cure.Id;
+                report.AddMarkup(Loc.GetString("diagnoser-virus-symptom-cure", ("cure", cureName)));
+            }
+
+            if (gene.Neutered || symptom.Thresholds.Count == 0)
+                continue;
+
+            var thresholds = new List<string>();
+            foreach (var threshold in symptom.Thresholds)
+            {
+                thresholds.Add(Loc.GetString(
+                    "diagnoser-virus-threshold-entry",
+                    ("stat", Loc.GetString($"diagnoser-virus-stat-{threshold.Stat.ToString().ToLowerInvariant()}")),
+                    ("min", threshold.Min)));
+            }
+
+            report.PushNewline();
+            report.AddMarkup(Loc.GetString(
+                "diagnoser-virus-thresholds",
+                ("thresholds", string.Join(", ", thresholds))));
+        }
+
+        var legacyCures = CollectLegacyCures(genome);
+        report.PushNewline();
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-treatment"));
+        report.PushNewline();
+
+        foreach (var cure in legacyCures)
+        {
+            report.AddMarkup(Loc.GetString("diagnoser-virus-treatment-legacy", ("cure", cure)));
+            report.PushNewline();
+        }
+
+        report.AddMarkup(Loc.GetString("diagnoser-virus-treatment-common"));
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-immunity"));
+        report.PushNewline();
+        report.PushNewline();
+        report.AddMarkup(Loc.GetString("diagnoser-virus-report-details",
+            ("resistance", properties.Resistance),
+            ("stealth", properties.Stealth),
+            ("stageSpeed", properties.StageSpeed),
+            ("transmissibility", properties.Transmissibility)));
+
+        return report;
+    }
+
+    private List<string> CollectLegacyCures(VirusGenome genome)
+    {
+        var cures = new List<string>();
+        foreach (var gene in genome.Genes)
+        {
+            if (gene.Neutered
+                || !_prototypeManager.TryIndex(gene.Symptom, out var symptom)
+                || symptom.LegacyDisease is not { } legacyId
+                || !_prototypeManager.TryIndex(legacyId, out var legacy))
+                continue;
+
+            foreach (var cure in legacy.Cures)
+            {
+                var text = cure.CureText();
+                if (!string.IsNullOrWhiteSpace(text) && !cures.Contains(text))
+                    cures.Add(text);
+            }
+        }
+
+        return cures;
     }
 
     private readonly EntProtoId ResearchDisk5000 = "ResearchDisk5000";

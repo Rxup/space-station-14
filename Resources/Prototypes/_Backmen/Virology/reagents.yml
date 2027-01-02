@@ -1,0 +1,23 @@
+- type: reagent
+  id: Spaceacillin
+  name: reagent-name-spaceacillin
+  group: Medicine
+  desc: reagent-desc-spaceacillin
+  physicalDesc: reagent-physical-desc-translucent
+  flavor: medicine
+  color: "#7de2c3"
+  metabolisms:
+    Bloodstream:
+      metabolismRate: 0.1
+
+- type: reaction
+  id: Spaceacillin
+  reactants:
+    Dylovene:
+      amount: 1
+    Ethanol:
+      amount: 1
+    Carbon:
+      amount: 1
+  products:
+    Spaceacillin: 1

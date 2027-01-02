@@ -300,6 +300,10 @@
   - type: Construction
     graph: Gauze
     node: gauze
+  # backmen edit start: bandage marking
+  - type: Bandage
+    duration: 300
+  # backmen edit end
   - type: Healing
     damageContainers:
       - Biological

@@ -153,14 +153,21 @@ namespace Content.Client.HealthAnalyzer.UI
                         organ.Symmetry,
                         label,
                         organ.Category,
-                        organ.Severity));
+                        organ.Severity,
+                        organ.ArteryInjured,
+                        organ.VeinInjured,
+                        organ.Tourniqueted));
                 }
             }
 
             NetEntity? selectedOrgan = part != null ? _entityManager.GetNetEntity(part.Value) : null;
             BodyMap.SetEntries(bodyMapEntries, selectedOrgan);
+            BodyMap.SetCirculationState(
+                scanActive ? msg.PulseRate : null,
+                scanActive ? msg.Perfusion : null);
             BodyMap.Visible = scanActive && bodyMapEntries.Count > 0;
             NoDataTex.Visible = !BodyMap.Visible;
+            UpdateVascularStatus(bodyMapEntries, msg);
             // start-backmen: analyzer-damaged-organs
             UpdateDamagedOrgans(msg);
             // end-backmen: analyzer-damaged-organs
@@ -184,8 +191,8 @@ namespace Content.Client.HealthAnalyzer.UI
                 ? $"{msg.Temperature - Atmospherics.T0C:F1} °C ({msg.Temperature:F1} K)"
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
-            BloodLabel.Text = !float.IsNaN(msg.BloodLevel)
-                ? HealthAnalyzerBloodPressure.Format(msg.BloodLevel)
+            BloodLabel.Text = !float.IsNaN(msg.SystolicPressure) && !float.IsNaN(msg.DiastolicPressure)
+                ? HealthAnalyzerBloodPressure.Format(msg.SystolicPressure, msg.DiastolicPressure)
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
 
             HungerLabel.Text = !float.IsNaN(msg.HungerLevel)
@@ -336,7 +343,8 @@ namespace Content.Client.HealthAnalyzer.UI
                 || msg.PainCauses?.Any(pair =>
                     Content.Client.Backmen.Medical.UI.PainCausesDisplay.IsDisplayedPainCause(pair.Key)
                     && pair.Value > 0) == true
-                || msg.TotalPain.HasValue;
+                || msg.TotalPain.HasValue
+                || !float.IsNaN(msg.PulseRate);
 
             PainCausesDivider.Visible = showPainCauses;
             PainCausesDisplay.Visible = showPainCauses;
@@ -347,7 +355,8 @@ namespace Content.Client.HealthAnalyzer.UI
                     isDead ? null : msg.PainCauses,
                     isDead ? 0f : msg.TotalPain,
                     _target,
-                    isDead);
+                    isDead,
+                    msg.PulseRate);
             }
             // end-backmen: pain
 
@@ -509,6 +518,55 @@ namespace Content.Client.HealthAnalyzer.UI
             }
         }
         // end-backmen: analyzer-damaged-organs
+
+        // start-backmen: analyzer-vascular-network
+        private void UpdateVascularStatus(List<BodyMapEntry> entries, HealthAnalyzerScannedUserMessage msg)
+        {
+            var visible = BodyMap.Visible && BodyMap.HasVascularNetwork;
+            VascularStatusLabel.Visible = visible;
+            VascularStatusScroll.Visible = visible;
+            if (!visible)
+                return;
+
+            var text = new FormattedMessage();
+            text.AddMarkupOrThrow(Loc.GetString("health-analyzer-vascular-legend"));
+
+            if (msg.PulseRate <= 0.01f || msg.Perfusion <= 0.01f)
+            {
+                text.PushNewline();
+                text.AddMarkupOrThrow(Loc.GetString("health-analyzer-vascular-no-flow"));
+            }
+
+            foreach (var entry in entries)
+            {
+                if (entry.ArteryInjured)
+                {
+                    text.PushNewline();
+                    text.AddMarkupOrThrow(Loc.GetString(
+                        "health-analyzer-vascular-artery-warning",
+                        ("part", entry.Label)));
+                }
+
+                if (entry.VeinInjured)
+                {
+                    text.PushNewline();
+                    text.AddMarkupOrThrow(Loc.GetString(
+                        "health-analyzer-vascular-vein-warning",
+                        ("part", entry.Label)));
+                }
+
+                if (entry.Tourniqueted)
+                {
+                    text.PushNewline();
+                    text.AddMarkupOrThrow(Loc.GetString(
+                        "health-analyzer-vascular-tourniquet-warning",
+                        ("part", entry.Label)));
+                }
+            }
+
+            VascularStatusLabel.SetMessage(text);
+        }
+        // end-backmen: analyzer-vascular-network
 
 
         // start-backmen: analyzer-body-organs

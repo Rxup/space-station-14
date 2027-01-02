@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server.Backmen.Virology;
 using Content.Server.Backmen.Disease.Components;
 using Content.Server.Backmen.Disease.Cures;
 using Content.Server.Chat.Systems;
@@ -6,6 +7,7 @@ using Content.Server.Popups;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Disease;
 using Content.Shared.Backmen.Disease.Events;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.Body.Events;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -16,6 +18,7 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
+using Content.Shared.GameTicking;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -30,6 +33,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Threading;
+using Robust.Shared.Timing;
 
 namespace Content.Server.Backmen.Disease;
 
@@ -50,6 +54,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private SharedBkRottingSystem _rotting = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     /// <summary>
     /// Infected entities ticked this frame. Accumulators are updated in parallel;
@@ -73,42 +78,88 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         SubscribeLocalEvent<DiseaseCarrierComponent, ReagentMetabolised>(OnReagentMetabolised);
         SubscribeLocalEvent<DiseaseCarrierComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<DiseaseCarrierComponent, DamageDealtEvent>(OnColdDamageDealt);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestartCleanup);
         // Not DamageChangedEvent: same hit would roll twice before DiseasedComponent is queued next tick.
 
         _cfg.OnValueChanged(CCVars.GameDiseaseEnabled, v => _enabled = v, true);
     }
 
     private static readonly ProtoId<DamageTypePrototype> ColdDamageType = "Cold";
+    private const int MaxEnvironmentalIndexCases = 2;
+    private const float ColdExposureThreshold = 10f;
+    private static readonly TimeSpan EnvironmentalIndexCaseCooldown = TimeSpan.FromMinutes(20);
+    private int _environmentalIndexCases;
+    private TimeSpan _nextEnvironmentalIndexCase;
 
     private void OnColdDamageDealt(Entity<DiseaseCarrierComponent> entity, ref DamageDealtEvent args)
     {
-        if (!args.Damage.DamageDict.TryGetValue(ColdDamageType, out var cold) || cold <= 0)
-            return;
-
-        TryColdExposureInfection(entity);
-    }
-
-    private void TryColdExposureInfection(Entity<DiseaseCarrierComponent> carrier)
-    {
-        if (!_enabled)
+        if (!_enabled
+            || !args.Damage.DamageDict.TryGetValue(ColdDamageType, out var cold)
+            || cold <= 0)
             return;
 
         // Diseases.Count is immediate; DiseasedComponent is only EnsureComp'd next Update.
-        if (carrier.Comp.Diseases.Count > 0 || HasComp<DiseasedComponent>(carrier))
+        if (entity.Comp.Diseases.Count > 0 || HasComp<DiseasedComponent>(entity))
             return;
 
-        if (TryComp<MobStateComponent>(carrier, out var mobState) && _mobStateSystem.IsDead(carrier, mobState))
+        if (TryComp<MobStateComponent>(entity, out var mobState)
+            && _mobStateSystem.IsDead(entity, mobState))
             return;
 
-        // Low chance per cold damage tick; prolonged exposure adds up.
-        if (!_random.Prob(0.005f))
+        if (!CanSpawnEnvironmentalIndexCase())
             return;
+
+        entity.Comp.ColdExposure += cold.Float();
+        if (entity.Comp.ColdExposure < ColdExposureThreshold)
+            return;
+
+        entity.Comp.ColdExposure = 0f;
 
         var disease = _rotting.RequestPoolDisease(SharedBkRottingSystem.ColdPool);
         if (disease is not { } diseaseId)
             return;
 
-        TryInfect(carrier, diseaseId, 0.7f);
+        TryInfectFromEnvironment(entity.Owner, diseaseId, 0.5f);
+    }
+
+    private bool CanSpawnEnvironmentalIndexCase()
+    {
+        return _environmentalIndexCases < MaxEnvironmentalIndexCases
+            && _timing.CurTime >= _nextEnvironmentalIndexCase;
+    }
+
+    public override bool TryInfectFromEnvironment(EntityUid host,
+        ProtoId<DiseasePrototype> disease,
+        float chance = 1f)
+    {
+        if (!_enabled || !CanSpawnEnvironmentalIndexCase())
+            return false;
+
+        if (!TryComp<DiseaseCarrierComponent>(host, out var carrier)
+            || HasComp<DiseasedComponent>(host))
+            return false;
+
+        if (TryComp<MobStateComponent>(host, out var mobState)
+            && _mobStateSystem.IsDead(host, mobState))
+            return false;
+
+        if (chance < 1f && !_random.Prob(chance))
+            return false;
+
+        var before = carrier.Diseases.Count + carrier.Viruses.Count;
+        TryAddDisease(host, disease, carrier);
+        if (carrier.Diseases.Count + carrier.Viruses.Count == before)
+            return false;
+
+        _environmentalIndexCases++;
+        _nextEnvironmentalIndexCase = _timing.CurTime + EnvironmentalIndexCaseCooldown;
+        return true;
+    }
+
+    private void OnRoundRestartCleanup(RoundRestartCleanupEvent args)
+    {
+        _environmentalIndexCases = 0;
+        _nextEnvironmentalIndexCase = TimeSpan.Zero;
     }
 
     private static readonly ProtoId<DiseasePrototype> WetHands = "WetHands";
@@ -140,28 +191,6 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         TryAddDisease(entity.Owner, WetHands, entity.Comp);
     }
 
-    private static readonly ProtoId<DiseasePrototype> MemeticAmirmir = "MemeticAmirmir";
-
-    public override void OnPaperRead(EntityUid ent)
-    {
-        // Check if user has DiseaseCarrierComponent
-        if (!TryComp<DiseaseCarrierComponent>(ent, out var carrier))
-            return;
-
-        // Check if already has the disease
-        foreach (var disease in carrier.Diseases)
-        {
-            if (disease.ID == MemeticAmirmir)
-                return;
-        }
-
-        // 25% chance to get Memetic Amirmir disease when reading paper/book
-        if (!_random.Prob(0.25f))
-            return;
-
-        TryAddDisease(ent, MemeticAmirmir, carrier);
-    }
-
     private bool _enabled = true;
 
     public bool Enabled => _enabled;
@@ -185,6 +214,21 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
                     cureReagent.Reagent != reagentId)
                     continue;
                 cureReagent.MetabolizedAmount += amount;
+            }
+        }
+
+        foreach (var virus in ent.Comp.Viruses)
+        {
+            foreach (var legacy in virus.LegacyDiseases.Values)
+            {
+                var stage = VirusSystem.GetLegacyStage(legacy, virus.Stage);
+                foreach (var cure in legacy.Cures)
+                {
+                    if (!cure.Stages.Contains(stage) || cure is not DiseaseReagentCure cureReagent ||
+                        cureReagent.Reagent != reagentId)
+                        continue;
+                    cureReagent.MetabolizedAmount += amount;
+                }
             }
         }
     }
@@ -238,8 +282,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
                 }
             }
 
-            if (carrier.Comp.Diseases.Count ==
-                0) //This is reliable unlike testing Count == 0 right after removal for reasons I don't quite get
+            if (carrier.Comp.Diseases.Count == 0 && carrier.Comp.Viruses.Count == 0)
                 RemCompDeferred<DiseasedComponent>(carrier);
         }
 
@@ -398,6 +441,11 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
     private void OnRejuvenate(EntityUid uid, DiseaseCarrierComponent component, RejuvenateEvent args)
     {
         CureAllDiseases(uid, component);
+        component.Viruses.Clear();
+        component.VirusImmunities.Clear();
+        component.ColdExposure = 0f;
+        RemCompDeferred<DiseasedComponent>(uid);
+        EntityManager.System<VirusSystem>().SynchronizeBlood(uid, component);
     }
 
     /// <summary>
@@ -447,6 +495,12 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     public void CureDisease(Entity<DiseaseCarrierComponent> carrier, ProtoId<DiseasePrototype> disease)
     {
+        if (EntityManager.System<VirusSystem>().QueueCure(carrier, disease.Id))
+        {
+            _popupSystem.PopupEntity(Loc.GetString("disease-cured"), carrier.Owner, carrier.Owner);
+            return;
+        }
+
         _cureQueue.Add((carrier, disease));
         _popupSystem.PopupEntity(Loc.GetString("disease-cured"), carrier.Owner, carrier.Owner);
     }
@@ -473,10 +527,21 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
 
     private void OnEntitySpeak(EntityUid uid, DiseasedComponent component, EntitySpokeEvent args)
     {
-        if (TryComp<DiseaseCarrierComponent>(uid, out var carrier))
+        if (!TryComp<DiseaseCarrierComponent>(uid, out var carrier))
+            return;
+
+        if (carrier.Diseases.Count > 0)
         {
             SneezeCough(uid, _random.Pick(carrier.Diseases).ID, string.Empty);
+            return;
         }
+
+        var virus = carrier.Viruses.FirstOrDefault(candidate =>
+            (candidate.Genome.LegacyDisease != null || candidate.LegacyDiseases.Count > 0)
+            && VirusGenomeEvaluator.GetTransmissionRoutes(candidate.Genome, _prototypeManager)
+                .HasFlag(VirusTransmissionRoutes.Air));
+        if (virus != null)
+            EntityManager.System<VirusSystem>().SneezeCough(uid, virus, string.Empty);
     }
 
     /// <summary>
@@ -586,14 +651,22 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         if (!Resolve(host, ref target, false))
             return;
 
+        if (!_prototypeManager.TryIndex(addedDisease, out var added))
+            return;
+
+        var virusSystem = EntityManager.System<VirusSystem>();
+        if (virusSystem.TryCreateLegacyGenome(added, out var legacyGenome))
+        {
+            virusSystem.TryInfect((host, target), legacyGenome, 1f, forced: true);
+            return;
+        }
+
         foreach (var disease in target.AllDiseases)
         {
             if (disease == addedDisease) //ID because of the way protoypes work
                 return;
         }
 
-        if (!_prototypeManager.TryIndex(addedDisease, out var added))
-            return;
         var freshDisease = _serializationManager.CreateCopy(added, notNullableOverride: true);
 
         //if (freshDisease == null)
@@ -626,7 +699,7 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         var infectionChance = chance - carrier.Comp.DiseaseResist;
         if (infectionChance <= 0)
             return;
-        if (_random.Prob(infectionChance))
+        if (_random.Prob(Math.Clamp(infectionChance, 0f, 1f)))
             TryAddDisease(carrier.Owner, disease, carrier);
     }
 

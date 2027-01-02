@@ -8,6 +8,7 @@
   - Cloning
   - Cryogenics
   - Surgery
+  - Virology # backmen: virology guide
 
 - type: guideEntry
   id: MedicalDoctor
@@ -78,4 +79,3 @@
   name: guide-entry-utilitysurgeries
   text: "/ServerInfo/Guidebook/Medical/UtilitySurgeries.xml"
   filterEnabled: true
-

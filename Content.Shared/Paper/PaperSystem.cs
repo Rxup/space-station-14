@@ -1,6 +1,5 @@
 using System.Linq;
 using Content.Shared.Administration.Logs;
-using Content.Shared.Backmen.Disease;
 using Content.Shared.UserInterface;
 using Content.Shared.Database;
 using Content.Shared.Examine;
@@ -27,7 +26,6 @@ public sealed partial class PaperSystem : EntitySystem
     [Dependency] private SharedUserInterfaceSystem _uiSystem = default!;
     [Dependency] private MetaDataSystem _metaSystem = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
-    [Dependency] private SharedDiseaseSystem _diseaseSystem = default!; // backmen
 
     [Dependency] private EntityQuery<PaperComponent> _paperQuery = default!;
 
@@ -77,7 +75,6 @@ public sealed partial class PaperSystem : EntitySystem
     private void BeforeUIOpen(Entity<PaperComponent> entity, ref BeforeActivatableUIOpenEvent args)
     {
         entity.Comp.Mode = PaperAction.Read;
-        _diseaseSystem.OnPaperRead(args.User); // backmen
         UpdateUserInterface(entity);
     }
 

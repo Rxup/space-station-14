@@ -12,7 +12,6 @@ disease-proto-space-flu = космогрип
 disease-proto-bird-flew = птичий грип
 disease-proto-robovirus = Робовирус Ван Воусдаля
 disease-proto-amiv = AMIV
-disease-proto-amirmir = Мементик Амирмир
 disease-proto-bleeders = Укус Кровопотерь
 disease-proto-plague = чума
 disease-proto-owonavirus = OwOнавирус

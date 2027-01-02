@@ -16,8 +16,14 @@ public abstract class SharedDiseaseSystem : EntitySystem
         // server-only handling
     }
 
-    public virtual void OnPaperRead(EntityUid ent)
+    /// <summary>
+    /// Environmental pool infection. Server implementation enforces the
+    /// per-round budget and cooldown for natural index cases.
+    /// </summary>
+    public virtual bool TryInfectFromEnvironment(EntityUid host,
+        ProtoId<DiseasePrototype> disease,
+        float chance = 1f)
     {
-        // server-only handling
+        return false;
     }
 }

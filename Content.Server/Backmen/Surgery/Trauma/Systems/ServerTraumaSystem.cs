@@ -1,6 +1,8 @@
 using System.Linq;
+using Content.Server.Body.Systems;
 using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Body.OrganRelations;
+using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery.Pain;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -15,8 +17,10 @@ using Robust.Shared.Utility;
 
 namespace Content.Server.Backmen.Surgery.Trauma.Systems;
 
-public sealed class ServerTraumaSystem : TraumaSystem
+public sealed partial class ServerTraumaSystem : TraumaSystem
 {
+    [Dependency] private BloodstreamSystem _bloodstream = default!;
+
     /// <summary>
     /// Internal organs absorb only part of a penetrating wound's severity. Previously the full
     /// wound delta was written to a 15 HP organ, so any qualifying trauma roll destroyed it instantly.
@@ -178,16 +182,22 @@ public sealed class ServerTraumaSystem : TraumaSystem
             if ((int)(newSeverity / threshold) == (int)(oldSeverity / threshold))
                 return;
 
-            if (!wound.Comp.AllowedTraumas.Contains(TraumaType.OrganDamage))
-                return;
-
             var smallHitWoundable = args.Component.HoldingWoundable;
             var smallHitWoundableComp = Comp<WoundableComponent>(smallHitWoundable);
-            if (!RandomOrganTraumaChance((smallHitWoundable, smallHitWoundableComp), wound))
+            var smallHitTraumas = new List<TraumaType>();
+
+            if (wound.Comp.AllowedTraumas.Contains(TraumaType.OrganDamage)
+                && RandomOrganTraumaChance((smallHitWoundable, smallHitWoundableComp), wound))
+                smallHitTraumas.Add(TraumaType.OrganDamage);
+
+            if (wound.Comp.AllowedTraumas.Contains(TraumaType.VeinsDamage)
+                && RandomVeinsTraumaChance((smallHitWoundable, smallHitWoundableComp), wound))
+                smallHitTraumas.Add(TraumaType.VeinsDamage);
+
+            if (smallHitTraumas.Count == 0)
                 return;
 
-            ApplyTraumas((smallHitWoundable, smallHitWoundableComp), wound,
-                new List<TraumaType> { TraumaType.OrganDamage }, args.Delta);
+            ApplyTraumas((smallHitWoundable, smallHitWoundableComp), wound, smallHitTraumas, args.Delta);
             return;
         }
 
@@ -241,6 +251,10 @@ public sealed class ServerTraumaSystem : TraumaSystem
 
                 case TraumaType.NerveDamage:
                     targetChosen = target;
+                    break;
+
+                case TraumaType.VeinsDamage:
+                    targetChosen = target.Owner;
                     break;
             }
 
@@ -319,19 +333,35 @@ public sealed class ServerTraumaSystem : TraumaSystem
                     }
 
                     break;
+
+                case TraumaType.VeinsDamage:
+                    if (!TryComp<BleedInflicterComponent>(inflicter, out var vesselBleeds))
+                        break;
+
+                    // Reuse the existing vessel type when the same wound is hit
+                    // again, otherwise roll whether this is an artery or a vein.
+                    var vesselKind = vesselBleeds.VesselKind;
+                    if (vesselKind == BloodVesselKind.None)
+                        vesselKind = RollVesselKind();
+
+                    var vesselTrauma = AddTrauma(
+                        targetChosen.Value,
+                        target,
+                        inflicter,
+                        TraumaType.VeinsDamage,
+                        severity);
+                    var vesselTraumaComp = EnsureComp<BloodVesselTraumaComponent>(vesselTrauma);
+                    vesselTraumaComp.Kind = vesselKind;
+                    Dirty(vesselTrauma, vesselTraumaComp);
+
+                    if (vesselBleeds.VesselKind == BloodVesselKind.None)
+                        _bloodstream.ApplyBloodVesselTrauma(inflicter.Owner, vesselKind);
+
+                    break;
             }
 
             Log.Debug($"A new trauma (Raw Severity: {severity}, Applied: {appliedSeverity}) was created on target: {target}. Type: {trauma}.");
         }
-
-        // TODO: veins, would have been very lovely to integrate this into vascular system
-        //if (RandomVeinsTraumaChance(woundable))
-        //{
-        //    traumaApplied = ApplyDamageToVeins(woundable.Veins!.ContainedEntities[0], severity * _veinsDamageMultipliers[woundable.WoundableSeverity]);
-        //    _sawmill.Info(traumaApplied
-        //        ? $"A new trauma (Raw Severity: {severity}) was created on target: {target} of type Vein damage"
-        //        : $"Tried to create a trauma on target: {target}, but no trauma was applied. Type: Vein damage.");
-        //}
     }
 
     private EntityUid? PickOrganForTrauma(EntityUid woundable)

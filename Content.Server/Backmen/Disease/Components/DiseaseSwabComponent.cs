@@ -1,4 +1,5 @@
 using Content.Shared.Backmen.Disease;
+using Content.Shared.Backmen.Virology;
 
 namespace Content.Server.Backmen.Disease.Components;
 
@@ -23,4 +24,7 @@ public sealed partial class DiseaseSwabComponent : Component
     /// </summary>
     [ViewVariables]
     public DiseasePrototype? Disease;
+
+    [ViewVariables]
+    public VirusGenome? VirusGenome;
 }

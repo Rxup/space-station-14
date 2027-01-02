@@ -30,7 +30,7 @@ public sealed partial class ChemCauseRandomDiseaseEntityEffectSystem : EntityEff
         if (disease is not { } diseaseId)
             return;
 
-        _disease.TryAddDisease(entity, diseaseId);
+        _disease.TryInfectFromEnvironment(entity.Owner, diseaseId);
     }
 }
 

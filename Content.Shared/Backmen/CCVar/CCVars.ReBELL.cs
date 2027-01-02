@@ -1,4 +1,6 @@
 using System;
+using Content.Shared.Administration;
+using Content.Shared.CCVar.CVarAccess;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared.Backmen.CCVar;
@@ -130,4 +132,20 @@ public sealed partial class CCVars
     /// </summary>
     public static readonly CVarDef<float> BleedsScalingTime =
         CVarDef.Create("bleeds.bleeding_scaling_time", 2f, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Base chance per qualifying wound for an arterial hit.
+    /// </summary>
+    [CVarControl(AdminFlags.VarEdit, min: 0f, max: 1f)]
+    public static readonly CVarDef<float> ArteryHitChance =
+        CVarDef.Create("traumas.artery_hit_chance", 0.05f, CVar.SERVER | CVar.REPLICATED);
+
+    /// <summary>
+    /// Base chance per qualifying wound for a venous hit. Armour and helmets
+    /// reduce the combined vascular chance by the same trauma deduction used
+    /// for organ trauma.
+    /// </summary>
+    [CVarControl(AdminFlags.VarEdit, min: 0f, max: 1f)]
+    public static readonly CVarDef<float> VeinHitChance =
+        CVarDef.Create("traumas.vein_hit_chance", 0.25f, CVar.SERVER | CVar.REPLICATED);
 }

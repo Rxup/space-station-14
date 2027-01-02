@@ -245,34 +245,6 @@
     - 2
 
 - type: disease
-  id: MemeticAmirmir
-  name: disease-proto-amirmir
-  effects:
-  - !type:DiseaseGenericStatusEffect
-    probability: 0.015
-    key: StatusEffectForcedSleeping
-    time: 3
-    type: Add
-  - !type:DiseaseSnough
-    probability: 0.025
-    emote: Yawn
-  - !type:DiseaseGenericStatusEffect
-    probability: 0.5
-    key: StatusEffectLangOldFastCodesAccent
-    time: 3
-    type: Add
-  cures:
-  - !type:DiseaseReagentCure
-    reagent:
-      ReagentId: Coffee
-    min: 10
-  - !type:DiseaseReagentCure
-    reagent:
-      ReagentId: IrishCoffee
-  - !type:DiseaseJustWaitCure
-    maxLength: 900
-
-- type: disease
   id: BleedersBite
   name: disease-proto-bleeders
   effects:

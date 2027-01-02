@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.Backmen.Medical;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid;
 using Robust.Shared.Containers;
@@ -110,7 +111,44 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
         if (!other.MarkingData.Layers.SetEquals(ent.Comp.MarkingData.Layers))
             return;
 
-        SetOrganMarkings(ent, other.Markings);
+        // backmen: do not copy temporary bandage markings or share marking lists
+        // between the source organ and the new appearance.
+        var temporary = TryComp<TemporaryBodyMarkingComponent>(args.Args.Organ, out var temp)
+            ? temp
+            : null;
+        var targetTemporary = TryComp<TemporaryBodyMarkingComponent>(ent.Owner, out var targetTemp)
+            ? targetTemp
+            : null;
+        var copied = new Dictionary<HumanoidVisualLayers, List<Marking>>(other.Markings.Count);
+        foreach (var (layer, markings) in other.Markings)
+        {
+            copied[layer] = temporary == null
+                ? markings.ToList()
+                : markings.Where(marking => !temporary.IsTemporary(layer, marking.MarkingId)).ToList();
+        }
+
+        if (targetTemporary != null)
+        {
+            foreach (var (layer, existing) in ent.Comp.Markings)
+            {
+                foreach (var marking in existing)
+                {
+                    if (!targetTemporary.IsTemporary(layer, marking.MarkingId))
+                        continue;
+
+                    if (!copied.TryGetValue(layer, out var list))
+                    {
+                        list = new List<Marking>();
+                        copied[layer] = list;
+                    }
+
+                    if (!list.Any(current => current.MarkingId == marking.MarkingId))
+                        list.Add(marking);
+                }
+            }
+        }
+
+        SetOrganMarkings(ent, copied);
     }
 
     private void OnVisualOrganApplyProfile(Entity<VisualOrganComponent> ent, ref BodyRelayedEvent<ApplyOrganProfileDataEvent> args)
@@ -149,6 +187,9 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
 
         var groupProto = _prototype.Index(ent.Comp.MarkingData.Group);
         var organMarkings = ent.Comp.Markings.ShallowClone();
+        var temporary = TryComp<TemporaryBodyMarkingComponent>(ent.Owner, out var temp)
+            ? temp
+            : null;
 
         foreach (var layer in ent.Comp.MarkingData.Layers)
         {
@@ -163,6 +204,23 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
                     continue;
 
                 okSet.Add(marking);
+            }
+
+            // backmen: appearance updates must not strip an active dressing
+            // from the body they are applied to.
+            if (temporary != null
+                && organMarkings.TryGetValue(layer, out var currentMarkings))
+            {
+                foreach (var current in currentMarkings)
+                {
+                    if (!temporary.IsTemporary(layer, current.MarkingId)
+                        || okSet.Any(marking => marking.MarkingId == current.MarkingId))
+                    {
+                        continue;
+                    }
+
+                    okSet.Add(current);
+                }
             }
 
             organMarkings[layer] = okSet;
