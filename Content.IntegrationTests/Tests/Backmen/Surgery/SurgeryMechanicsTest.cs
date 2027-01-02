@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Backmen.Surgery;
 using Content.Server.Backmen.Surgery.Pain.Systems;
@@ -11,6 +12,7 @@ using Content.Shared.Atmos.Rotting;
 using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.Body;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Body.Subsystems;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Conditions;
@@ -963,6 +965,11 @@ public sealed class SurgeryMechanicsTest : GameTest
     [Test]
     public async Task BleedingTreatmentStep_SpendsAmountAcrossWounds()
     {
+        // Keep automatic vascular rolls from turning these surface wounds into
+        // deep-vessel injuries, which the clamp step repairs completely.
+        await OverrideCVar(Side.Server, CCVars.ArteryHitChance, 0f);
+        await OverrideCVar(Side.Server, CCVars.VeinHitChance, 0f);
+
         var map = await Pair.CreateTestMap();
         var setup = await CreateSetup(map);
         var surgerySys = Server.EntMan.System<SurgerySystem>();
