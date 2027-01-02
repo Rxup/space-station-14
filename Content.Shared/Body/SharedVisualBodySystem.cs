@@ -116,12 +116,36 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
         var temporary = TryComp<TemporaryBodyMarkingComponent>(args.Args.Organ, out var temp)
             ? temp
             : null;
+        var targetTemporary = TryComp<TemporaryBodyMarkingComponent>(ent.Owner, out var targetTemp)
+            ? targetTemp
+            : null;
         var copied = new Dictionary<HumanoidVisualLayers, List<Marking>>(other.Markings.Count);
         foreach (var (layer, markings) in other.Markings)
         {
             copied[layer] = temporary == null
                 ? markings.ToList()
                 : markings.Where(marking => !temporary.IsTemporary(layer, marking.MarkingId)).ToList();
+        }
+
+        if (targetTemporary != null)
+        {
+            foreach (var (layer, existing) in ent.Comp.Markings)
+            {
+                foreach (var marking in existing)
+                {
+                    if (!targetTemporary.IsTemporary(layer, marking.MarkingId))
+                        continue;
+
+                    if (!copied.TryGetValue(layer, out var list))
+                    {
+                        list = new List<Marking>();
+                        copied[layer] = list;
+                    }
+
+                    if (!list.Any(current => current.MarkingId == marking.MarkingId))
+                        list.Add(marking);
+                }
+            }
         }
 
         SetOrganMarkings(ent, copied);

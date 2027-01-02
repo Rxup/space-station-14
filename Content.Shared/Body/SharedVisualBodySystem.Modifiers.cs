@@ -140,7 +140,13 @@ public abstract partial class SharedVisualBodySystem
 
     private void OnModifiersOpened(Entity<VisualBodyComponent> ent, ref BoundUIOpenedEvent args)
     {
-        TryGatherMarkingsData(ent.AsNullable(), null, out var profiles, out var markings, out var applied);
+        TryGatherMarkingsData(
+            ent.AsNullable(),
+            null,
+            out var profiles,
+            out var markings,
+            out var applied,
+            excludeTemporaryMarkings: true);
 
         _userInterface.SetUiState(ent.Owner, HumanoidMarkingModifierKey.Key, new HumanoidMarkingModifierState(applied!, markings!, profiles!));
     }

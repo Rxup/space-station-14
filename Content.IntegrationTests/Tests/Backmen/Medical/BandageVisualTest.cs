@@ -220,6 +220,8 @@ public sealed class BandageVisualTest : GameTest
         EntityUid chest = default;
         EntityUid clone = default;
         EntityUid cloneChest = default;
+        EntityUid healer = default;
+        EntityUid gauze = default;
 
         await Server.WaitPost(() =>
         {
@@ -227,8 +229,8 @@ public sealed class BandageVisualTest : GameTest
             patient = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
             clone = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
 
-            var healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
-            var gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
+            healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
             entMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
 
             var bodySys = entMan.System<BkmBodySharedSystem>();
@@ -266,6 +268,16 @@ public sealed class BandageVisualTest : GameTest
             Assert.That(bodySys.OrganHasMarking(cloneChest, HumanoidVisualLayers.Chest, ChestBandage), Is.False,
                 "A temporary bandage marking must not be copied to a clone.");
             Assert.That(entMan.HasComponent<ActiveBandageComponent>(cloneChest), Is.False);
+
+            entMan.EventBus.RaiseLocalEvent(
+                gauze,
+                new HealingAppliedEvent(healer, clone, cloneChest));
+            Assert.That(bodySys.OrganHasMarking(cloneChest, HumanoidVisualLayers.Chest, ChestBandage), Is.True);
+
+            visualBody.CopyAppearanceFrom(patient, clone);
+            Assert.That(bodySys.OrganHasMarking(cloneChest, HumanoidVisualLayers.Chest, ChestBandage), Is.True,
+                "Copying appearance must preserve the recipient's active bandage.");
+            Assert.That(entMan.HasComponent<TemporaryBodyMarkingComponent>(cloneChest), Is.True);
 
             Assert.That(visualBody.TryGatherMarkingsData(
                 patient,
