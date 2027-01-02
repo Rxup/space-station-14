@@ -57,6 +57,11 @@ public sealed partial class CirculationSystem : EntitySystem
 
             circulation.NextUpdate = now + UpdateInterval;
 
+            // Some non-body mobs inherit only the bloodstream/circulation
+            // components. They have no organs to inspect and keep defaults.
+            if (!HasComp<BodyComponent>(uid))
+                continue;
+
             if (!circulation.UsesHeart &&
                 _body.TryGetBodyOrganEntityComps<HeartComponent>((uid, null), out _))
             {
