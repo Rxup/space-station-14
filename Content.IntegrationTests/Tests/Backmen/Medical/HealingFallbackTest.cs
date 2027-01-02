@@ -78,6 +78,9 @@ public sealed class HealingFallbackTest : GameTest
     [Test]
     public async Task Ointment_HealsCold_WhenHeavyBleedingOnSamePart()
     {
+        await OverrideCVar(Side.Server, CCVars.ArteryHitChance, 0f);
+        await OverrideCVar(Side.Server, CCVars.VeinHitChance, 0f);
+
         var map = await Pair.CreateTestMap();
         var damageSys = Server.EntMan.System<DamageableSystem>();
         var woundSys = Server.EntMan.System<WoundSystem>();
@@ -365,6 +368,9 @@ public sealed class HealingFallbackTest : GameTest
     [Test]
     public async Task Gauze_StopsBleeding_ConsumesUse_AndUnblocksBrutepack()
     {
+        await OverrideCVar(Side.Server, CCVars.ArteryHitChance, 0f);
+        await OverrideCVar(Side.Server, CCVars.VeinHitChance, 0f);
+
         var map = await Pair.CreateTestMap();
         var damageSys = Server.EntMan.System<DamageableSystem>();
         var woundSys = Server.EntMan.System<WoundSystem>();

@@ -1,6 +1,8 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Components;
 using Content.Shared.Backmen.Surgery.Wounds.Systems;
@@ -28,6 +30,9 @@ public sealed class BloodstreamCauterizeTest : GameTest
     [Test]
     public async Task HeatWound_CauterizesBleedingOnNubodyChest()
     {
+        await OverrideCVar(Side.Server, CCVars.ArteryHitChance, 0f);
+        await OverrideCVar(Side.Server, CCVars.VeinHitChance, 0f);
+
         var map = await Pair.CreateTestMap();
 
         await Server.WaitPost(() =>
