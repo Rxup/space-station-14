@@ -57,30 +57,42 @@ public sealed partial class CirculationSystem : EntitySystem
 
             circulation.NextUpdate = now + UpdateInterval;
 
-            // Some non-body mobs inherit only the bloodstream/circulation
-            // components. They have no organs to inspect and keep defaults.
-            if (!HasComp<BodyComponent>(uid))
-                continue;
-
-            if (!circulation.UsesHeart &&
-                _body.TryGetBodyOrganEntityComps<HeartComponent>((uid, null), out _))
+            if (!circulation.UsesHeart
+                && HasComp<BodyComponent>(uid)
+                && _body.TryGetBodyOrganEntityComps<HeartComponent>((uid, null), out _))
             {
                 circulation.UsesHeart = true;
             }
 
-            // Creatures that never had a heart keep their baseline values.
-            if (!circulation.UsesHeart)
-                continue;
-
-            UpdatePressure(uid, circulation, bloodstream);
+            // A body that never had a heart (for example a slime person) and
+            // non-body mobs with a bloodstream still depend on blood volume.
+            // Bodies whose heart was removed had UsesHeart set and stay in
+            // circulatory arrest because GetHeartFactor returns zero.
+            var heartFactor = circulation.UsesHeart && HasComp<BodyComponent>(uid)
+                ? GetHeartFactor(uid)
+                : 1f;
+            UpdatePressure(uid, circulation, bloodstream, heartFactor);
             Dirty(uid, circulation);
         }
     }
 
-    private void UpdatePressure(EntityUid uid, CirculationComponent circulation, BloodstreamComponent bloodstream)
+    private void UpdatePressure(
+        EntityUid uid,
+        CirculationComponent circulation,
+        BloodstreamComponent bloodstream,
+        float heartFactor)
     {
-        var heartFactor = GetHeartFactor(uid);
-        var volumeFraction = GetCirculatingVolumeFraction(uid, bloodstream);
+        if (!TryGetCirculatingVolumeFraction(uid, bloodstream, out var volumeFraction))
+        {
+            circulation.SystolicPressure = float.NaN;
+            circulation.DiastolicPressure = float.NaN;
+            circulation.PulseRate = float.NaN;
+            circulation.CardiacOutput = float.NaN;
+            circulation.Perfusion = float.NaN;
+            ClearHypotension(uid);
+            return;
+        }
+
         var volumeFactor = MathF.Sqrt(Math.Clamp(volumeFraction, 0f, 1.5f));
         var cardiacOutput = heartFactor * volumeFactor;
 
@@ -123,11 +135,15 @@ public sealed partial class CirculationSystem : EntitySystem
         return best;
     }
 
-    private float GetCirculatingVolumeFraction(EntityUid uid, BloodstreamComponent bloodstream)
+    private bool TryGetCirculatingVolumeFraction(
+        EntityUid uid,
+        BloodstreamComponent bloodstream,
+        out float fraction)
     {
+        fraction = 0f;
         var referenceVolume = (float) bloodstream.BloodReferenceSolution.Volume;
         if (referenceVolume <= 0f)
-            return 0f;
+            return false;
 
         var solutionEnt = bloodstream.BloodSolution;
         if (!_solutions.ResolveSolution(
@@ -136,12 +152,13 @@ public sealed partial class CirculationSystem : EntitySystem
                 ref solutionEnt,
                 out var bloodSolution))
         {
-            return 0f;
+            return false;
         }
 
         // TemporarySolution is blood that already left circulation and is
         // waiting to spill, so only the circulating bloodstream counts.
-        return bloodSolution.Volume.Float() / referenceVolume;
+        fraction = bloodSolution.Volume.Float() / referenceVolume;
+        return true;
     }
 
     private void ApplyHypotension(EntityUid uid, float systolic)
@@ -149,8 +166,11 @@ public sealed partial class CirculationSystem : EntitySystem
         if (!TryComp<ConsciousnessComponent>(uid, out var consciousnessComp))
             return;
 
-        if (!_consciousness.TryGetNerveSystem((uid, consciousnessComp), out var nerveSys))
+        if (!float.IsFinite(systolic))
+        {
+            ClearHypotension(uid);
             return;
+        }
 
         var severity = Math.Clamp(
             (ShockSystolicThreshold - systolic) / ShockSeverityRange,
@@ -159,19 +179,32 @@ public sealed partial class CirculationSystem : EntitySystem
 
         if (severity <= 0f)
         {
-            _consciousness.RemoveConsciousnessModifier(
-                (uid, consciousnessComp),
-                nerveSys.Value.Owner,
-                ConsciousnessModifierIds.Hypotension);
+            ClearHypotension(uid);
             return;
         }
 
+        if (!_consciousness.TryGetNerveSystem((uid, consciousnessComp), out _))
+            return;
+
+        // The body is the stable modifier owner: replacing the brain must not
+        // leave an old hypotension penalty keyed to the removed organ.
         var change = -consciousnessComp.Cap * MaxHypotensionLoss * severity;
         _consciousness.SetConsciousnessModifier(
             (uid, consciousnessComp),
-            nerveSys.Value.Owner,
+            uid,
             change,
             ConsciousnessModifierIds.Hypotension,
             ConsciousnessModType.Generic);
+    }
+
+    private void ClearHypotension(EntityUid uid)
+    {
+        if (!TryComp<ConsciousnessComponent>(uid, out var consciousnessComp))
+            return;
+
+        _consciousness.RemoveConsciousnessModifier(
+            (uid, consciousnessComp),
+            uid,
+            ConsciousnessModifierIds.Hypotension);
     }
 }

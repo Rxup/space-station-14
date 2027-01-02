@@ -7,6 +7,7 @@ using Content.Server.Popups;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Disease;
 using Content.Shared.Backmen.Disease.Events;
+using Content.Shared.Backmen.Virology;
 using Content.Shared.Body.Events;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Damage.Systems;
@@ -508,7 +509,9 @@ public sealed partial class DiseaseSystem : SharedDiseaseSystem
         }
 
         var virus = carrier.Viruses.FirstOrDefault(candidate =>
-            candidate.Genome.LegacyDisease != null || candidate.LegacyDiseases.Count > 0);
+            (candidate.Genome.LegacyDisease != null || candidate.LegacyDiseases.Count > 0)
+            && VirusGenomeEvaluator.GetTransmissionRoutes(candidate.Genome, _prototypeManager)
+                .HasFlag(VirusTransmissionRoutes.Air));
         if (virus != null)
             EntityManager.System<VirusSystem>().SneezeCough(uid, virus, string.Empty);
     }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server.Backmen.Tourniquet;
@@ -11,6 +12,8 @@ using Content.Shared.Backmen.Body.Systems;
 using Content.Shared.Backmen.CCVar;
 using Content.Shared.Backmen.Circulation;
 using Content.Shared.Backmen.Surgery;
+using Content.Shared.Backmen.Surgery.Consciousness;
+using Content.Shared.Backmen.Surgery.Consciousness.Components;
 using Content.Shared.Backmen.Surgery.Body.Organs;
 using Content.Shared.Backmen.Surgery.Traumas;
 using Content.Shared.Backmen.Surgery.Traumas.Components;
@@ -364,6 +367,120 @@ public sealed class CirculationTest : GameTest
                 human, (headWound.Value.Owner, headInflicter), TraumaType.VeinsDamage, BodyPartType.Head);
             Assert.That(headOrgan, Is.GreaterThan(FixedPoint2.Zero));
             Assert.That(headVein, Is.EqualTo(headOrgan));
+        });
+    }
+
+    [Test]
+    public async Task HeartlessSpecies_DerivesPressureFromBloodVolume()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid slime = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            slime = entMan.SpawnAtPosition("MobSlimePerson", map.GridCoords);
+            var body = entMan.System<BodySystem>();
+            Assert.That(body.TryGetOrganByCategory(slime, "Heart", out _), Is.False,
+                "The test requires a species without a heart.");
+
+            var stream = entMan.GetComponent<BloodstreamComponent>(slime);
+            Assert.That(entMan.System<BloodstreamSystem>().TryBleedOut(
+                (slime, stream), FixedPoint2.New(300)), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var circulation = Server.EntMan.GetComponent<CirculationComponent>(slime);
+            Assert.That(circulation.UsesHeart, Is.False);
+            Assert.That(circulation.SystolicPressure, Is.LessThan(100f),
+                "A heartless body with half its blood volume must not report normal pressure.");
+            Assert.That(circulation.PulseRate, Is.GreaterThan(70f));
+        });
+    }
+
+    [Test]
+    public async Task NonBodyMob_UsesBloodVolumeForPressure()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid mob = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            mob = entMan.SpawnAtPosition("MobTomatoKiller", map.GridCoords);
+            Assert.That(entMan.HasComponent<BodyComponent>(mob), Is.False,
+                "The test requires a bloodstream mob without a body component.");
+
+            var stream = entMan.GetComponent<BloodstreamComponent>(mob);
+            Assert.That(entMan.System<BloodstreamSystem>().TryBleedOut(
+                (mob, stream), FixedPoint2.New(300)), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var circulation = Server.EntMan.GetComponent<CirculationComponent>(mob);
+            Assert.That(circulation.SystolicPressure, Is.LessThan(100f),
+                "A non-body mob must also reflect blood loss instead of keeping defaults.");
+        });
+    }
+
+    [Test]
+    public async Task HypotensionModifier_IsKeyedToBody()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid human = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            human = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var stream = entMan.GetComponent<BloodstreamComponent>(human);
+            Assert.That(entMan.System<BloodstreamSystem>().TryBleedOut(
+                (human, stream), FixedPoint2.New(450)), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var consciousness = entMan.GetComponent<ConsciousnessComponent>(human);
+            Assert.That(
+                consciousness.Modifiers.ContainsKey((human, ConsciousnessModifierIds.Hypotension)),
+                Is.True,
+                "Hypotension must be attributed to the body itself.");
+            Assert.That(
+                consciousness.Modifiers.Keys.Any(key =>
+                    key.Item2 == ConsciousnessModifierIds.Hypotension && key.Item1 != human),
+                Is.False);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            var stream = entMan.GetComponent<BloodstreamComponent>(human);
+            Assert.That(entMan.System<BloodstreamSystem>().TryAddToBloodstream(
+                (human, stream),
+                new Solution("Blood", FixedPoint2.New(450))), Is.True);
+        });
+
+        await Pair.RunTicksSync(90);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var circulation = entMan.GetComponent<CirculationComponent>(human);
+            var consciousness = entMan.GetComponent<ConsciousnessComponent>(human);
+            Assert.That(circulation.SystolicPressure, Is.GreaterThan(90f));
+            Assert.That(
+                consciousness.Modifiers.ContainsKey((human, ConsciousnessModifierIds.Hypotension)),
+                Is.False,
+                "Restoring blood volume must clear the body-keyed hypotension modifier.");
         });
     }
 }

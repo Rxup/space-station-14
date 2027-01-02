@@ -1,7 +1,10 @@
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Body;
 using Content.Server.Backmen.Medical;
 using Content.Server.Hands.Systems;
 using Content.Shared.Backmen.Body.Systems;
+using Content.Shared.Backmen.Medical;
 using Content.Shared.Backmen.Targeting;
 using Content.Shared.Body.Part;
 using Content.Shared.Damage;
@@ -128,6 +131,151 @@ public sealed class BandageVisualTest : GameTest
             var spriteSystem = Client.EntMan.System<SpriteSystem>();
             Assert.That(spriteSystem.LayerMapTryGet((patientEntity, spriteComponent), layerId, out _, false), Is.False,
                 "The bandage sprite layer must also be removed on the client.");
+        });
+    }
+
+    [Test]
+    public async Task Gauze_RestoresMissingMarkingOnRetreatment()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        EntityUid chest = default;
+        EntityUid gauze = default;
+        EntityUid healer = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
+            entMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
+
+            var slash = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(4) } };
+            entMan.System<DamageableSystem>().ChangeDamage(patient, slash, targetPart: TargetBodyPart.Chest);
+
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Chest, null, out chest), Is.True);
+
+            Assert.That(entMan.System<HandsSystem>().TryPickupAnyHand(
+                healer, gauze, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var interact = new AfterInteractEvent(
+                healer,
+                gauze,
+                patient,
+                entMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            entMan.EventBus.RaiseLocalEvent(gauze, interact);
+            Assert.That(interact.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True);
+            Assert.That(entMan.HasComponent<TemporaryBodyMarkingComponent>(chest), Is.True);
+
+            // Simulate an appearance change (for example changeling transform)
+            // that removes the dressing before the bandage timer expires.
+            Assert.That(bodySys.RemoveMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True);
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.False);
+
+            entMan.EventBus.RaiseLocalEvent(
+                gauze,
+                new HealingAppliedEvent(healer, patient, chest));
+
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True,
+                "Re-applying a bandage must restore a missing dressing marking.");
+            Assert.That(entMan.GetComponent<ActiveBandageComponent>(chest).OwnsMarking, Is.True);
+        });
+
+        await Server.WaitPost(() =>
+        {
+            var active = Server.EntMan.GetComponent<ActiveBandageComponent>(chest);
+            active.ExpiresAt = Server.ResolveDependency<IGameTiming>().CurTime;
+        });
+
+        await Pair.RunTicksSync(10);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.False);
+            Assert.That(entMan.HasComponent<ActiveBandageComponent>(chest), Is.False);
+            Assert.That(entMan.HasComponent<TemporaryBodyMarkingComponent>(chest), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task Gauze_TemporaryMarkingIsNotCopiedToClone()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        EntityUid chest = default;
+        EntityUid clone = default;
+        EntityUid cloneChest = default;
+
+        await Server.WaitPost(() =>
+        {
+            var entMan = Server.EntMan;
+            patient = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            clone = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+
+            var healer = entMan.SpawnAtPosition(MobHuman, map.GridCoords);
+            var gauze = entMan.SpawnEntity("Gauze", map.GridCoords);
+            entMan.GetComponent<HealingComponent>(gauze).Delay = TimeSpan.Zero;
+
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                patient, BodyPartType.Chest, null, out chest), Is.True);
+            Assert.That(bodySys.TryGetWoundableTargetByType(
+                clone, BodyPartType.Chest, null, out cloneChest), Is.True);
+
+            var slash = new DamageSpecifier { DamageDict = { ["Slash"] = FixedPoint2.New(4) } };
+            entMan.System<DamageableSystem>().ChangeDamage(patient, slash, targetPart: TargetBodyPart.Chest);
+            Assert.That(entMan.System<HandsSystem>().TryPickupAnyHand(
+                healer, gauze, checkActionBlocker: false, animateUser: false, animate: false), Is.True);
+
+            var interact = new AfterInteractEvent(
+                healer,
+                gauze,
+                patient,
+                entMan.GetComponent<TransformComponent>(patient).Coordinates,
+                true);
+            entMan.EventBus.RaiseLocalEvent(gauze, interact);
+            Assert.That(interact.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(20);
+
+        await Server.WaitAssertion(() =>
+        {
+            var entMan = Server.EntMan;
+            var bodySys = entMan.System<BkmBodySharedSystem>();
+            var visualBody = entMan.System<VisualBodySystem>();
+
+            Assert.That(bodySys.OrganHasMarking(chest, HumanoidVisualLayers.Chest, ChestBandage), Is.True);
+
+            visualBody.CopyAppearanceFrom(patient, clone);
+            Assert.That(bodySys.OrganHasMarking(cloneChest, HumanoidVisualLayers.Chest, ChestBandage), Is.False,
+                "A temporary bandage marking must not be copied to a clone.");
+            Assert.That(entMan.HasComponent<ActiveBandageComponent>(cloneChest), Is.False);
+
+            Assert.That(visualBody.TryGatherMarkingsData(
+                patient, null, out _, out _, out var applied), Is.True);
+            Assert.That(
+                applied!.Values
+                    .SelectMany(set => set.Values)
+                    .SelectMany(markings => markings)
+                    .Any(marking => marking.MarkingId == ChestBandage),
+                Is.False,
+                "Appearance snapshots must not contain temporary bandage markings.");
         });
     }
 }

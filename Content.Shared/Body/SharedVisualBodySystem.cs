@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Shared.Backmen.Medical;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Humanoid;
 using Robust.Shared.Containers;
@@ -110,7 +111,20 @@ public abstract partial class SharedVisualBodySystem : EntitySystem
         if (!other.MarkingData.Layers.SetEquals(ent.Comp.MarkingData.Layers))
             return;
 
-        SetOrganMarkings(ent, other.Markings);
+        // backmen: do not copy temporary bandage markings or share marking lists
+        // between the source organ and the new appearance.
+        var temporary = TryComp<TemporaryBodyMarkingComponent>(args.Args.Organ, out var temp)
+            ? temp
+            : null;
+        var copied = new Dictionary<HumanoidVisualLayers, List<Marking>>(other.Markings.Count);
+        foreach (var (layer, markings) in other.Markings)
+        {
+            copied[layer] = temporary == null
+                ? markings.ToList()
+                : markings.Where(marking => !temporary.IsTemporary(layer, marking.MarkingId)).ToList();
+        }
+
+        SetOrganMarkings(ent, copied);
     }
 
     private void OnVisualOrganApplyProfile(Entity<VisualOrganComponent> ent, ref BodyRelayedEvent<ApplyOrganProfileDataEvent> args)

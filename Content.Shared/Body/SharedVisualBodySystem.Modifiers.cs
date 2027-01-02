@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared.Administration.Managers;
 using Content.Shared.Administration;
+using Content.Shared.Backmen.Medical;
 using Content.Shared.Humanoid;
 using Content.Shared.Humanoid.Markings;
 using Content.Shared.Preferences;
@@ -109,10 +110,21 @@ public abstract partial class SharedVisualBodySystem
             if (TryComp<VisualOrganMarkingsComponent>(organ, out var visualOrganMarkings))
             {
                 markings.TryAdd(category, visualOrganMarkings.MarkingData);
-                if (filter is not null)
-                    applied.TryAdd(category, visualOrganMarkings.Markings.Where(kvp => filter.Contains(kvp.Key)).ToDictionary());
-                else
-                    applied.TryAdd(category, visualOrganMarkings.Markings);
+
+                // backmen: temporary bandage markings are not part of the
+                // permanent appearance snapshot, and every snapshot owns its lists.
+                var temporary = TryComp<TemporaryBodyMarkingComponent>(organ, out var temp)
+                    ? temp
+                    : null;
+                applied.TryAdd(category, visualOrganMarkings.Markings
+                    .Where(kvp => filter is null || filter.Contains(kvp.Key))
+                    .ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => temporary == null
+                            ? kvp.Value.ToList()
+                            : kvp.Value
+                                .Where(marking => !temporary.IsTemporary(kvp.Key, marking.MarkingId))
+                                .ToList()));
             }
         }
 

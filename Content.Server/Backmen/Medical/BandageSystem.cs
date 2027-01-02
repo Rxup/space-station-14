@@ -38,13 +38,23 @@ public sealed partial class BandageSystem : EntitySystem
         {
             active.ExpiresAt = _timing.CurTime + ent.Comp.Duration;
 
-            // The player may have changed appearance while bandaged. Restore only
-            // markings owned by the bandage system; player-selected ones are kept.
-            if (active.OwnsMarking
-                && !_body.OrganHasMarking(args.Woundable, active.Layer, active.MarkingId))
+            // The player may have changed appearance while bandaged. Restore a
+            // missing dressing and take ownership for the new term; an existing
+            // player-selected marking is left untouched.
+            if (!_body.OrganHasMarking(args.Woundable, active.Layer, active.MarkingId))
             {
-                _body.AddMarking(args.Woundable, active.Layer, active.MarkingId);
+                if (!_body.CanHaveMarkingOnLayer(args.Woundable, active.Layer)
+                    || !_prototype.HasIndex(active.MarkingId)
+                    || !_body.AddMarking(args.Woundable, active.Layer, active.MarkingId))
+                {
+                    return;
+                }
+
+                active.OwnsMarking = true;
             }
+
+            if (active.OwnsMarking)
+                SetTemporaryMarking(args.Woundable, active.Layer, active.MarkingId, true);
 
             return;
         }
@@ -65,6 +75,9 @@ public sealed partial class BandageSystem : EntitySystem
         active.Layer = layer;
         active.ExpiresAt = _timing.CurTime + ent.Comp.Duration;
         active.OwnsMarking = !alreadyPresent;
+
+        if (active.OwnsMarking)
+            SetTemporaryMarking(args.Woundable, layer, markingId, true);
     }
 
     public override void Update(float frameTime)
@@ -81,8 +94,31 @@ public sealed partial class BandageSystem : EntitySystem
             if (active.OwnsMarking)
                 _body.RemoveMarking(uid, active.Layer, active.MarkingId);
 
+            SetTemporaryMarking(uid, active.Layer, active.MarkingId, false);
             RemCompDeferred<ActiveBandageComponent>(uid);
         }
+    }
+
+    private void SetTemporaryMarking(
+        EntityUid woundable,
+        HumanoidVisualLayers layer,
+        ProtoId<MarkingPrototype> markingId,
+        bool temporary)
+    {
+        if (temporary)
+        {
+            var component = EnsureComp<TemporaryBodyMarkingComponent>(woundable);
+            if (!component.IsTemporary(layer, markingId))
+                component.Markings.Add(new TemporaryBodyMarking(layer, markingId));
+            return;
+        }
+
+        if (!TryComp<TemporaryBodyMarkingComponent>(woundable, out var existing))
+            return;
+
+        existing.Markings.RemoveAll(marking => marking.Layer == layer && marking.MarkingId == markingId);
+        if (existing.Markings.Count == 0)
+            RemCompDeferred<TemporaryBodyMarkingComponent>(woundable);
     }
 
     private static (HumanoidVisualLayers Layer, ProtoId<MarkingPrototype> MarkingId)? GetBandageMarking(

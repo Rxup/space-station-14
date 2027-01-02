@@ -68,9 +68,13 @@ public static class VirusBloodHelper
 
         foreach (var quantity in solution.Contents)
         {
-            var isBlood = bloodReagents != null
-                ? bloodReagents.Contains(quantity.Reagent.Prototype)
-                : IsBloodReagent(quantity.Reagent.Prototype) || HasVirusData(quantity.Reagent);
+            // Also update foreign blood reagents that already carry virus data:
+            // otherwise a stale genome on such a reagent can re-infect the
+            // patient after the strain has been replaced or cured.
+            var isBlood = HasVirusData(quantity.Reagent)
+                || (bloodReagents != null
+                    ? bloodReagents.Contains(quantity.Reagent.Prototype)
+                    : IsBloodReagent(quantity.Reagent.Prototype));
 
             if (!isBlood)
             {

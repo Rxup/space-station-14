@@ -429,13 +429,21 @@ public sealed partial class VirusSystem : EntitySystem
 
         var genomes = VirusBloodHelper.CollectGenomes(args.Solution.Comp.Solution);
         if (genomes.Count == 0)
+        {
+            // The whole blood volume may have been replaced while the infection
+            // stays active. Restore the virus data on the new blood so samples
+            // and transfusions still match the carrier's active strains.
+            if (carrier.Viruses.Count > 0)
+                SynchronizeBlood(ent.Owner, carrier);
+
             return;
+        }
 
         var infected = false;
         foreach (var genome in genomes)
             infected |= TryInfect((ent.Owner, carrier), genome, 1f, syncBlood: false);
 
-        if (infected)
+        if (infected || carrier.Viruses.Count > 0)
             SynchronizeBlood(ent.Owner, carrier);
     }
 
