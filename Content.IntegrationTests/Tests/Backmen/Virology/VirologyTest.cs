@@ -688,6 +688,11 @@ public sealed class VirologyTest : GameTest
                 solution,
                 new[] { active },
                 new HashSet<ProtoId<ReagentPrototype>> { new("Blood") }), Is.True);
+            Assert.That(VirusBloodHelper.SetGenomes(
+                solution,
+                new[] { active },
+                new HashSet<ProtoId<ReagentPrototype>> { new("Blood") }), Is.False,
+                "Blood already carrying the same genomes must not be rebuilt again.");
 
             var genomes = VirusBloodHelper.CollectGenomes(solution);
             Assert.That(genomes, Has.Count.EqualTo(1));

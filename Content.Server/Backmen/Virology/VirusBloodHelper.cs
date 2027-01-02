@@ -65,6 +65,7 @@ public static class VirusBloodHelper
     {
         var changed = false;
         var rebuilt = new List<ReagentQuantity>(solution.Contents.Count);
+        var targetIds = genomes.Select(genome => genome.GetGenomeId()).ToList();
 
         foreach (var quantity in solution.Contents)
         {
@@ -77,6 +78,12 @@ public static class VirusBloodHelper
                     : IsBloodReagent(quantity.Reagent.Prototype));
 
             if (!isBlood)
+            {
+                rebuilt.Add(quantity);
+                continue;
+            }
+
+            if (HasMatchingVirusData(quantity.Reagent, targetIds))
             {
                 rebuilt.Add(quantity);
                 continue;
@@ -122,6 +129,27 @@ public static class VirusBloodHelper
         solution.Contents.AddRange(rebuilt);
         solution.ValidateSolution();
         return changed;
+    }
+
+    private static bool HasMatchingVirusData(ReagentId reagent, List<string> targetIds)
+    {
+        var index = 0;
+        if (reagent.Data is { } existing)
+        {
+            foreach (var dataEntry in existing)
+            {
+                if (dataEntry is not VirusData virus)
+                    continue;
+
+                if (index >= targetIds.Count
+                    || virus.Genome.GetGenomeId() != targetIds[index])
+                    return false;
+
+                index++;
+            }
+        }
+
+        return index == targetIds.Count;
     }
 
     private static bool HasVirusData(ReagentId reagent)
